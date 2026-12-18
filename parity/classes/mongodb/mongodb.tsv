@@ -415,9 +415,9 @@ src/Builder/Update/SetOperator.php	SetOperator	30	pending
 src/Builder/Update/UnsetOperator.php	UnsetOperator	30	pending	
 src/Builder/UpdatePipeline.php	UpdatePipeline	35	pending	
 src/Builder/Variable.php	Variable	58	pending	
-src/BulkWriteResult.php	BulkWriteResult	41	pending	
+src/BulkWriteResult.php	BulkWriteResult	41	ported	crates/mongodb/src/bulk_write_result.rs
 src/ChangeStream.php	ChangeStream	143	pending	
-src/Client.php	Client	184	pending	
+src/Client.php	Client	184	ported	crates/mongodb/src/client.rs
 src/ClientBulkWrite.php	ClientBulkWrite	171	pending	
 src/Codec/Codec.php	Codec	4	pending	
 src/Codec/DecodeIfSupported.php	DecodeIfSupported	11	pending	
@@ -425,21 +425,21 @@ src/Codec/Decoder.php	Decoder	8	pending
 src/Codec/DocumentCodec.php	DocumentCodec	8	pending	
 src/Codec/EncodeIfSupported.php	EncodeIfSupported	11	pending	
 src/Codec/Encoder.php	Encoder	8	pending	
-src/Collection.php	Collection	497	pending	
-src/Command/ListCollections.php	ListCollections	58	pending	
-src/Command/ListDatabases.php	ListDatabases	64	pending	
-src/Database.php	Database	314	pending	
-src/DeleteResult.php	DeleteResult	17	pending	
-src/Exception/BadMethodCallException.php	BadMethodCallException	10	pending	
+src/Collection.php	Collection	497	ported	crates/mongodb/src/collection.rs
+src/Command/ListCollections.php	ListCollections	58	ported	crates/mongodb/src/operation/list_collections.rs
+src/Command/ListDatabases.php	ListDatabases	64	ported	crates/mongodb/src/operation/list_databases.rs
+src/Database.php	Database	314	ported	crates/mongodb/src/database.rs
+src/DeleteResult.php	DeleteResult	17	ported	crates/mongodb/src/delete_result.rs
+src/Exception/BadMethodCallException.php	BadMethodCallException	10	ported	crates/mongodb/src/exception.rs
 src/Exception/CreateEncryptedCollectionException.php	CreateEncryptedCollectionException	14	pending	
-src/Exception/Exception.php	Exception	5	pending	
-src/Exception/InvalidArgumentException.php	InvalidArgumentException	40	pending	
+src/Exception/Exception.php	Exception	5	ported	crates/mongodb/src/exception.rs
+src/Exception/InvalidArgumentException.php	InvalidArgumentException	40	ported	crates/mongodb/src/exception.rs
 src/Exception/ResumeTokenException.php	ResumeTokenException	14	pending	
-src/Exception/RuntimeException.php	RuntimeException	5	pending	
-src/Exception/SearchNotSupportedException.php	SearchNotSupportedException	32	pending	
-src/Exception/UnexpectedValueException.php	UnexpectedValueException	5	pending	
-src/Exception/UnsupportedException.php	UnsupportedException	20	pending	
-src/Exception/UnsupportedValueException.php	UnsupportedValueException	23	pending	
+src/Exception/RuntimeException.php	RuntimeException	5	ported	crates/mongodb/src/exception.rs
+src/Exception/SearchNotSupportedException.php	SearchNotSupportedException	32	ported	crates/mongodb/src/exception.rs
+src/Exception/UnexpectedValueException.php	UnexpectedValueException	5	ported	crates/mongodb/src/exception.rs
+src/Exception/UnsupportedException.php	UnsupportedException	20	ported	crates/mongodb/src/exception.rs
+src/Exception/UnsupportedValueException.php	UnsupportedValueException	23	ported	crates/mongodb/src/exception.rs
 src/GridFS/Bucket.php	Bucket	378	pending	
 src/GridFS/CollectionWrapper.php	CollectionWrapper	210	pending	
 src/GridFS/Exception/CorruptFileException.php	CorruptFileException	22	pending	
@@ -449,67 +449,67 @@ src/GridFS/Exception/StreamException.php	StreamException	26	pending
 src/GridFS/ReadableStream.php	ReadableStream	167	pending	
 src/GridFS/StreamWrapper.php	StreamWrapper	226	pending	
 src/GridFS/WritableStream.php	WritableStream	133	pending	
-src/InsertManyResult.php	InsertManyResult	21	pending	
-src/InsertOneResult.php	InsertOneResult	21	pending	
+src/InsertManyResult.php	InsertManyResult	21	ported	crates/mongodb/src/insert_many_result.rs
+src/InsertOneResult.php	InsertOneResult	21	ported	crates/mongodb/src/insert_one_result.rs
 src/Model/AutoEncryptionOptions.php	AutoEncryptionOptions	58	pending	
-src/Model/BSONArray.php	BSONArray	34	pending	
-src/Model/BSONDocument.php	BSONDocument	39	pending	
+src/Model/BSONArray.php	BSONArray	34	ported	crates/mongodb/src/model/bson_array.rs
+src/Model/BSONDocument.php	BSONDocument	39	ported	crates/mongodb/src/model/bson_document.rs
 src/Model/BSONIterator.php	BSONIterator	73	pending	
-src/Model/CachingIterator.php	CachingIterator	80	pending	
-src/Model/CallbackIterator.php	CallbackIterator	35	pending	
+src/Model/CachingIterator.php	CachingIterator	80	ported	crates/mongodb/src/model/caching_iterator.rs
+src/Model/CallbackIterator.php	CallbackIterator	35	ported	crates/mongodb/src/model/callback_iterator.rs
 src/Model/ChangeStreamIterator.php	ChangeStreamIterator	162	pending	
 src/Model/CodecCursor.php	CodecCursor	71	pending	
-src/Model/CollectionInfo.php	CollectionInfo	66	pending	
-src/Model/DatabaseInfo.php	DatabaseInfo	42	pending	
-src/Model/DriverOptions.php	DriverOptions	151	pending	
-src/Model/IndexInfo.php	IndexInfo	68	pending	
-src/Model/IndexInput.php	IndexInput	51	pending	
+src/Model/CollectionInfo.php	CollectionInfo	66	ported	crates/mongodb/src/model/collection_info.rs
+src/Model/DatabaseInfo.php	DatabaseInfo	42	ported	crates/mongodb/src/model/database_info.rs
+src/Model/DriverOptions.php	DriverOptions	151	ported	crates/mongodb/src/client.rs
+src/Model/IndexInfo.php	IndexInfo	68	ported	crates/mongodb/src/model/index_info.rs
+src/Model/IndexInput.php	IndexInput	51	ported	crates/mongodb/src/model/index_input.rs
 src/Model/SearchIndexInput.php	SearchIndexInput	29	pending	
-src/Operation/Aggregate.php	Aggregate	186	pending	
+src/Operation/Aggregate.php	Aggregate	186	ported	crates/mongodb/src/operation/aggregate.rs
 src/Operation/BulkWrite.php	BulkWrite	241	pending	
 src/Operation/ClientBulkWriteCommand.php	ClientBulkWriteCommand	40	pending	
-src/Operation/Count.php	Count	107	pending	
-src/Operation/CountDocuments.php	CountDocuments	61	pending	
-src/Operation/CreateCollection.php	CreateCollection	112	pending	
+src/Operation/Count.php	Count	107	ported	crates/mongodb/src/operation/count.rs
+src/Operation/CountDocuments.php	CountDocuments	61	ported	crates/mongodb/src/operation/count_documents.rs
+src/Operation/CreateCollection.php	CreateCollection	112	ported	crates/mongodb/src/operation/create_collection.rs
 src/Operation/CreateEncryptedCollection.php	CreateEncryptedCollection	86	pending	
-src/Operation/CreateIndexes.php	CreateIndexes	93	pending	
+src/Operation/CreateIndexes.php	CreateIndexes	93	ported	crates/mongodb/src/operation/create_indexes.rs
 src/Operation/CreateSearchIndexes.php	CreateSearchIndexes	50	pending	
-src/Operation/DatabaseCommand.php	DatabaseCommand	48	pending	
-src/Operation/Delete.php	Delete	108	pending	
-src/Operation/DeleteMany.php	DeleteMany	22	pending	
-src/Operation/DeleteOne.php	DeleteOne	22	pending	
-src/Operation/Distinct.php	Distinct	110	pending	
-src/Operation/DropCollection.php	DropCollection	59	pending	
-src/Operation/DropDatabase.php	DropDatabase	45	pending	
+src/Operation/DatabaseCommand.php	DatabaseCommand	48	ported	crates/mongodb/src/operation/database_command.rs
+src/Operation/Delete.php	Delete	108	ported	crates/mongodb/src/operation/delete.rs
+src/Operation/DeleteMany.php	DeleteMany	22	ported	crates/mongodb/src/operation/delete.rs
+src/Operation/DeleteOne.php	DeleteOne	22	ported	crates/mongodb/src/operation/delete.rs
+src/Operation/Distinct.php	Distinct	110	ported	crates/mongodb/src/operation/distinct.rs
+src/Operation/DropCollection.php	DropCollection	59	ported	crates/mongodb/src/operation/drop_collection.rs
+src/Operation/DropDatabase.php	DropDatabase	45	ported	crates/mongodb/src/operation/drop_database.rs
 src/Operation/DropEncryptedCollection.php	DropEncryptedCollection	34	pending	
-src/Operation/DropIndexes.php	DropIndexes	62	pending	
+src/Operation/DropIndexes.php	DropIndexes	62	ported	crates/mongodb/src/operation/drop_indexes.rs
 src/Operation/DropSearchIndex.php	DropSearchIndex	38	pending	
-src/Operation/EstimatedDocumentCount.php	EstimatedDocumentCount	43	pending	
+src/Operation/EstimatedDocumentCount.php	EstimatedDocumentCount	43	ported	crates/mongodb/src/operation/estimated_document_count.rs
 src/Operation/Explain.php	Explain	61	pending	
 src/Operation/Explainable.php	Explainable	5	pending	
-src/Operation/Find.php	Find	184	pending	
-src/Operation/FindAndModify.php	FindAndModify	167	pending	
-src/Operation/FindOne.php	FindOne	29	pending	
-src/Operation/FindOneAndDelete.php	FindOneAndDelete	36	pending	
-src/Operation/FindOneAndReplace.php	FindOneAndReplace	79	pending	
-src/Operation/FindOneAndUpdate.php	FindOneAndUpdate	58	pending	
-src/Operation/InsertMany.php	InsertMany	102	pending	
-src/Operation/InsertOne.php	InsertOne	83	pending	
-src/Operation/ListCollectionNames.php	ListCollectionNames	25	pending	
-src/Operation/ListCollections.php	ListCollections	27	pending	
-src/Operation/ListDatabaseNames.php	ListDatabaseNames	22	pending	
-src/Operation/ListDatabases.php	ListDatabases	26	pending	
-src/Operation/ListIndexes.php	ListIndexes	60	pending	
+src/Operation/Find.php	Find	184	ported	crates/mongodb/src/operation/find.rs
+src/Operation/FindAndModify.php	FindAndModify	167	ported	crates/mongodb/src/operation/find_and_modify.rs
+src/Operation/FindOne.php	FindOne	29	ported	crates/mongodb/src/operation/find_one.rs
+src/Operation/FindOneAndDelete.php	FindOneAndDelete	36	ported	crates/mongodb/src/operation/find_and_modify.rs
+src/Operation/FindOneAndReplace.php	FindOneAndReplace	79	ported	crates/mongodb/src/operation/find_and_modify.rs
+src/Operation/FindOneAndUpdate.php	FindOneAndUpdate	58	ported	crates/mongodb/src/operation/find_and_modify.rs
+src/Operation/InsertMany.php	InsertMany	102	ported	crates/mongodb/src/operation/insert_many.rs
+src/Operation/InsertOne.php	InsertOne	83	ported	crates/mongodb/src/operation/insert_one.rs
+src/Operation/ListCollectionNames.php	ListCollectionNames	25	ported	crates/mongodb/src/operation/list_collections.rs
+src/Operation/ListCollections.php	ListCollections	27	ported	crates/mongodb/src/operation/list_collections.rs
+src/Operation/ListDatabaseNames.php	ListDatabaseNames	22	ported	crates/mongodb/src/operation/list_databases.rs
+src/Operation/ListDatabases.php	ListDatabases	26	ported	crates/mongodb/src/operation/list_databases.rs
+src/Operation/ListIndexes.php	ListIndexes	60	ported	crates/mongodb/src/operation/list_indexes.rs
 src/Operation/ListSearchIndexes.php	ListSearchIndexes	41	pending	
 src/Operation/ModifyCollection.php	ModifyCollection	57	pending	
-src/Operation/RenameCollection.php	RenameCollection	64	pending	
-src/Operation/ReplaceOne.php	ReplaceOne	53	pending	
-src/Operation/Update.php	Update	137	pending	
-src/Operation/UpdateMany.php	UpdateMany	33	pending	
-src/Operation/UpdateOne.php	UpdateOne	33	pending	
+src/Operation/RenameCollection.php	RenameCollection	64	ported	crates/mongodb/src/operation/rename_collection.rs
+src/Operation/ReplaceOne.php	ReplaceOne	53	ported	crates/mongodb/src/operation/update.rs
+src/Operation/Update.php	Update	137	ported	crates/mongodb/src/operation/update.rs
+src/Operation/UpdateMany.php	UpdateMany	33	ported	crates/mongodb/src/operation/update.rs
+src/Operation/UpdateOne.php	UpdateOne	33	ported	crates/mongodb/src/operation/update.rs
 src/Operation/UpdateSearchIndex.php	UpdateSearchIndex	42	pending	
 src/Operation/Watch.php	Watch	211	pending	
 src/Operation/WithTransaction.php	WithTransaction	108	pending	
 src/PsrLogAdapter.php	PsrLogAdapter	102	pending	
-src/UpdateResult.php	UpdateResult	32	pending	
-src/functions.php	-	280	pending	
+src/UpdateResult.php	UpdateResult	32	ported	crates/mongodb/src/update_result.rs
+src/functions.php	-	280	ported	crates/mongodb/src/functions.rs
