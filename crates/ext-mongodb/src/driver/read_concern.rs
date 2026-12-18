@@ -1,0 +1,79 @@
+//! `MongoDB\Driver\ReadConcern`.
+//!
+//! Upstream: none
+
+use mongodb::bson;
+use php_value::{PhpArray, PhpObject, Thrown, Value};
+
+/// `MongoDB\Driver\ReadConcern`: a level, or the server's default.
+#[derive(Debug, Clone, PartialEq, Eq, Default)]
+pub struct ReadConcern {
+    level: Option<String>,
+}
+
+impl ReadConcern {
+    /// The class name.
+    pub const CLASS: &'static str = "MongoDB\\Driver\\ReadConcern";
+    /// `ReadConcern::LOCAL`.
+    pub const LOCAL: &'static str = "local";
+    /// `ReadConcern::MAJORITY`.
+    pub const MAJORITY: &'static str = "majority";
+    /// `ReadConcern::LINEARIZABLE`.
+    pub const LINEARIZABLE: &'static str = "linearizable";
+    /// `ReadConcern::AVAILABLE`.
+    pub const AVAILABLE: &'static str = "available";
+    /// `ReadConcern::SNAPSHOT`.
+    pub const SNAPSHOT: &'static str = "snapshot";
+
+    /// `new ReadConcern($level)`.
+    pub fn new(level: Option<&str>) -> Self {
+        Self {
+            level: level.map(str::to_owned),
+        }
+    }
+
+    /// `getLevel()`.
+    pub fn level(&self) -> Option<&str> {
+        self.level.as_deref()
+    }
+
+    /// `isDefault()`.
+    pub const fn is_default(&self) -> bool {
+        self.level.is_none()
+    }
+
+    /// The `readConcern` document of a command.
+    pub fn to_document(&self) -> bson::Document {
+        let mut document = bson::Document::new();
+        if let Some(level) = &self.level {
+            document.insert("level", level.as_str());
+        }
+        document
+    }
+
+    /// The read concern as a PHP value.
+    pub fn object(self) -> Value {
+        Value::new_object(self)
+    }
+}
+
+impl PhpObject for ReadConcern {
+    fn class(&self) -> &str {
+        Self::CLASS
+    }
+
+    fn properties(&self) -> PhpArray {
+        PhpArray::from_iter([(
+            "level",
+            self.level.as_deref().map_or(Value::Null, Value::from),
+        )])
+    }
+
+    fn call_method(&self, name: &str, _arguments: &[Value]) -> Option<Result<Value, Thrown>> {
+        Some(Ok(match name.to_ascii_lowercase().as_str() {
+            "getlevel" => self.level.as_deref().map_or(Value::Null, Value::from),
+            "isdefault" => Value::Bool(self.is_default()),
+            _ => return None,
+        }))
+    }
+}

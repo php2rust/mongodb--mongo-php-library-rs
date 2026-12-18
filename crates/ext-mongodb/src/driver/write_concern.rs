@@ -1,0 +1,163 @@
+//! `MongoDB\Driver\WriteConcern`.
+//!
+//! Upstream: none
+
+use mongodb::bson::{self, Bson};
+use php_value::{PhpArray, PhpObject, Thrown, Value};
+
+use crate::exception;
+
+/// The `w` of a write concern: a number of nodes or a tag set name.
+#[derive(Debug, Clone, PartialEq, Eq)]
+pub enum WValue {
+    /// A number of nodes (`-3` to ...; `0` is unacknowledged).
+    Nodes(i64),
+    /// `"majority"` or a tag set name.
+    Tag(String),
+}
+
+/// `MongoDB\Driver\WriteConcern`.
+#[derive(Debug, Clone, PartialEq, Eq, Default)]
+pub struct WriteConcern {
+    w: Option<WValue>,
+    wtimeout: i64,
+    journal: Option<bool>,
+}
+
+impl WriteConcern {
+    /// The class name.
+    pub const CLASS: &'static str = "MongoDB\\Driver\\WriteConcern";
+    /// `WriteConcern::MAJORITY`.
+    pub const MAJORITY: &'static str = "majority";
+
+    /// `new WriteConcern($w, $wtimeout, $journal)`.
+    pub fn new(w: &Value, wtimeout: Option<i64>, journal: Option<bool>) -> Result<Self, Thrown> {
+        let w = match w {
+            Value::Int(nodes) if *nodes < -3 => {
+                return Err(exception::invalid_argument(format!(
+                    "Expected w to be >= -3, {nodes} given"
+                )));
+            }
+            Value::Int(nodes) => WValue::Nodes(*nodes),
+            Value::String(tag) => WValue::Tag(tag.to_string_lossy().into_owned()),
+            other => {
+                return Err(exception::invalid_argument(format!(
+                    "Expected w to be integer or string, {} given",
+                    other.debug_type()
+                )));
+            }
+        };
+        let wtimeout = wtimeout.unwrap_or(0);
+        if wtimeout < 0 {
+            return Err(exception::invalid_argument(format!(
+                "Expected wtimeout to be >= 0, {wtimeout} given"
+            )));
+        }
+        Ok(Self {
+            w: Some(w),
+            wtimeout,
+            journal,
+        })
+    }
+
+    /// The write concern of a connection string (`w`, `wtimeoutMS`,
+    /// `journal`); the default when none is given.
+    pub(crate) const fn from_parts(
+        w: Option<WValue>,
+        wtimeout: i64,
+        journal: Option<bool>,
+    ) -> Self {
+        Self {
+            w,
+            wtimeout,
+            journal,
+        }
+    }
+
+    /// `getW()`.
+    pub const fn w(&self) -> Option<&WValue> {
+        self.w.as_ref()
+    }
+
+    /// `getWtimeout()`.
+    pub const fn wtimeout(&self) -> i64 {
+        self.wtimeout
+    }
+
+    /// `getJournal()`.
+    pub const fn journal(&self) -> Option<bool> {
+        self.journal
+    }
+
+    /// `isDefault()`: nothing was set.
+    pub const fn is_default(&self) -> bool {
+        self.w.is_none() && self.wtimeout == 0 && self.journal.is_none()
+    }
+
+    /// Whether the server acknowledges writes.
+    pub fn is_acknowledged(&self) -> bool {
+        !matches!(self.w, Some(WValue::Nodes(0 | -1))) || self.journal == Some(true)
+    }
+
+    /// `getW()` as a PHP value.
+    pub fn w_value(&self) -> Value {
+        match &self.w {
+            None => Value::Null,
+            Some(WValue::Nodes(nodes)) => Value::Int(*nodes),
+            Some(WValue::Tag(tag)) => Value::from(tag.as_str()),
+        }
+    }
+
+    /// The `writeConcern` document of a command.
+    pub fn to_document(&self) -> bson::Document {
+        let mut document = bson::Document::new();
+        match &self.w {
+            Some(WValue::Nodes(nodes)) => {
+                document.insert(
+                    "w",
+                    i32::try_from(*nodes).map_or(Bson::Int64(*nodes), Bson::Int32),
+                );
+            }
+            Some(WValue::Tag(tag)) => {
+                document.insert("w", tag.as_str());
+            }
+            None => {}
+        }
+        if let Some(journal) = self.journal {
+            document.insert("j", journal);
+        }
+        if self.wtimeout != 0 {
+            document.insert("wtimeout", self.wtimeout);
+        }
+        document
+    }
+
+    /// The write concern as a PHP value.
+    pub fn object(self) -> Value {
+        Value::new_object(self)
+    }
+}
+
+impl PhpObject for WriteConcern {
+    fn class(&self) -> &str {
+        Self::CLASS
+    }
+
+    fn properties(&self) -> PhpArray {
+        PhpArray::from_iter([
+            ("w", self.w_value()),
+            ("j", self.journal.map_or(Value::Null, Value::Bool)),
+            ("wtimeout", Value::Int(self.wtimeout)),
+        ])
+    }
+
+    fn call_method(&self, name: &str, _arguments: &[Value]) -> Option<Result<Value, Thrown>> {
+        Some(Ok(match name.to_ascii_lowercase().as_str() {
+            "getw" => self.w_value(),
+            "getwtimeout" => Value::Int(self.wtimeout),
+            "getjournal" => self.journal.map_or(Value::Null, Value::Bool),
+            "isdefault" => Value::Bool(self.is_default()),
+            _ => return None,
+        }))
+    }
+}

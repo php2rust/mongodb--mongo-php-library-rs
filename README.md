@@ -25,8 +25,22 @@ An unofficial Rust port of [mongodb/mongodb](https://github.com/mongodb/mongo-ph
 
 | Package | Tests | Ported | n/a | Pending |
 |---|---:|---:|---:|---:|
-| mongodb/mongodb | 1636 | 0 | 0 | 1636 |
-| **Total** | 1636 | 0 | 0 | 1636 |
+| mongodb/mongodb | 1636 | 214 | 1 | 1421 |
+| **Total** | 1636 | 214 | 1 | 1421 |
+
+## Differences from upstream
+
+- Operations run on a `Manager` (`execute(&manager)`), which selects the
+  server when a command runs; there is no `Server` object.
+- `listIndexes()`, `listCollections()`, `listDatabases()` and their
+  `*Names()` variants return a `Vec`, not a `CachingIterator`.
+- Codecs, the aggregation builder (`builderEncoder`), automatic encryption,
+  GridFS, change streams, search indexes and command monitoring are not
+  ported: a non-null `codec` or `builderEncoder` option fails its type
+  check, and a non-empty `autoEncryption` option throws
+  `InvalidArgumentException`.
+- PHP's `TypeError` for `array|object` parameters is thrown as a `Thrown`
+  of class `TypeError` with PHP's message.
 
 ## Checks
 

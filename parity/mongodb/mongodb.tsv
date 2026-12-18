@@ -712,18 +712,18 @@ tests/ClientFunctionalTest.php	ClientFunctionalTest::testListDatabases	pending
 tests/ClientFunctionalTest.php	ClientFunctionalTest::testStartSession	pending	
 tests/ClientFunctionalTest.php	ClientFunctionalTest::testWatchWithBuilderPipeline	pending	
 tests/ClientTest.php	ClientTest::testConstructorAutoEncryptionOpts	pending	
-tests/ClientTest.php	ClientTest::testConstructorDefaults	pending	
-tests/ClientTest.php	ClientTest::testConstructorDriverOptionTypeChecks	pending	
+tests/ClientTest.php	ClientTest::testConstructorDefaults	ported	crates/mongodb/tests/client_test.rs::testConstructorDefaults
+tests/ClientTest.php	ClientTest::testConstructorDriverOptionTypeChecks	ported	crates/mongodb/tests/client_test.rs::testConstructorDriverOptionTypeChecks
 tests/ClientTest.php	ClientTest::testConstructorEmptyKmsProvider	pending	
 tests/ClientTest.php	ClientTest::testCreateClientEncryption	pending	
 tests/ClientTest.php	ClientTest::testCreateClientEncryptionWithInvalidKeyVaultClient	pending	
 tests/ClientTest.php	ClientTest::testCreateClientEncryptionWithKeyVaultClient	pending	
 tests/ClientTest.php	ClientTest::testCreateClientEncryptionWithManager	pending	
-tests/ClientTest.php	ClientTest::testGetSelectsDatabaseAndInheritsOptions	pending	
-tests/ClientTest.php	ClientTest::testSelectCollectionInheritsOptions	pending	
-tests/ClientTest.php	ClientTest::testSelectCollectionPassesOptions	pending	
-tests/ClientTest.php	ClientTest::testSelectDatabaseInheritsOptions	pending	
-tests/ClientTest.php	ClientTest::testSelectDatabasePassesOptions	pending	
+tests/ClientTest.php	ClientTest::testGetSelectsDatabaseAndInheritsOptions	ported	crates/mongodb/tests/client_test.rs::testGetSelectsDatabaseAndInheritsOptions
+tests/ClientTest.php	ClientTest::testSelectCollectionInheritsOptions	ported	crates/mongodb/tests/client_test.rs::testSelectCollectionInheritsOptions
+tests/ClientTest.php	ClientTest::testSelectCollectionPassesOptions	ported	crates/mongodb/tests/client_test.rs::testSelectCollectionPassesOptions
+tests/ClientTest.php	ClientTest::testSelectDatabaseInheritsOptions	ported	crates/mongodb/tests/client_test.rs::testSelectDatabaseInheritsOptions
+tests/ClientTest.php	ClientTest::testSelectDatabasePassesOptions	ported	crates/mongodb/tests/client_test.rs::testSelectDatabasePassesOptions
 tests/ClientTest.php	ClientTest::testToStringIsDeprecated	pending	
 tests/Collection/BuilderCollectionFunctionalTest.php	BuilderCollectionFunctionalTest::testAggregate	pending	
 tests/Collection/BuilderCollectionFunctionalTest.php	BuilderCollectionFunctionalTest::testBulkWriteDeleteMany	pending	
@@ -1000,22 +1000,22 @@ tests/LogNonGenuineHostTest.php	LogNonGenuineHostTest::testDocumentDbUriLogsInfo
 tests/LogNonGenuineHostTest.php	LogNonGenuineHostTest::testGenuineUriDoesNotLog	pending	
 tests/Model/AutoEncryptionOptionsTest.php	AutoEncryptionOptionsTest::testFromArray	pending	
 tests/Model/AutoEncryptionOptionsTest.php	AutoEncryptionOptionsTest::testFromArrayFailsForInvalidOptions	pending	
-tests/Model/BSONArrayTest.php	BSONArrayTest::testBsonSerializeReindexesKeys	pending	
-tests/Model/BSONArrayTest.php	BSONArrayTest::testClone	pending	
-tests/Model/BSONArrayTest.php	BSONArrayTest::testCloneRespectsUncloneableObjects	pending	
-tests/Model/BSONArrayTest.php	BSONArrayTest::testCloneSupportsBSONTypes	pending	
-tests/Model/BSONArrayTest.php	BSONArrayTest::testJsonSerialize	pending	
-tests/Model/BSONArrayTest.php	BSONArrayTest::testJsonSerializeReindexesKeys	pending	
-tests/Model/BSONArrayTest.php	BSONArrayTest::testSetState	pending	
-tests/Model/BSONDocumentTest.php	BSONDocumentTest::testBsonSerializeCastsToObject	pending	
-tests/Model/BSONDocumentTest.php	BSONDocumentTest::testClone	pending	
-tests/Model/BSONDocumentTest.php	BSONDocumentTest::testCloneRespectsUncloneableObjects	pending	
-tests/Model/BSONDocumentTest.php	BSONDocumentTest::testCloneSupportsBSONTypes	pending	
-tests/Model/BSONDocumentTest.php	BSONDocumentTest::testConstructorDefaultsToPropertyAccess	pending	
-tests/Model/BSONDocumentTest.php	BSONDocumentTest::testConstructorWithStandardObject	pending	
-tests/Model/BSONDocumentTest.php	BSONDocumentTest::testJsonSerialize	pending	
-tests/Model/BSONDocumentTest.php	BSONDocumentTest::testJsonSerializeCastsToObject	pending	
-tests/Model/BSONDocumentTest.php	BSONDocumentTest::testSetState	pending	
+tests/Model/BSONArrayTest.php	BSONArrayTest::testBsonSerializeReindexesKeys	ported	crates/mongodb/tests/model/bson_array_test.rs::testBsonSerializeReindexesKeys
+tests/Model/BSONArrayTest.php	BSONArrayTest::testClone	ported	crates/mongodb/tests/model/bson_array_test.rs::testClone
+tests/Model/BSONArrayTest.php	BSONArrayTest::testCloneRespectsUncloneableObjects	ported	crates/mongodb/tests/model/bson_array_test.rs::testCloneRespectsUncloneableObjects
+tests/Model/BSONArrayTest.php	BSONArrayTest::testCloneSupportsBSONTypes	ported	crates/mongodb/tests/model/bson_array_test.rs::testCloneSupportsBSONTypes
+tests/Model/BSONArrayTest.php	BSONArrayTest::testJsonSerialize	ported	crates/mongodb/tests/model/bson_array_test.rs::testJsonSerialize
+tests/Model/BSONArrayTest.php	BSONArrayTest::testJsonSerializeReindexesKeys	ported	crates/mongodb/tests/model/bson_array_test.rs::testJsonSerializeReindexesKeys
+tests/Model/BSONArrayTest.php	BSONArrayTest::testSetState	ported	crates/mongodb/tests/model/bson_array_test.rs::testSetState
+tests/Model/BSONDocumentTest.php	BSONDocumentTest::testBsonSerializeCastsToObject	ported	crates/mongodb/tests/model/bson_document_test.rs::testBsonSerializeCastsToObject
+tests/Model/BSONDocumentTest.php	BSONDocumentTest::testClone	ported	crates/mongodb/tests/model/bson_document_test.rs::testClone
+tests/Model/BSONDocumentTest.php	BSONDocumentTest::testCloneRespectsUncloneableObjects	ported	crates/mongodb/tests/model/bson_document_test.rs::testCloneRespectsUncloneableObjects
+tests/Model/BSONDocumentTest.php	BSONDocumentTest::testCloneSupportsBSONTypes	ported	crates/mongodb/tests/model/bson_document_test.rs::testCloneSupportsBSONTypes
+tests/Model/BSONDocumentTest.php	BSONDocumentTest::testConstructorDefaultsToPropertyAccess	ported	crates/mongodb/tests/model/bson_document_test.rs::testConstructorDefaultsToPropertyAccess
+tests/Model/BSONDocumentTest.php	BSONDocumentTest::testConstructorWithStandardObject	ported	crates/mongodb/tests/model/bson_document_test.rs::testConstructorWithStandardObject
+tests/Model/BSONDocumentTest.php	BSONDocumentTest::testJsonSerialize	ported	crates/mongodb/tests/model/bson_document_test.rs::testJsonSerialize
+tests/Model/BSONDocumentTest.php	BSONDocumentTest::testJsonSerializeCastsToObject	ported	crates/mongodb/tests/model/bson_document_test.rs::testJsonSerializeCastsToObject
+tests/Model/BSONDocumentTest.php	BSONDocumentTest::testSetState	ported	crates/mongodb/tests/model/bson_document_test.rs::testSetState
 tests/Model/BSONIteratorTest.php	BSONIteratorTest::testCannotReadFirstDocument	pending	
 tests/Model/BSONIteratorTest.php	BSONIteratorTest::testCannotReadLengthFromFirstDocument	pending	
 tests/Model/BSONIteratorTest.php	BSONIteratorTest::testCannotReadLengthFromSubsequentDocument	pending	
@@ -1023,21 +1023,21 @@ tests/Model/BSONIteratorTest.php	BSONIteratorTest::testCannotReadSecondDocument	
 tests/Model/BSONIteratorTest.php	BSONIteratorTest::testValidValues	pending	
 tests/Model/CachingIteratorFunctionalTest.php	CachingIteratorFunctionalTest::testCursor	pending	
 tests/Model/CachingIteratorFunctionalTest.php	CachingIteratorFunctionalTest::testEmptyCursor	pending	
-tests/Model/CachingIteratorTest.php	CachingIteratorTest::testConstructorRewinds	pending	
-tests/Model/CachingIteratorTest.php	CachingIteratorTest::testCount	pending	
-tests/Model/CachingIteratorTest.php	CachingIteratorTest::testCountAfterPartialIteration	pending	
-tests/Model/CachingIteratorTest.php	CachingIteratorTest::testCountDoesNotMovePosition	pending	
-tests/Model/CachingIteratorTest.php	CachingIteratorTest::testCountDuringIteration	pending	
-tests/Model/CachingIteratorTest.php	CachingIteratorTest::testCountNonUniqueKeys	pending	
-tests/Model/CachingIteratorTest.php	CachingIteratorTest::testCountWithEmptySet	pending	
-tests/Model/CachingIteratorTest.php	CachingIteratorTest::testIteration	pending	
-tests/Model/CachingIteratorTest.php	CachingIteratorTest::testIterationNonUniqueKeys	pending	
-tests/Model/CachingIteratorTest.php	CachingIteratorTest::testIterationWithEmptySet	pending	
-tests/Model/CachingIteratorTest.php	CachingIteratorTest::testPartialIterationDoesNotExhaust	pending	
-tests/Model/CachingIteratorTest.php	CachingIteratorTest::testRewindAfterPartialIteration	pending	
-tests/Model/CachingIteratorTest.php	CachingIteratorTest::testTraversingGeneratorConsumesIt	pending	
-tests/Model/CachingIteratorTest.php	CachingIteratorTest::testWithWrongIterator	pending	
-tests/Model/CallbackIteratorTest.php	CallbackIteratorTest::testIteration	pending	
+tests/Model/CachingIteratorTest.php	CachingIteratorTest::testConstructorRewinds	ported	crates/mongodb/tests/model/caching_iterator_test.rs::testConstructorRewinds
+tests/Model/CachingIteratorTest.php	CachingIteratorTest::testCount	ported	crates/mongodb/tests/model/caching_iterator_test.rs::testCount
+tests/Model/CachingIteratorTest.php	CachingIteratorTest::testCountAfterPartialIteration	ported	crates/mongodb/tests/model/caching_iterator_test.rs::testCountAfterPartialIteration
+tests/Model/CachingIteratorTest.php	CachingIteratorTest::testCountDoesNotMovePosition	ported	crates/mongodb/tests/model/caching_iterator_test.rs::testCountDoesNotMovePosition
+tests/Model/CachingIteratorTest.php	CachingIteratorTest::testCountDuringIteration	ported	crates/mongodb/tests/model/caching_iterator_test.rs::testCountDuringIteration
+tests/Model/CachingIteratorTest.php	CachingIteratorTest::testCountNonUniqueKeys	ported	crates/mongodb/tests/model/caching_iterator_test.rs::testCountNonUniqueKeys
+tests/Model/CachingIteratorTest.php	CachingIteratorTest::testCountWithEmptySet	ported	crates/mongodb/tests/model/caching_iterator_test.rs::testCountWithEmptySet
+tests/Model/CachingIteratorTest.php	CachingIteratorTest::testIteration	ported	crates/mongodb/tests/model/caching_iterator_test.rs::testIteration
+tests/Model/CachingIteratorTest.php	CachingIteratorTest::testIterationNonUniqueKeys	ported	crates/mongodb/tests/model/caching_iterator_test.rs::testIterationNonUniqueKeys
+tests/Model/CachingIteratorTest.php	CachingIteratorTest::testIterationWithEmptySet	ported	crates/mongodb/tests/model/caching_iterator_test.rs::testIterationWithEmptySet
+tests/Model/CachingIteratorTest.php	CachingIteratorTest::testPartialIterationDoesNotExhaust	ported	crates/mongodb/tests/model/caching_iterator_test.rs::testPartialIterationDoesNotExhaust
+tests/Model/CachingIteratorTest.php	CachingIteratorTest::testRewindAfterPartialIteration	ported	crates/mongodb/tests/model/caching_iterator_test.rs::testRewindAfterPartialIteration
+tests/Model/CachingIteratorTest.php	CachingIteratorTest::testTraversingGeneratorConsumesIt	ported	crates/mongodb/tests/model/caching_iterator_test.rs::testTraversingGeneratorConsumesIt
+tests/Model/CachingIteratorTest.php	CachingIteratorTest::testWithWrongIterator	ported	crates/mongodb/tests/model/caching_iterator_test.rs::testWithWrongIterator
+tests/Model/CallbackIteratorTest.php	CallbackIteratorTest::testIteration	ported	crates/mongodb/tests/model/callback_iterator_test.rs::testIteration
 tests/Model/ChangeStreamIteratorTest.php	ChangeStreamIteratorTest::testFirstBatchArgumentTypeCheck	pending	
 tests/Model/ChangeStreamIteratorTest.php	ChangeStreamIteratorTest::testInitialResumeToken	pending	
 tests/Model/ChangeStreamIteratorTest.php	ChangeStreamIteratorTest::testInitialResumeTokenArgumentTypeCheck	pending	
@@ -1047,20 +1047,20 @@ tests/Model/ChangeStreamIteratorTest.php	ChangeStreamIteratorTest::testRewindAdv
 tests/Model/ChangeStreamIteratorTest.php	ChangeStreamIteratorTest::testRewindIsNopWhenFirstBatchIsEmpty	pending	
 tests/Model/CodecCursorFunctionalTest.php	CodecCursorFunctionalTest::testGetIdReturnTypeWithArgument	pending	
 tests/Model/CodecCursorFunctionalTest.php	CodecCursorFunctionalTest::testSetTypeMap	pending	
-tests/Model/CollectionInfoTest.php	CollectionInfoTest::testCappedCollectionMethods	pending	
-tests/Model/CollectionInfoTest.php	CollectionInfoTest::testDebugInfo	pending	
-tests/Model/CollectionInfoTest.php	CollectionInfoTest::testGetBasicInformation	pending	
-tests/Model/CollectionInfoTest.php	CollectionInfoTest::testImplementsArrayAccess	pending	
-tests/Model/CollectionInfoTest.php	CollectionInfoTest::testMissingFields	pending	
-tests/Model/CollectionInfoTest.php	CollectionInfoTest::testOffsetSetCannotBeCalled	pending	
-tests/Model/CollectionInfoTest.php	CollectionInfoTest::testOffsetUnsetCannotBeCalled	pending	
-tests/Model/DatabaseInfoTest.php	DatabaseInfoTest::testDebugInfo	pending	
-tests/Model/DatabaseInfoTest.php	DatabaseInfoTest::testGetName	pending	
-tests/Model/DatabaseInfoTest.php	DatabaseInfoTest::testGetSizeOnDisk	pending	
-tests/Model/DatabaseInfoTest.php	DatabaseInfoTest::testImplementsArrayAccess	pending	
-tests/Model/DatabaseInfoTest.php	DatabaseInfoTest::testIsEmpty	pending	
-tests/Model/DatabaseInfoTest.php	DatabaseInfoTest::testOffsetSetCannotBeCalled	pending	
-tests/Model/DatabaseInfoTest.php	DatabaseInfoTest::testOffsetUnsetCannotBeCalled	pending	
+tests/Model/CollectionInfoTest.php	CollectionInfoTest::testCappedCollectionMethods	ported	crates/mongodb/tests/model/collection_info_test.rs::testCappedCollectionMethods
+tests/Model/CollectionInfoTest.php	CollectionInfoTest::testDebugInfo	ported	crates/mongodb/tests/model/collection_info_test.rs::testDebugInfo
+tests/Model/CollectionInfoTest.php	CollectionInfoTest::testGetBasicInformation	ported	crates/mongodb/tests/model/collection_info_test.rs::testGetBasicInformation
+tests/Model/CollectionInfoTest.php	CollectionInfoTest::testImplementsArrayAccess	ported	crates/mongodb/tests/model/collection_info_test.rs::testImplementsArrayAccess
+tests/Model/CollectionInfoTest.php	CollectionInfoTest::testMissingFields	ported	crates/mongodb/tests/model/collection_info_test.rs::testMissingFields
+tests/Model/CollectionInfoTest.php	CollectionInfoTest::testOffsetSetCannotBeCalled	ported	crates/mongodb/tests/model/collection_info_test.rs::testOffsetSetCannotBeCalled
+tests/Model/CollectionInfoTest.php	CollectionInfoTest::testOffsetUnsetCannotBeCalled	ported	crates/mongodb/tests/model/collection_info_test.rs::testOffsetUnsetCannotBeCalled
+tests/Model/DatabaseInfoTest.php	DatabaseInfoTest::testDebugInfo	ported	crates/mongodb/tests/model/database_info_test.rs::testDebugInfo
+tests/Model/DatabaseInfoTest.php	DatabaseInfoTest::testGetName	ported	crates/mongodb/tests/model/database_info_test.rs::testGetName
+tests/Model/DatabaseInfoTest.php	DatabaseInfoTest::testGetSizeOnDisk	ported	crates/mongodb/tests/model/database_info_test.rs::testGetSizeOnDisk
+tests/Model/DatabaseInfoTest.php	DatabaseInfoTest::testImplementsArrayAccess	ported	crates/mongodb/tests/model/database_info_test.rs::testImplementsArrayAccess
+tests/Model/DatabaseInfoTest.php	DatabaseInfoTest::testIsEmpty	ported	crates/mongodb/tests/model/database_info_test.rs::testIsEmpty
+tests/Model/DatabaseInfoTest.php	DatabaseInfoTest::testOffsetSetCannotBeCalled	ported	crates/mongodb/tests/model/database_info_test.rs::testOffsetSetCannotBeCalled
+tests/Model/DatabaseInfoTest.php	DatabaseInfoTest::testOffsetUnsetCannotBeCalled	ported	crates/mongodb/tests/model/database_info_test.rs::testOffsetUnsetCannotBeCalled
 tests/Model/DriverOptionsTest.php	DriverOptionsTest::testDriverInfo	pending	
 tests/Model/DriverOptionsTest.php	DriverOptionsTest::testDriverInfoIsReadonly	pending	
 tests/Model/DriverOptionsTest.php	DriverOptionsTest::testFromArray	pending	
@@ -1068,22 +1068,22 @@ tests/Model/DriverOptionsTest.php	DriverOptionsTest::testFromArrayFailsForInvali
 tests/Model/DriverOptionsTest.php	DriverOptionsTest::testIsAutoEncryptionEnabled	pending	
 tests/Model/IndexInfoFunctionalTest.php	IndexInfoFunctionalTest::testIs2dSphere	pending	
 tests/Model/IndexInfoFunctionalTest.php	IndexInfoFunctionalTest::testIsText	pending	
-tests/Model/IndexInfoTest.php	IndexInfoTest::testBasicIndex	pending	
-tests/Model/IndexInfoTest.php	IndexInfoTest::testDebugInfo	pending	
-tests/Model/IndexInfoTest.php	IndexInfoTest::testImplementsArrayAccess	pending	
-tests/Model/IndexInfoTest.php	IndexInfoTest::testIs2dSphere	pending	
-tests/Model/IndexInfoTest.php	IndexInfoTest::testIsText	pending	
-tests/Model/IndexInfoTest.php	IndexInfoTest::testOffsetSetCannotBeCalled	pending	
-tests/Model/IndexInfoTest.php	IndexInfoTest::testOffsetUnsetCannotBeCalled	pending	
-tests/Model/IndexInfoTest.php	IndexInfoTest::testSparseIndex	pending	
-tests/Model/IndexInfoTest.php	IndexInfoTest::testTtlIndex	pending	
-tests/Model/IndexInfoTest.php	IndexInfoTest::testUniqueIndex	pending	
-tests/Model/IndexInputTest.php	IndexInputTest::testBsonSerialization	pending	
-tests/Model/IndexInputTest.php	IndexInputTest::testConstructorShouldRequireKey	pending	
-tests/Model/IndexInputTest.php	IndexInputTest::testConstructorShouldRequireKeyFieldOrderToBeNumericOrString	pending	
-tests/Model/IndexInputTest.php	IndexInputTest::testConstructorShouldRequireKeyToBeArrayOrObject	pending	
-tests/Model/IndexInputTest.php	IndexInputTest::testConstructorShouldRequireNameToBeString	pending	
-tests/Model/IndexInputTest.php	IndexInputTest::testNameGeneration	pending	
+tests/Model/IndexInfoTest.php	IndexInfoTest::testBasicIndex	ported	crates/mongodb/tests/model/index_info_test.rs::testBasicIndex
+tests/Model/IndexInfoTest.php	IndexInfoTest::testDebugInfo	ported	crates/mongodb/tests/model/index_info_test.rs::testDebugInfo
+tests/Model/IndexInfoTest.php	IndexInfoTest::testImplementsArrayAccess	ported	crates/mongodb/tests/model/index_info_test.rs::testImplementsArrayAccess
+tests/Model/IndexInfoTest.php	IndexInfoTest::testIs2dSphere	ported	crates/mongodb/tests/model/index_info_test.rs::testIs2dSphere
+tests/Model/IndexInfoTest.php	IndexInfoTest::testIsText	ported	crates/mongodb/tests/model/index_info_test.rs::testIsText
+tests/Model/IndexInfoTest.php	IndexInfoTest::testOffsetSetCannotBeCalled	ported	crates/mongodb/tests/model/index_info_test.rs::testOffsetSetCannotBeCalled
+tests/Model/IndexInfoTest.php	IndexInfoTest::testOffsetUnsetCannotBeCalled	ported	crates/mongodb/tests/model/index_info_test.rs::testOffsetUnsetCannotBeCalled
+tests/Model/IndexInfoTest.php	IndexInfoTest::testSparseIndex	ported	crates/mongodb/tests/model/index_info_test.rs::testSparseIndex
+tests/Model/IndexInfoTest.php	IndexInfoTest::testTtlIndex	ported	crates/mongodb/tests/model/index_info_test.rs::testTtlIndex
+tests/Model/IndexInfoTest.php	IndexInfoTest::testUniqueIndex	ported	crates/mongodb/tests/model/index_info_test.rs::testUniqueIndex
+tests/Model/IndexInputTest.php	IndexInputTest::testBsonSerialization	ported	crates/mongodb/tests/model/index_input_test.rs::testBsonSerialization
+tests/Model/IndexInputTest.php	IndexInputTest::testConstructorShouldRequireKey	ported	crates/mongodb/tests/model/index_input_test.rs::testConstructorShouldRequireKey
+tests/Model/IndexInputTest.php	IndexInputTest::testConstructorShouldRequireKeyFieldOrderToBeNumericOrString	ported	crates/mongodb/tests/model/index_input_test.rs::testConstructorShouldRequireKeyFieldOrderToBeNumericOrString
+tests/Model/IndexInputTest.php	IndexInputTest::testConstructorShouldRequireKeyToBeArrayOrObject	ported	crates/mongodb/tests/model/index_input_test.rs::testConstructorShouldRequireKeyToBeArrayOrObject
+tests/Model/IndexInputTest.php	IndexInputTest::testConstructorShouldRequireNameToBeString	ported	crates/mongodb/tests/model/index_input_test.rs::testConstructorShouldRequireNameToBeString
+tests/Model/IndexInputTest.php	IndexInputTest::testNameGeneration	ported	crates/mongodb/tests/model/index_input_test.rs::testNameGeneration
 tests/Model/SearchIndexInputTest.php	SearchIndexInputTest::testBsonSerialization	pending	
 tests/Model/SearchIndexInputTest.php	SearchIndexInputTest::testConstructorIndexDefinitionMustBeADocument	pending	
 tests/Model/SearchIndexInputTest.php	SearchIndexInputTest::testConstructorIndexDefinitionMustBeDefined	pending	
@@ -1105,9 +1105,9 @@ tests/Operation/AggregateFunctionalTest.php	AggregateFunctionalTest::testSession
 tests/Operation/AggregateFunctionalTest.php	AggregateFunctionalTest::testTypeMapOption	pending	
 tests/Operation/AggregateFunctionalTest.php	AggregateFunctionalTest::testUnrecognizedPipelineState	pending	
 tests/Operation/AggregateFunctionalTest.php	AggregateFunctionalTest::testWriteConcernErrorIsReportedForWriteStage	pending	
-tests/Operation/AggregateTest.php	AggregateTest::testConstructorOptionTypeChecks	pending	
-tests/Operation/AggregateTest.php	AggregateTest::testConstructorPipelineArgumentMustBeAList	pending	
-tests/Operation/AggregateTest.php	AggregateTest::testExplainableCommandDocument	pending	
+tests/Operation/AggregateTest.php	AggregateTest::testConstructorOptionTypeChecks	ported	crates/mongodb/tests/operation/aggregate_test.rs::testConstructorOptionTypeChecks
+tests/Operation/AggregateTest.php	AggregateTest::testConstructorPipelineArgumentMustBeAList	ported	crates/mongodb/tests/operation/aggregate_test.rs::testConstructorPipelineArgumentMustBeAList
+tests/Operation/AggregateTest.php	AggregateTest::testExplainableCommandDocument	ported	crates/mongodb/tests/operation/aggregate_test.rs::testExplainableCommandDocument
 tests/Operation/BulkWriteFunctionalTest.php	BulkWriteFunctionalTest::testBulkWriteWithPipelineUpdates	pending	
 tests/Operation/BulkWriteFunctionalTest.php	BulkWriteFunctionalTest::testBypassDocumentValidationSetWhenTrue	pending	
 tests/Operation/BulkWriteFunctionalTest.php	BulkWriteFunctionalTest::testBypassDocumentValidationUnsetWhenFalse	pending	
@@ -1176,22 +1176,22 @@ tests/Operation/BulkWriteTest.php	BulkWriteTest::testUpdateOneUpdateArgumentMiss
 tests/Operation/BulkWriteTest.php	BulkWriteTest::testUpdateOneUpdateArgumentProhibitsReplacementDocumentOrEmptyPipeline	pending	
 tests/Operation/BulkWriteTest.php	BulkWriteTest::testUpdateOneUpdateArgumentTypeCheck	pending	
 tests/Operation/BulkWriteTest.php	BulkWriteTest::testUpdateOneUpsertOptionTypeCheck	pending	
-tests/Operation/CountDocumentsFunctionalTest.php	CountDocumentsFunctionalTest::testEmptyCollection	pending	
+tests/Operation/CountDocumentsFunctionalTest.php	CountDocumentsFunctionalTest::testEmptyCollection	ported	crates/mongodb/tests/operation/count_documents_functional_test.rs::testEmptyCollection
 tests/Operation/CountDocumentsFunctionalTest.php	CountDocumentsFunctionalTest::testFilterDocuments	pending	
-tests/Operation/CountDocumentsFunctionalTest.php	CountDocumentsFunctionalTest::testNonEmptyCollection	pending	
-tests/Operation/CountDocumentsTest.php	CountDocumentsTest::testConstructorFilterArgumentTypeCheck	pending	
-tests/Operation/CountDocumentsTest.php	CountDocumentsTest::testConstructorOptionTypeChecks	pending	
+tests/Operation/CountDocumentsFunctionalTest.php	CountDocumentsFunctionalTest::testNonEmptyCollection	ported	crates/mongodb/tests/operation/count_documents_functional_test.rs::testNonEmptyCollection
+tests/Operation/CountDocumentsTest.php	CountDocumentsTest::testConstructorFilterArgumentTypeCheck	ported	crates/mongodb/tests/operation/count_documents_test.rs::testConstructorFilterArgumentTypeCheck
+tests/Operation/CountDocumentsTest.php	CountDocumentsTest::testConstructorOptionTypeChecks	ported	crates/mongodb/tests/operation/count_documents_test.rs::testConstructorOptionTypeChecks
 tests/Operation/CountFunctionalTest.php	CountFunctionalTest::testDefaultReadConcernIsOmitted	pending	
 tests/Operation/CountFunctionalTest.php	CountFunctionalTest::testFilterDocuments	pending	
-tests/Operation/CountFunctionalTest.php	CountFunctionalTest::testHintOption	pending	
+tests/Operation/CountFunctionalTest.php	CountFunctionalTest::testHintOption	ported	crates/mongodb/tests/operation/count_functional_test.rs::testHintOption
 tests/Operation/CountFunctionalTest.php	CountFunctionalTest::testSessionOption	pending	
-tests/Operation/CountTest.php	CountTest::testConstructorFilterArgumentTypeCheck	pending	
-tests/Operation/CountTest.php	CountTest::testConstructorOptionTypeChecks	pending	
-tests/Operation/CountTest.php	CountTest::testExplainableCommandDocument	pending	
+tests/Operation/CountTest.php	CountTest::testConstructorFilterArgumentTypeCheck	ported	crates/mongodb/tests/operation/count_test.rs::testConstructorFilterArgumentTypeCheck
+tests/Operation/CountTest.php	CountTest::testConstructorOptionTypeChecks	ported	crates/mongodb/tests/operation/count_test.rs::testConstructorOptionTypeChecks
+tests/Operation/CountTest.php	CountTest::testExplainableCommandDocument	ported	crates/mongodb/tests/operation/count_test.rs::testExplainableCommandDocument
 tests/Operation/CreateCollectionFunctionalTest.php	CreateCollectionFunctionalTest::testDefaultWriteConcernIsOmitted	pending	
 tests/Operation/CreateCollectionFunctionalTest.php	CreateCollectionFunctionalTest::testSessionOption	pending	
-tests/Operation/CreateCollectionTest.php	CreateCollectionTest::testConstructorOptionTypeChecks	pending	
-tests/Operation/CreateCollectionTest.php	CreateCollectionTest::testConstructorPipelineOptionMustBeAList	pending	
+tests/Operation/CreateCollectionTest.php	CreateCollectionTest::testConstructorOptionTypeChecks	ported	crates/mongodb/tests/operation/create_collection_test.rs::testConstructorOptionTypeChecks
+tests/Operation/CreateCollectionTest.php	CreateCollectionTest::testConstructorPipelineOptionMustBeAList	ported	crates/mongodb/tests/operation/create_collection_test.rs::testConstructorPipelineOptionMustBeAList
 tests/Operation/CreateEncryptedCollectionFunctionalTest.php	CreateEncryptedCollectionFunctionalTest::testCreateDataKeysDoesNotModifyOriginalEncryptedFieldsOption	pending	
 tests/Operation/CreateEncryptedCollectionFunctionalTest.php	CreateEncryptedCollectionFunctionalTest::testCreateDataKeysNopIfFieldsHasInvalidType	pending	
 tests/Operation/CreateEncryptedCollectionFunctionalTest.php	CreateEncryptedCollectionFunctionalTest::testCreateDataKeysNopIfFieldsIsMissing	pending	
@@ -1200,22 +1200,22 @@ tests/Operation/CreateEncryptedCollectionFunctionalTest.php	CreateEncryptedColle
 tests/Operation/CreateEncryptedCollectionTest.php	CreateEncryptedCollectionTest::testConstructorOptionTypeChecks	pending	
 tests/Operation/CreateIndexesFunctionalTest.php	CreateIndexesFunctionalTest::testCommitQuorumOption	pending	
 tests/Operation/CreateIndexesFunctionalTest.php	CreateIndexesFunctionalTest::testCommitQuorumUnsupported	pending	
-tests/Operation/CreateIndexesFunctionalTest.php	CreateIndexesFunctionalTest::testCreateCompoundIndex	pending	
-tests/Operation/CreateIndexesFunctionalTest.php	CreateIndexesFunctionalTest::testCreateConflictingIndexesWithCommand	pending	
-tests/Operation/CreateIndexesFunctionalTest.php	CreateIndexesFunctionalTest::testCreateGeospatialIndex	pending	
-tests/Operation/CreateIndexesFunctionalTest.php	CreateIndexesFunctionalTest::testCreateIndexes	pending	
-tests/Operation/CreateIndexesFunctionalTest.php	CreateIndexesFunctionalTest::testCreateSparseUniqueIndex	pending	
-tests/Operation/CreateIndexesFunctionalTest.php	CreateIndexesFunctionalTest::testCreateTTLIndex	pending	
+tests/Operation/CreateIndexesFunctionalTest.php	CreateIndexesFunctionalTest::testCreateCompoundIndex	ported	crates/mongodb/tests/operation/create_indexes_functional_test.rs::testCreateCompoundIndex
+tests/Operation/CreateIndexesFunctionalTest.php	CreateIndexesFunctionalTest::testCreateConflictingIndexesWithCommand	ported	crates/mongodb/tests/operation/create_indexes_functional_test.rs::testCreateConflictingIndexesWithCommand
+tests/Operation/CreateIndexesFunctionalTest.php	CreateIndexesFunctionalTest::testCreateGeospatialIndex	ported	crates/mongodb/tests/operation/create_indexes_functional_test.rs::testCreateGeospatialIndex
+tests/Operation/CreateIndexesFunctionalTest.php	CreateIndexesFunctionalTest::testCreateIndexes	ported	crates/mongodb/tests/operation/create_indexes_functional_test.rs::testCreateIndexes
+tests/Operation/CreateIndexesFunctionalTest.php	CreateIndexesFunctionalTest::testCreateSparseUniqueIndex	ported	crates/mongodb/tests/operation/create_indexes_functional_test.rs::testCreateSparseUniqueIndex
+tests/Operation/CreateIndexesFunctionalTest.php	CreateIndexesFunctionalTest::testCreateTTLIndex	ported	crates/mongodb/tests/operation/create_indexes_functional_test.rs::testCreateTTLIndex
 tests/Operation/CreateIndexesFunctionalTest.php	CreateIndexesFunctionalTest::testDefaultWriteConcernIsOmitted	pending	
 tests/Operation/CreateIndexesFunctionalTest.php	CreateIndexesFunctionalTest::testSessionOption	pending	
-tests/Operation/CreateIndexesTest.php	CreateIndexesTest::testConstructorIndexesArgumentMustBeAList	pending	
-tests/Operation/CreateIndexesTest.php	CreateIndexesTest::testConstructorOptionTypeChecks	pending	
-tests/Operation/CreateIndexesTest.php	CreateIndexesTest::testConstructorRequiresAtLeastOneIndex	pending	
-tests/Operation/CreateIndexesTest.php	CreateIndexesTest::testConstructorRequiresIndexSpecificationKey	pending	
-tests/Operation/CreateIndexesTest.php	CreateIndexesTest::testConstructorRequiresIndexSpecificationKeyToBeADocument	pending	
-tests/Operation/CreateIndexesTest.php	CreateIndexesTest::testConstructorRequiresIndexSpecificationNameToBeString	pending	
-tests/Operation/CreateIndexesTest.php	CreateIndexesTest::testConstructorRequiresIndexSpecificationsToBeAnArray	pending	
-tests/Operation/CreateIndexesTest.php	CreateIndexesTest::testConstructorValidatesIndexSpecificationKeyOrder	pending	
+tests/Operation/CreateIndexesTest.php	CreateIndexesTest::testConstructorIndexesArgumentMustBeAList	ported	crates/mongodb/tests/operation/create_indexes_test.rs::testConstructorIndexesArgumentMustBeAList
+tests/Operation/CreateIndexesTest.php	CreateIndexesTest::testConstructorOptionTypeChecks	ported	crates/mongodb/tests/operation/create_indexes_test.rs::testConstructorOptionTypeChecks
+tests/Operation/CreateIndexesTest.php	CreateIndexesTest::testConstructorRequiresAtLeastOneIndex	ported	crates/mongodb/tests/operation/create_indexes_test.rs::testConstructorRequiresAtLeastOneIndex
+tests/Operation/CreateIndexesTest.php	CreateIndexesTest::testConstructorRequiresIndexSpecificationKey	ported	crates/mongodb/tests/operation/create_indexes_test.rs::testConstructorRequiresIndexSpecificationKey
+tests/Operation/CreateIndexesTest.php	CreateIndexesTest::testConstructorRequiresIndexSpecificationKeyToBeADocument	ported	crates/mongodb/tests/operation/create_indexes_test.rs::testConstructorRequiresIndexSpecificationKeyToBeADocument
+tests/Operation/CreateIndexesTest.php	CreateIndexesTest::testConstructorRequiresIndexSpecificationNameToBeString	ported	crates/mongodb/tests/operation/create_indexes_test.rs::testConstructorRequiresIndexSpecificationNameToBeString
+tests/Operation/CreateIndexesTest.php	CreateIndexesTest::testConstructorRequiresIndexSpecificationsToBeAnArray	ported	crates/mongodb/tests/operation/create_indexes_test.rs::testConstructorRequiresIndexSpecificationsToBeAnArray
+tests/Operation/CreateIndexesTest.php	CreateIndexesTest::testConstructorValidatesIndexSpecificationKeyOrder	ported	crates/mongodb/tests/operation/create_indexes_test.rs::testConstructorValidatesIndexSpecificationKeyOrder
 tests/Operation/CreateSearchIndexesTest.php	CreateSearchIndexesTest::testConstructorIndexDefinitionMustBeADocument	pending	
 tests/Operation/CreateSearchIndexesTest.php	CreateSearchIndexesTest::testConstructorIndexDefinitionMustBeAnArray	pending	
 tests/Operation/CreateSearchIndexesTest.php	CreateSearchIndexesTest::testConstructorIndexDefinitionMustBeDefined	pending	
@@ -1224,50 +1224,50 @@ tests/Operation/CreateSearchIndexesTest.php	CreateSearchIndexesTest::testConstru
 tests/Operation/CreateSearchIndexesTest.php	CreateSearchIndexesTest::testConstructorIndexesArgumentMustBeAList	pending	
 tests/Operation/DatabaseCommandFunctionalTest.php	DatabaseCommandFunctionalTest::testCommandDocuments	pending	
 tests/Operation/DatabaseCommandFunctionalTest.php	DatabaseCommandFunctionalTest::testSessionOption	pending	
-tests/Operation/DatabaseCommandTest.php	DatabaseCommandTest::testConstructorCommandArgumentTypeCheck	pending	
-tests/Operation/DatabaseCommandTest.php	DatabaseCommandTest::testConstructorOptionTypeChecks	pending	
-tests/Operation/DeleteFunctionalTest.php	DeleteFunctionalTest::testDeleteMany	pending	
-tests/Operation/DeleteFunctionalTest.php	DeleteFunctionalTest::testDeleteOne	pending	
+tests/Operation/DatabaseCommandTest.php	DatabaseCommandTest::testConstructorCommandArgumentTypeCheck	ported	crates/mongodb/tests/operation/database_command_test.rs::testConstructorCommandArgumentTypeCheck
+tests/Operation/DatabaseCommandTest.php	DatabaseCommandTest::testConstructorOptionTypeChecks	ported	crates/mongodb/tests/operation/database_command_test.rs::testConstructorOptionTypeChecks
+tests/Operation/DeleteFunctionalTest.php	DeleteFunctionalTest::testDeleteMany	ported	crates/mongodb/tests/operation/delete_functional_test.rs::testDeleteMany
+tests/Operation/DeleteFunctionalTest.php	DeleteFunctionalTest::testDeleteOne	ported	crates/mongodb/tests/operation/delete_functional_test.rs::testDeleteOne
 tests/Operation/DeleteFunctionalTest.php	DeleteFunctionalTest::testFilterDocuments	pending	
 tests/Operation/DeleteFunctionalTest.php	DeleteFunctionalTest::testHintOptionAndUnacknowledgedWriteConcernUnsupportedClientSideError	pending	
 tests/Operation/DeleteFunctionalTest.php	DeleteFunctionalTest::testSessionOption	pending	
-tests/Operation/DeleteFunctionalTest.php	DeleteFunctionalTest::testUnacknowledgedWriteConcern	pending	
-tests/Operation/DeleteFunctionalTest.php	DeleteFunctionalTest::testUnacknowledgedWriteConcernAccessesDeletedCount	pending	
-tests/Operation/DeleteTest.php	DeleteTest::testConstructorDatabaseAndCollectionNameChecks	pending	
-tests/Operation/DeleteTest.php	DeleteTest::testConstructorFilterArgumentTypeCheck	pending	
-tests/Operation/DeleteTest.php	DeleteTest::testConstructorLimitArgumentMustBeInt	pending	
-tests/Operation/DeleteTest.php	DeleteTest::testConstructorLimitArgumentMustBeOneOrZero	pending	
-tests/Operation/DeleteTest.php	DeleteTest::testConstructorOptionTypeChecks	pending	
-tests/Operation/DeleteTest.php	DeleteTest::testExplainableCommandDocument	pending	
-tests/Operation/DeleteTest.php	DeleteTest::testExplainableCommandDocumentWithEmptyFilter	pending	
+tests/Operation/DeleteFunctionalTest.php	DeleteFunctionalTest::testUnacknowledgedWriteConcern	ported	crates/mongodb/tests/operation/delete_functional_test.rs::testUnacknowledgedWriteConcern
+tests/Operation/DeleteFunctionalTest.php	DeleteFunctionalTest::testUnacknowledgedWriteConcernAccessesDeletedCount	ported	crates/mongodb/tests/operation/delete_functional_test.rs::testUnacknowledgedWriteConcernAccessesDeletedCount
+tests/Operation/DeleteTest.php	DeleteTest::testConstructorDatabaseAndCollectionNameChecks	ported	crates/mongodb/tests/operation/delete_test.rs::testConstructorDatabaseAndCollectionNameChecks
+tests/Operation/DeleteTest.php	DeleteTest::testConstructorFilterArgumentTypeCheck	ported	crates/mongodb/tests/operation/delete_test.rs::testConstructorFilterArgumentTypeCheck
+tests/Operation/DeleteTest.php	DeleteTest::testConstructorLimitArgumentMustBeInt	n/a: the Rust i64 limit parameter rejects non-integers at compile time	
+tests/Operation/DeleteTest.php	DeleteTest::testConstructorLimitArgumentMustBeOneOrZero	ported	crates/mongodb/tests/operation/delete_test.rs::testConstructorLimitArgumentMustBeOneOrZero
+tests/Operation/DeleteTest.php	DeleteTest::testConstructorOptionTypeChecks	ported	crates/mongodb/tests/operation/delete_test.rs::testConstructorOptionTypeChecks
+tests/Operation/DeleteTest.php	DeleteTest::testExplainableCommandDocument	ported	crates/mongodb/tests/operation/delete_test.rs::testExplainableCommandDocument
+tests/Operation/DeleteTest.php	DeleteTest::testExplainableCommandDocumentWithEmptyFilter	ported	crates/mongodb/tests/operation/delete_test.rs::testExplainableCommandDocumentWithEmptyFilter
 tests/Operation/DistinctFunctionalTest.php	DistinctFunctionalTest::testDefaultReadConcernIsOmitted	pending	
 tests/Operation/DistinctFunctionalTest.php	DistinctFunctionalTest::testFilterDocuments	pending	
 tests/Operation/DistinctFunctionalTest.php	DistinctFunctionalTest::testHintOption	pending	
 tests/Operation/DistinctFunctionalTest.php	DistinctFunctionalTest::testSessionOption	pending	
 tests/Operation/DistinctFunctionalTest.php	DistinctFunctionalTest::testTypeMapOption	pending	
-tests/Operation/DistinctTest.php	DistinctTest::testConstructorFilterArgumentTypeCheck	pending	
-tests/Operation/DistinctTest.php	DistinctTest::testConstructorOptionTypeChecks	pending	
-tests/Operation/DistinctTest.php	DistinctTest::testExplainableCommandDocument	pending	
+tests/Operation/DistinctTest.php	DistinctTest::testConstructorFilterArgumentTypeCheck	ported	crates/mongodb/tests/operation/distinct_test.rs::testConstructorFilterArgumentTypeCheck
+tests/Operation/DistinctTest.php	DistinctTest::testConstructorOptionTypeChecks	ported	crates/mongodb/tests/operation/distinct_test.rs::testConstructorOptionTypeChecks
+tests/Operation/DistinctTest.php	DistinctTest::testExplainableCommandDocument	ported	crates/mongodb/tests/operation/distinct_test.rs::testExplainableCommandDocument
 tests/Operation/DropCollectionFunctionalTest.php	DropCollectionFunctionalTest::testDefaultWriteConcernIsOmitted	pending	
-tests/Operation/DropCollectionFunctionalTest.php	DropCollectionFunctionalTest::testDropExistingCollection	pending	
-tests/Operation/DropCollectionFunctionalTest.php	DropCollectionFunctionalTest::testDropNonexistentCollection	pending	
+tests/Operation/DropCollectionFunctionalTest.php	DropCollectionFunctionalTest::testDropExistingCollection	ported	crates/mongodb/tests/operation/drop_collection_functional_test.rs::testDropExistingCollection
+tests/Operation/DropCollectionFunctionalTest.php	DropCollectionFunctionalTest::testDropNonexistentCollection	ported	crates/mongodb/tests/operation/drop_collection_functional_test.rs::testDropNonexistentCollection
 tests/Operation/DropCollectionFunctionalTest.php	DropCollectionFunctionalTest::testSessionOption	pending	
-tests/Operation/DropCollectionTest.php	DropCollectionTest::testConstructorOptionTypeChecks	pending	
+tests/Operation/DropCollectionTest.php	DropCollectionTest::testConstructorOptionTypeChecks	ported	crates/mongodb/tests/operation/drop_collection_test.rs::testConstructorOptionTypeChecks
 tests/Operation/DropDatabaseFunctionalTest.php	DropDatabaseFunctionalTest::testDefaultWriteConcernIsOmitted	pending	
-tests/Operation/DropDatabaseFunctionalTest.php	DropDatabaseFunctionalTest::testDropExistingDatabase	pending	
-tests/Operation/DropDatabaseFunctionalTest.php	DropDatabaseFunctionalTest::testDropNonexistentDatabase	pending	
+tests/Operation/DropDatabaseFunctionalTest.php	DropDatabaseFunctionalTest::testDropExistingDatabase	ported	crates/mongodb/tests/operation/drop_database_functional_test.rs::testDropExistingDatabase
+tests/Operation/DropDatabaseFunctionalTest.php	DropDatabaseFunctionalTest::testDropNonexistentDatabase	ported	crates/mongodb/tests/operation/drop_database_functional_test.rs::testDropNonexistentDatabase
 tests/Operation/DropDatabaseFunctionalTest.php	DropDatabaseFunctionalTest::testSessionOption	pending	
-tests/Operation/DropDatabaseTest.php	DropDatabaseTest::testConstructorOptionTypeChecks	pending	
+tests/Operation/DropDatabaseTest.php	DropDatabaseTest::testConstructorOptionTypeChecks	ported	crates/mongodb/tests/operation/drop_database_test.rs::testConstructorOptionTypeChecks
 tests/Operation/DropEncryptedCollectionTest.php	DropEncryptedCollectionTest::testConstructorOptionTypeChecks	pending	
 tests/Operation/DropIndexesFunctionalTest.php	DropIndexesFunctionalTest::testDefaultWriteConcernIsOmitted	pending	
-tests/Operation/DropIndexesFunctionalTest.php	DropIndexesFunctionalTest::testDropAllIndexesByWildcard	pending	
-tests/Operation/DropIndexesFunctionalTest.php	DropIndexesFunctionalTest::testDropByIndexInfo	pending	
-tests/Operation/DropIndexesFunctionalTest.php	DropIndexesFunctionalTest::testDropOneIndexByName	pending	
+tests/Operation/DropIndexesFunctionalTest.php	DropIndexesFunctionalTest::testDropAllIndexesByWildcard	ported	crates/mongodb/tests/operation/drop_indexes_functional_test.rs::testDropAllIndexesByWildcard
+tests/Operation/DropIndexesFunctionalTest.php	DropIndexesFunctionalTest::testDropByIndexInfo	ported	crates/mongodb/tests/operation/drop_indexes_functional_test.rs::testDropByIndexInfo
+tests/Operation/DropIndexesFunctionalTest.php	DropIndexesFunctionalTest::testDropOneIndexByName	ported	crates/mongodb/tests/operation/drop_indexes_functional_test.rs::testDropOneIndexByName
 tests/Operation/DropIndexesFunctionalTest.php	DropIndexesFunctionalTest::testSessionOption	pending	
-tests/Operation/DropIndexesTest.php	DropIndexesTest::testConstructorOptionTypeChecks	pending	
-tests/Operation/DropIndexesTest.php	DropIndexesTest::testDropIndexShouldNotAllowEmptyIndexName	pending	
+tests/Operation/DropIndexesTest.php	DropIndexesTest::testConstructorOptionTypeChecks	ported	crates/mongodb/tests/operation/drop_indexes_test.rs::testConstructorOptionTypeChecks
+tests/Operation/DropIndexesTest.php	DropIndexesTest::testDropIndexShouldNotAllowEmptyIndexName	ported	crates/mongodb/tests/operation/drop_indexes_test.rs::testDropIndexShouldNotAllowEmptyIndexName
 tests/Operation/DropSearchIndexTest.php	DropSearchIndexTest::testConstructorIndexNameMustNotBeEmpty	pending	
-tests/Operation/EstimatedDocumentCountTest.php	EstimatedDocumentCountTest::testConstructorOptionTypeChecks	pending	
+tests/Operation/EstimatedDocumentCountTest.php	EstimatedDocumentCountTest::testConstructorOptionTypeChecks	ported	crates/mongodb/tests/operation/estimated_document_count_test.rs::testConstructorOptionTypeChecks
 tests/Operation/ExplainFunctionalTest.php	ExplainFunctionalTest::testAggregate	pending	
 tests/Operation/ExplainFunctionalTest.php	ExplainFunctionalTest::testAggregateOptimizedToQuery	pending	
 tests/Operation/ExplainFunctionalTest.php	ExplainFunctionalTest::testCount	pending	
@@ -1304,145 +1304,145 @@ tests/Operation/FindAndModifyFunctionalTest.php	FindAndModifyFunctionalTest::tes
 tests/Operation/FindAndModifyFunctionalTest.php	FindAndModifyFunctionalTest::testSessionOption	pending	
 tests/Operation/FindAndModifyFunctionalTest.php	FindAndModifyFunctionalTest::testTypeMapOption	pending	
 tests/Operation/FindAndModifyFunctionalTest.php	FindAndModifyFunctionalTest::testUpdateDocuments	pending	
-tests/Operation/FindAndModifyTest.php	FindAndModifyTest::testConstructorOptionTypeChecks	pending	
-tests/Operation/FindAndModifyTest.php	FindAndModifyTest::testConstructorUpdateAndRemoveOptionsAreMutuallyExclusive	pending	
-tests/Operation/FindAndModifyTest.php	FindAndModifyTest::testExplainableCommandDocument	pending	
+tests/Operation/FindAndModifyTest.php	FindAndModifyTest::testConstructorOptionTypeChecks	ported	crates/mongodb/tests/operation/find_and_modify_test.rs::testConstructorOptionTypeChecks
+tests/Operation/FindAndModifyTest.php	FindAndModifyTest::testConstructorUpdateAndRemoveOptionsAreMutuallyExclusive	ported	crates/mongodb/tests/operation/find_and_modify_test.rs::testConstructorUpdateAndRemoveOptionsAreMutuallyExclusive
+tests/Operation/FindAndModifyTest.php	FindAndModifyTest::testExplainableCommandDocument	ported	crates/mongodb/tests/operation/find_and_modify_test.rs::testExplainableCommandDocument
 tests/Operation/FindFunctionalTest.php	FindFunctionalTest::testCodecOption	pending	
 tests/Operation/FindFunctionalTest.php	FindFunctionalTest::testDefaultReadConcernIsOmitted	pending	
 tests/Operation/FindFunctionalTest.php	FindFunctionalTest::testFilterDocuments	pending	
-tests/Operation/FindFunctionalTest.php	FindFunctionalTest::testHintOption	pending	
+tests/Operation/FindFunctionalTest.php	FindFunctionalTest::testHintOption	ported	crates/mongodb/tests/operation/find_functional_test.rs::testHintOption
 tests/Operation/FindFunctionalTest.php	FindFunctionalTest::testMaxAwaitTimeMS	pending	
 tests/Operation/FindFunctionalTest.php	FindFunctionalTest::testReadPreferenceWithinTransaction	pending	
 tests/Operation/FindFunctionalTest.php	FindFunctionalTest::testSessionOption	pending	
-tests/Operation/FindFunctionalTest.php	FindFunctionalTest::testTypeMapOption	pending	
-tests/Operation/FindOneAndDeleteTest.php	FindOneAndDeleteTest::testConstructorFilterArgumentTypeCheck	pending	
-tests/Operation/FindOneAndDeleteTest.php	FindOneAndDeleteTest::testConstructorOptionTypeChecks	pending	
-tests/Operation/FindOneAndDeleteTest.php	FindOneAndDeleteTest::testExplainableCommandDocument	pending	
+tests/Operation/FindFunctionalTest.php	FindFunctionalTest::testTypeMapOption	ported	crates/mongodb/tests/operation/find_functional_test.rs::testTypeMapOption
+tests/Operation/FindOneAndDeleteTest.php	FindOneAndDeleteTest::testConstructorFilterArgumentTypeCheck	ported	crates/mongodb/tests/operation/find_one_and_delete_test.rs::testConstructorFilterArgumentTypeCheck
+tests/Operation/FindOneAndDeleteTest.php	FindOneAndDeleteTest::testConstructorOptionTypeChecks	ported	crates/mongodb/tests/operation/find_one_and_delete_test.rs::testConstructorOptionTypeChecks
+tests/Operation/FindOneAndDeleteTest.php	FindOneAndDeleteTest::testExplainableCommandDocument	ported	crates/mongodb/tests/operation/find_one_and_delete_test.rs::testExplainableCommandDocument
 tests/Operation/FindOneAndReplaceFunctionalTest.php	FindOneAndReplaceFunctionalTest::testFindAndReplaceOneWithCodec	pending	
-tests/Operation/FindOneAndReplaceTest.php	FindOneAndReplaceTest::testConstructorFilterArgumentTypeCheck	pending	
-tests/Operation/FindOneAndReplaceTest.php	FindOneAndReplaceTest::testConstructorOptionTypeChecks	pending	
-tests/Operation/FindOneAndReplaceTest.php	FindOneAndReplaceTest::testConstructorReplacementArgument	pending	
-tests/Operation/FindOneAndReplaceTest.php	FindOneAndReplaceTest::testConstructorReplacementArgumentProhibitsUpdateDocument	pending	
-tests/Operation/FindOneAndReplaceTest.php	FindOneAndReplaceTest::testConstructorReplacementArgumentProhibitsUpdatePipeline	pending	
-tests/Operation/FindOneAndReplaceTest.php	FindOneAndReplaceTest::testConstructorReplacementArgumentTypeCheck	pending	
-tests/Operation/FindOneAndReplaceTest.php	FindOneAndReplaceTest::testConstructorReturnDocumentOption	pending	
-tests/Operation/FindOneAndReplaceTest.php	FindOneAndReplaceTest::testExplainableCommandDocument	pending	
-tests/Operation/FindOneAndUpdateTest.php	FindOneAndUpdateTest::testConstructorFilterArgumentTypeCheck	pending	
-tests/Operation/FindOneAndUpdateTest.php	FindOneAndUpdateTest::testConstructorOptionTypeChecks	pending	
-tests/Operation/FindOneAndUpdateTest.php	FindOneAndUpdateTest::testConstructorReturnDocumentOption	pending	
-tests/Operation/FindOneAndUpdateTest.php	FindOneAndUpdateTest::testConstructorUpdateArgumentProhibitsReplacementDocumentOrEmptyPipeline	pending	
-tests/Operation/FindOneAndUpdateTest.php	FindOneAndUpdateTest::testConstructorUpdateArgumentTypeCheck	pending	
-tests/Operation/FindOneAndUpdateTest.php	FindOneAndUpdateTest::testExplainableCommandDocument	pending	
+tests/Operation/FindOneAndReplaceTest.php	FindOneAndReplaceTest::testConstructorFilterArgumentTypeCheck	ported	crates/mongodb/tests/operation/find_one_and_replace_test.rs::testConstructorFilterArgumentTypeCheck
+tests/Operation/FindOneAndReplaceTest.php	FindOneAndReplaceTest::testConstructorOptionTypeChecks	ported	crates/mongodb/tests/operation/find_one_and_replace_test.rs::testConstructorOptionTypeChecks
+tests/Operation/FindOneAndReplaceTest.php	FindOneAndReplaceTest::testConstructorReplacementArgument	ported	crates/mongodb/tests/operation/find_one_and_replace_test.rs::testConstructorReplacementArgument
+tests/Operation/FindOneAndReplaceTest.php	FindOneAndReplaceTest::testConstructorReplacementArgumentProhibitsUpdateDocument	ported	crates/mongodb/tests/operation/find_one_and_replace_test.rs::testConstructorReplacementArgumentProhibitsUpdateDocument
+tests/Operation/FindOneAndReplaceTest.php	FindOneAndReplaceTest::testConstructorReplacementArgumentProhibitsUpdatePipeline	ported	crates/mongodb/tests/operation/find_one_and_replace_test.rs::testConstructorReplacementArgumentProhibitsUpdatePipeline
+tests/Operation/FindOneAndReplaceTest.php	FindOneAndReplaceTest::testConstructorReplacementArgumentTypeCheck	ported	crates/mongodb/tests/operation/find_one_and_replace_test.rs::testConstructorReplacementArgumentTypeCheck
+tests/Operation/FindOneAndReplaceTest.php	FindOneAndReplaceTest::testConstructorReturnDocumentOption	ported	crates/mongodb/tests/operation/find_one_and_replace_test.rs::testConstructorReturnDocumentOption
+tests/Operation/FindOneAndReplaceTest.php	FindOneAndReplaceTest::testExplainableCommandDocument	ported	crates/mongodb/tests/operation/find_one_and_replace_test.rs::testExplainableCommandDocument
+tests/Operation/FindOneAndUpdateTest.php	FindOneAndUpdateTest::testConstructorFilterArgumentTypeCheck	ported	crates/mongodb/tests/operation/find_one_and_update_test.rs::testConstructorFilterArgumentTypeCheck
+tests/Operation/FindOneAndUpdateTest.php	FindOneAndUpdateTest::testConstructorOptionTypeChecks	ported	crates/mongodb/tests/operation/find_one_and_update_test.rs::testConstructorOptionTypeChecks
+tests/Operation/FindOneAndUpdateTest.php	FindOneAndUpdateTest::testConstructorReturnDocumentOption	ported	crates/mongodb/tests/operation/find_one_and_update_test.rs::testConstructorReturnDocumentOption
+tests/Operation/FindOneAndUpdateTest.php	FindOneAndUpdateTest::testConstructorUpdateArgumentProhibitsReplacementDocumentOrEmptyPipeline	ported	crates/mongodb/tests/operation/find_one_and_update_test.rs::testConstructorUpdateArgumentProhibitsReplacementDocumentOrEmptyPipeline
+tests/Operation/FindOneAndUpdateTest.php	FindOneAndUpdateTest::testConstructorUpdateArgumentTypeCheck	ported	crates/mongodb/tests/operation/find_one_and_update_test.rs::testConstructorUpdateArgumentTypeCheck
+tests/Operation/FindOneAndUpdateTest.php	FindOneAndUpdateTest::testExplainableCommandDocument	ported	crates/mongodb/tests/operation/find_one_and_update_test.rs::testExplainableCommandDocument
 tests/Operation/FindOneFunctionalTest.php	FindOneFunctionalTest::testCodecOption	pending	
-tests/Operation/FindOneFunctionalTest.php	FindOneFunctionalTest::testTypeMapOption	pending	
-tests/Operation/FindTest.php	FindTest::testConstructorCursorTypeOption	pending	
-tests/Operation/FindTest.php	FindTest::testConstructorDatabaseAndCollectionNameChecks	pending	
-tests/Operation/FindTest.php	FindTest::testConstructorFilterArgumentTypeCheck	pending	
-tests/Operation/FindTest.php	FindTest::testConstructorOptionTypeChecks	pending	
-tests/Operation/FindTest.php	FindTest::testExplainableCommandDocument	pending	
+tests/Operation/FindOneFunctionalTest.php	FindOneFunctionalTest::testTypeMapOption	ported	crates/mongodb/tests/operation/find_one_functional_test.rs::testTypeMapOption
+tests/Operation/FindTest.php	FindTest::testConstructorCursorTypeOption	ported	crates/mongodb/tests/operation/find_test.rs::testConstructorCursorTypeOption
+tests/Operation/FindTest.php	FindTest::testConstructorDatabaseAndCollectionNameChecks	ported	crates/mongodb/tests/operation/find_test.rs::testConstructorDatabaseAndCollectionNameChecks
+tests/Operation/FindTest.php	FindTest::testConstructorFilterArgumentTypeCheck	ported	crates/mongodb/tests/operation/find_test.rs::testConstructorFilterArgumentTypeCheck
+tests/Operation/FindTest.php	FindTest::testConstructorOptionTypeChecks	ported	crates/mongodb/tests/operation/find_test.rs::testConstructorOptionTypeChecks
+tests/Operation/FindTest.php	FindTest::testExplainableCommandDocument	ported	crates/mongodb/tests/operation/find_test.rs::testExplainableCommandDocument
 tests/Operation/InsertManyFunctionalTest.php	InsertManyFunctionalTest::testBypassDocumentValidationSetWhenTrue	pending	
 tests/Operation/InsertManyFunctionalTest.php	InsertManyFunctionalTest::testBypassDocumentValidationUnsetWhenFalse	pending	
 tests/Operation/InsertManyFunctionalTest.php	InsertManyFunctionalTest::testDocumentEncoding	pending	
-tests/Operation/InsertManyFunctionalTest.php	InsertManyFunctionalTest::testInsertMany	pending	
+tests/Operation/InsertManyFunctionalTest.php	InsertManyFunctionalTest::testInsertMany	ported	crates/mongodb/tests/operation/insert_many_functional_test.rs::testInsertMany
 tests/Operation/InsertManyFunctionalTest.php	InsertManyFunctionalTest::testInsertingWithCodec	pending	
 tests/Operation/InsertManyFunctionalTest.php	InsertManyFunctionalTest::testSessionOption	pending	
-tests/Operation/InsertManyFunctionalTest.php	InsertManyFunctionalTest::testUnacknowledgedWriteConcern	pending	
-tests/Operation/InsertManyFunctionalTest.php	InsertManyFunctionalTest::testUnacknowledgedWriteConcernAccessesInsertedCount	pending	
-tests/Operation/InsertManyFunctionalTest.php	InsertManyFunctionalTest::testUnacknowledgedWriteConcernAccessesInsertedId	pending	
+tests/Operation/InsertManyFunctionalTest.php	InsertManyFunctionalTest::testUnacknowledgedWriteConcern	ported	crates/mongodb/tests/operation/insert_many_functional_test.rs::testUnacknowledgedWriteConcern
+tests/Operation/InsertManyFunctionalTest.php	InsertManyFunctionalTest::testUnacknowledgedWriteConcernAccessesInsertedCount	ported	crates/mongodb/tests/operation/insert_many_functional_test.rs::testUnacknowledgedWriteConcernAccessesInsertedCount
+tests/Operation/InsertManyFunctionalTest.php	InsertManyFunctionalTest::testUnacknowledgedWriteConcernAccessesInsertedId	ported	crates/mongodb/tests/operation/insert_many_functional_test.rs::testUnacknowledgedWriteConcernAccessesInsertedId
 tests/Operation/InsertManyTest.php	InsertManyTest::testCodecRejectsInvalidDocuments	pending	
-tests/Operation/InsertManyTest.php	InsertManyTest::testConstructorDatabaseAndCollectionNameChecks	pending	
-tests/Operation/InsertManyTest.php	InsertManyTest::testConstructorDocumentsArgumentElementTypeChecks	pending	
-tests/Operation/InsertManyTest.php	InsertManyTest::testConstructorDocumentsMustBeAList	pending	
-tests/Operation/InsertManyTest.php	InsertManyTest::testConstructorDocumentsMustNotBeEmpty	pending	
-tests/Operation/InsertManyTest.php	InsertManyTest::testConstructorOptionTypeChecks	pending	
+tests/Operation/InsertManyTest.php	InsertManyTest::testConstructorDatabaseAndCollectionNameChecks	ported	crates/mongodb/tests/operation/insert_many_test.rs::testConstructorDatabaseAndCollectionNameChecks
+tests/Operation/InsertManyTest.php	InsertManyTest::testConstructorDocumentsArgumentElementTypeChecks	ported	crates/mongodb/tests/operation/insert_many_test.rs::testConstructorDocumentsArgumentElementTypeChecks
+tests/Operation/InsertManyTest.php	InsertManyTest::testConstructorDocumentsMustBeAList	ported	crates/mongodb/tests/operation/insert_many_test.rs::testConstructorDocumentsMustBeAList
+tests/Operation/InsertManyTest.php	InsertManyTest::testConstructorDocumentsMustNotBeEmpty	ported	crates/mongodb/tests/operation/insert_many_test.rs::testConstructorDocumentsMustNotBeEmpty
+tests/Operation/InsertManyTest.php	InsertManyTest::testConstructorOptionTypeChecks	ported	crates/mongodb/tests/operation/insert_many_test.rs::testConstructorOptionTypeChecks
 tests/Operation/InsertOneFunctionalTest.php	InsertOneFunctionalTest::testBypassDocumentValidationSetWhenTrue	pending	
 tests/Operation/InsertOneFunctionalTest.php	InsertOneFunctionalTest::testBypassDocumentValidationUnsetWhenFalse	pending	
 tests/Operation/InsertOneFunctionalTest.php	InsertOneFunctionalTest::testDocumentEncoding	pending	
-tests/Operation/InsertOneFunctionalTest.php	InsertOneFunctionalTest::testInsertOneWithExistingId	pending	
-tests/Operation/InsertOneFunctionalTest.php	InsertOneFunctionalTest::testInsertOneWithGeneratedId	pending	
+tests/Operation/InsertOneFunctionalTest.php	InsertOneFunctionalTest::testInsertOneWithExistingId	ported	crates/mongodb/tests/operation/insert_one_functional_test.rs::testInsertOneWithExistingId
+tests/Operation/InsertOneFunctionalTest.php	InsertOneFunctionalTest::testInsertOneWithGeneratedId	ported	crates/mongodb/tests/operation/insert_one_functional_test.rs::testInsertOneWithGeneratedId
 tests/Operation/InsertOneFunctionalTest.php	InsertOneFunctionalTest::testInsertingWithCodec	pending	
 tests/Operation/InsertOneFunctionalTest.php	InsertOneFunctionalTest::testSessionOption	pending	
-tests/Operation/InsertOneFunctionalTest.php	InsertOneFunctionalTest::testUnacknowledgedWriteConcern	pending	
-tests/Operation/InsertOneFunctionalTest.php	InsertOneFunctionalTest::testUnacknowledgedWriteConcernAccessesInsertedCount	pending	
-tests/Operation/InsertOneFunctionalTest.php	InsertOneFunctionalTest::testUnacknowledgedWriteConcernAccessesInsertedId	pending	
+tests/Operation/InsertOneFunctionalTest.php	InsertOneFunctionalTest::testUnacknowledgedWriteConcern	ported	crates/mongodb/tests/operation/insert_one_functional_test.rs::testUnacknowledgedWriteConcern
+tests/Operation/InsertOneFunctionalTest.php	InsertOneFunctionalTest::testUnacknowledgedWriteConcernAccessesInsertedCount	ported	crates/mongodb/tests/operation/insert_one_functional_test.rs::testUnacknowledgedWriteConcernAccessesInsertedCount
+tests/Operation/InsertOneFunctionalTest.php	InsertOneFunctionalTest::testUnacknowledgedWriteConcernAccessesInsertedId	ported	crates/mongodb/tests/operation/insert_one_functional_test.rs::testUnacknowledgedWriteConcernAccessesInsertedId
 tests/Operation/InsertOneTest.php	InsertOneTest::testCodecRejectsInvalidDocuments	pending	
-tests/Operation/InsertOneTest.php	InsertOneTest::testConstructorDatabaseAndCollectionNameChecks	pending	
-tests/Operation/InsertOneTest.php	InsertOneTest::testConstructorDocumentArgumentTypeCheck	pending	
-tests/Operation/InsertOneTest.php	InsertOneTest::testConstructorOptionTypeChecks	pending	
+tests/Operation/InsertOneTest.php	InsertOneTest::testConstructorDatabaseAndCollectionNameChecks	ported	crates/mongodb/tests/operation/insert_one_test.rs::testConstructorDatabaseAndCollectionNameChecks
+tests/Operation/InsertOneTest.php	InsertOneTest::testConstructorDocumentArgumentTypeCheck	ported	crates/mongodb/tests/operation/insert_one_test.rs::testConstructorDocumentArgumentTypeCheck
+tests/Operation/InsertOneTest.php	InsertOneTest::testConstructorOptionTypeChecks	ported	crates/mongodb/tests/operation/insert_one_test.rs::testConstructorOptionTypeChecks
 tests/Operation/ListCollectionNamesFunctionalTest.php	ListCollectionNamesFunctionalTest::testAuthorizedCollectionsOption	pending	
-tests/Operation/ListCollectionNamesFunctionalTest.php	ListCollectionNamesFunctionalTest::testListCollectionNamesForNewlyCreatedDatabase	pending	
+tests/Operation/ListCollectionNamesFunctionalTest.php	ListCollectionNamesFunctionalTest::testListCollectionNamesForNewlyCreatedDatabase	ported	crates/mongodb/tests/operation/list_collection_names_functional_test.rs::testListCollectionNamesForNewlyCreatedDatabase
 tests/Operation/ListCollectionNamesFunctionalTest.php	ListCollectionNamesFunctionalTest::testSessionOption	pending	
 tests/Operation/ListCollectionsFunctionalTest.php	ListCollectionsFunctionalTest::testAuthorizedCollectionsOption	pending	
-tests/Operation/ListCollectionsFunctionalTest.php	ListCollectionsFunctionalTest::testIdIndexAndInfo	pending	
-tests/Operation/ListCollectionsFunctionalTest.php	ListCollectionsFunctionalTest::testListCollectionsForNewlyCreatedDatabase	pending	
-tests/Operation/ListCollectionsFunctionalTest.php	ListCollectionsFunctionalTest::testListCollectionsForNonexistentDatabase	pending	
+tests/Operation/ListCollectionsFunctionalTest.php	ListCollectionsFunctionalTest::testIdIndexAndInfo	ported	crates/mongodb/tests/operation/list_collections_functional_test.rs::testIdIndexAndInfo
+tests/Operation/ListCollectionsFunctionalTest.php	ListCollectionsFunctionalTest::testListCollectionsForNewlyCreatedDatabase	ported	crates/mongodb/tests/operation/list_collections_functional_test.rs::testListCollectionsForNewlyCreatedDatabase
+tests/Operation/ListCollectionsFunctionalTest.php	ListCollectionsFunctionalTest::testListCollectionsForNonexistentDatabase	ported	crates/mongodb/tests/operation/list_collections_functional_test.rs::testListCollectionsForNonexistentDatabase
 tests/Operation/ListCollectionsFunctionalTest.php	ListCollectionsFunctionalTest::testSessionOption	pending	
 tests/Operation/ListDatabaseNamesFunctionalTest.php	ListDatabaseNamesFunctionalTest::testAuthorizedDatabasesOption	pending	
-tests/Operation/ListDatabaseNamesFunctionalTest.php	ListDatabaseNamesFunctionalTest::testFilterOption	pending	
+tests/Operation/ListDatabaseNamesFunctionalTest.php	ListDatabaseNamesFunctionalTest::testFilterOption	ported	crates/mongodb/tests/operation/list_database_names_functional_test.rs::testFilterOption
 tests/Operation/ListDatabaseNamesFunctionalTest.php	ListDatabaseNamesFunctionalTest::testListDatabaseNames	pending	
 tests/Operation/ListDatabaseNamesFunctionalTest.php	ListDatabaseNamesFunctionalTest::testSessionOption	pending	
 tests/Operation/ListDatabasesFunctionalTest.php	ListDatabasesFunctionalTest::testAuthorizedDatabasesOption	pending	
-tests/Operation/ListDatabasesFunctionalTest.php	ListDatabasesFunctionalTest::testFilterOption	pending	
+tests/Operation/ListDatabasesFunctionalTest.php	ListDatabasesFunctionalTest::testFilterOption	ported	crates/mongodb/tests/operation/list_databases_functional_test.rs::testFilterOption
 tests/Operation/ListDatabasesFunctionalTest.php	ListDatabasesFunctionalTest::testListDatabases	pending	
 tests/Operation/ListDatabasesFunctionalTest.php	ListDatabasesFunctionalTest::testSessionOption	pending	
-tests/Operation/ListIndexesFunctionalTest.php	ListIndexesFunctionalTest::testListIndexesForNewlyCreatedCollection	pending	
-tests/Operation/ListIndexesFunctionalTest.php	ListIndexesFunctionalTest::testListIndexesForNonexistentCollection	pending	
+tests/Operation/ListIndexesFunctionalTest.php	ListIndexesFunctionalTest::testListIndexesForNewlyCreatedCollection	ported	crates/mongodb/tests/operation/list_indexes_functional_test.rs::testListIndexesForNewlyCreatedCollection
+tests/Operation/ListIndexesFunctionalTest.php	ListIndexesFunctionalTest::testListIndexesForNonexistentCollection	ported	crates/mongodb/tests/operation/list_indexes_functional_test.rs::testListIndexesForNonexistentCollection
 tests/Operation/ListIndexesFunctionalTest.php	ListIndexesFunctionalTest::testSessionOption	pending	
-tests/Operation/ListIndexesTest.php	ListIndexesTest::testConstructorOptionTypeChecks	pending	
+tests/Operation/ListIndexesTest.php	ListIndexesTest::testConstructorOptionTypeChecks	ported	crates/mongodb/tests/operation/list_indexes_test.rs::testConstructorOptionTypeChecks
 tests/Operation/ListSearchIndexesTest.php	ListSearchIndexesTest::testConstructorIndexNameMustNotBeEmpty	pending	
 tests/Operation/ListSearchIndexesTest.php	ListSearchIndexesTest::testConstructorOptionTypeChecks	pending	
 tests/Operation/ModifyCollectionFunctionalTest.php	ModifyCollectionFunctionalTest::testCollMod	pending	
 tests/Operation/ModifyCollectionTest.php	ModifyCollectionTest::testConstructorEmptyCollectionOptions	pending	
 tests/Operation/ModifyCollectionTest.php	ModifyCollectionTest::testConstructorOptionTypeChecks	pending	
 tests/Operation/RenameCollectionFunctionalTest.php	RenameCollectionFunctionalTest::testDefaultWriteConcernIsOmitted	pending	
-tests/Operation/RenameCollectionFunctionalTest.php	RenameCollectionFunctionalTest::testRenameCollectionExistingTarget	pending	
-tests/Operation/RenameCollectionFunctionalTest.php	RenameCollectionFunctionalTest::testRenameCollectionToNonexistentTarget	pending	
-tests/Operation/RenameCollectionFunctionalTest.php	RenameCollectionFunctionalTest::testRenameNonexistentCollection	pending	
+tests/Operation/RenameCollectionFunctionalTest.php	RenameCollectionFunctionalTest::testRenameCollectionExistingTarget	ported	crates/mongodb/tests/operation/rename_collection_functional_test.rs::testRenameCollectionExistingTarget
+tests/Operation/RenameCollectionFunctionalTest.php	RenameCollectionFunctionalTest::testRenameCollectionToNonexistentTarget	ported	crates/mongodb/tests/operation/rename_collection_functional_test.rs::testRenameCollectionToNonexistentTarget
+tests/Operation/RenameCollectionFunctionalTest.php	RenameCollectionFunctionalTest::testRenameNonexistentCollection	ported	crates/mongodb/tests/operation/rename_collection_functional_test.rs::testRenameNonexistentCollection
 tests/Operation/RenameCollectionFunctionalTest.php	RenameCollectionFunctionalTest::testSessionOption	pending	
-tests/Operation/RenameCollectionTest.php	RenameCollectionTest::testConstructorDatabaseAndCollectionNameChecks	pending	
-tests/Operation/RenameCollectionTest.php	RenameCollectionTest::testConstructorOptionTypeChecks	pending	
+tests/Operation/RenameCollectionTest.php	RenameCollectionTest::testConstructorDatabaseAndCollectionNameChecks	ported	crates/mongodb/tests/operation/rename_collection_test.rs::testConstructorDatabaseAndCollectionNameChecks
+tests/Operation/RenameCollectionTest.php	RenameCollectionTest::testConstructorOptionTypeChecks	ported	crates/mongodb/tests/operation/rename_collection_test.rs::testConstructorOptionTypeChecks
 tests/Operation/ReplaceOneFunctionalTest.php	ReplaceOneFunctionalTest::testReplaceOneWithCodec	pending	
 tests/Operation/ReplaceOneTest.php	ReplaceOneTest::testCodecRejectsInvalidDocuments	pending	
-tests/Operation/ReplaceOneTest.php	ReplaceOneTest::testConstructorFilterArgumentTypeCheck	pending	
-tests/Operation/ReplaceOneTest.php	ReplaceOneTest::testConstructorOptionsTypeCheck	pending	
-tests/Operation/ReplaceOneTest.php	ReplaceOneTest::testConstructorReplacementArgument	pending	
-tests/Operation/ReplaceOneTest.php	ReplaceOneTest::testConstructorReplacementArgumentProhibitsUpdateDocument	pending	
-tests/Operation/ReplaceOneTest.php	ReplaceOneTest::testConstructorReplacementArgumentProhibitsUpdatePipeline	pending	
-tests/Operation/ReplaceOneTest.php	ReplaceOneTest::testConstructorReplacementArgumentTypeCheck	pending	
+tests/Operation/ReplaceOneTest.php	ReplaceOneTest::testConstructorFilterArgumentTypeCheck	ported	crates/mongodb/tests/operation/replace_one_test.rs::testConstructorFilterArgumentTypeCheck
+tests/Operation/ReplaceOneTest.php	ReplaceOneTest::testConstructorOptionsTypeCheck	ported	crates/mongodb/tests/operation/replace_one_test.rs::testConstructorOptionsTypeCheck
+tests/Operation/ReplaceOneTest.php	ReplaceOneTest::testConstructorReplacementArgument	ported	crates/mongodb/tests/operation/replace_one_test.rs::testConstructorReplacementArgument
+tests/Operation/ReplaceOneTest.php	ReplaceOneTest::testConstructorReplacementArgumentProhibitsUpdateDocument	ported	crates/mongodb/tests/operation/replace_one_test.rs::testConstructorReplacementArgumentProhibitsUpdateDocument
+tests/Operation/ReplaceOneTest.php	ReplaceOneTest::testConstructorReplacementArgumentProhibitsUpdatePipeline	ported	crates/mongodb/tests/operation/replace_one_test.rs::testConstructorReplacementArgumentProhibitsUpdatePipeline
+tests/Operation/ReplaceOneTest.php	ReplaceOneTest::testConstructorReplacementArgumentTypeCheck	ported	crates/mongodb/tests/operation/replace_one_test.rs::testConstructorReplacementArgumentTypeCheck
 tests/Operation/UpdateFunctionalTest.php	UpdateFunctionalTest::testBypassDocumentValidationSetWhenTrue	pending	
 tests/Operation/UpdateFunctionalTest.php	UpdateFunctionalTest::testBypassDocumentValidationUnsetWhenFalse	pending	
 tests/Operation/UpdateFunctionalTest.php	UpdateFunctionalTest::testFilterDocuments	pending	
 tests/Operation/UpdateFunctionalTest.php	UpdateFunctionalTest::testSessionOption	pending	
-tests/Operation/UpdateFunctionalTest.php	UpdateFunctionalTest::testUnacknowledgedWriteConcern	pending	
-tests/Operation/UpdateFunctionalTest.php	UpdateFunctionalTest::testUnacknowledgedWriteConcernAccessesMatchedCount	pending	
-tests/Operation/UpdateFunctionalTest.php	UpdateFunctionalTest::testUnacknowledgedWriteConcernAccessesModifiedCount	pending	
-tests/Operation/UpdateFunctionalTest.php	UpdateFunctionalTest::testUnacknowledgedWriteConcernAccessesUpsertedCount	pending	
-tests/Operation/UpdateFunctionalTest.php	UpdateFunctionalTest::testUnacknowledgedWriteConcernAccessesUpsertedId	pending	
+tests/Operation/UpdateFunctionalTest.php	UpdateFunctionalTest::testUnacknowledgedWriteConcern	ported	crates/mongodb/tests/operation/update_functional_test.rs::testUnacknowledgedWriteConcern
+tests/Operation/UpdateFunctionalTest.php	UpdateFunctionalTest::testUnacknowledgedWriteConcernAccessesMatchedCount	ported	crates/mongodb/tests/operation/update_functional_test.rs::testUnacknowledgedWriteConcernAccessesMatchedCount
+tests/Operation/UpdateFunctionalTest.php	UpdateFunctionalTest::testUnacknowledgedWriteConcernAccessesModifiedCount	ported	crates/mongodb/tests/operation/update_functional_test.rs::testUnacknowledgedWriteConcernAccessesModifiedCount
+tests/Operation/UpdateFunctionalTest.php	UpdateFunctionalTest::testUnacknowledgedWriteConcernAccessesUpsertedCount	ported	crates/mongodb/tests/operation/update_functional_test.rs::testUnacknowledgedWriteConcernAccessesUpsertedCount
+tests/Operation/UpdateFunctionalTest.php	UpdateFunctionalTest::testUnacknowledgedWriteConcernAccessesUpsertedId	ported	crates/mongodb/tests/operation/update_functional_test.rs::testUnacknowledgedWriteConcernAccessesUpsertedId
 tests/Operation/UpdateFunctionalTest.php	UpdateFunctionalTest::testUpdateDocuments	pending	
-tests/Operation/UpdateFunctionalTest.php	UpdateFunctionalTest::testUpdateMany	pending	
-tests/Operation/UpdateFunctionalTest.php	UpdateFunctionalTest::testUpdateManyWithExistingId	pending	
-tests/Operation/UpdateFunctionalTest.php	UpdateFunctionalTest::testUpdateManyWithGeneratedId	pending	
-tests/Operation/UpdateFunctionalTest.php	UpdateFunctionalTest::testUpdateOne	pending	
-tests/Operation/UpdateManyTest.php	UpdateManyTest::testConstructorFilterArgumentTypeCheck	pending	
-tests/Operation/UpdateManyTest.php	UpdateManyTest::testConstructorUpdateArgument	pending	
-tests/Operation/UpdateManyTest.php	UpdateManyTest::testConstructorUpdateArgumentProhibitsReplacementDocumentOrEmptyPipeline	pending	
-tests/Operation/UpdateManyTest.php	UpdateManyTest::testConstructorUpdateArgumentTypeCheck	pending	
-tests/Operation/UpdateOneTest.php	UpdateOneTest::testConstructorFilterArgumentTypeCheck	pending	
-tests/Operation/UpdateOneTest.php	UpdateOneTest::testConstructorUpdateArgument	pending	
-tests/Operation/UpdateOneTest.php	UpdateOneTest::testConstructorUpdateArgumentProhibitsReplacementDocumentOrEmptyPipeline	pending	
-tests/Operation/UpdateOneTest.php	UpdateOneTest::testConstructorUpdateArgumentTypeCheck	pending	
+tests/Operation/UpdateFunctionalTest.php	UpdateFunctionalTest::testUpdateMany	ported	crates/mongodb/tests/operation/update_functional_test.rs::testUpdateMany
+tests/Operation/UpdateFunctionalTest.php	UpdateFunctionalTest::testUpdateManyWithExistingId	ported	crates/mongodb/tests/operation/update_functional_test.rs::testUpdateManyWithExistingId
+tests/Operation/UpdateFunctionalTest.php	UpdateFunctionalTest::testUpdateManyWithGeneratedId	ported	crates/mongodb/tests/operation/update_functional_test.rs::testUpdateManyWithGeneratedId
+tests/Operation/UpdateFunctionalTest.php	UpdateFunctionalTest::testUpdateOne	ported	crates/mongodb/tests/operation/update_functional_test.rs::testUpdateOne
+tests/Operation/UpdateManyTest.php	UpdateManyTest::testConstructorFilterArgumentTypeCheck	ported	crates/mongodb/tests/operation/update_many_test.rs::testConstructorFilterArgumentTypeCheck
+tests/Operation/UpdateManyTest.php	UpdateManyTest::testConstructorUpdateArgument	ported	crates/mongodb/tests/operation/update_many_test.rs::testConstructorUpdateArgument
+tests/Operation/UpdateManyTest.php	UpdateManyTest::testConstructorUpdateArgumentProhibitsReplacementDocumentOrEmptyPipeline	ported	crates/mongodb/tests/operation/update_many_test.rs::testConstructorUpdateArgumentProhibitsReplacementDocumentOrEmptyPipeline
+tests/Operation/UpdateManyTest.php	UpdateManyTest::testConstructorUpdateArgumentTypeCheck	ported	crates/mongodb/tests/operation/update_many_test.rs::testConstructorUpdateArgumentTypeCheck
+tests/Operation/UpdateOneTest.php	UpdateOneTest::testConstructorFilterArgumentTypeCheck	ported	crates/mongodb/tests/operation/update_one_test.rs::testConstructorFilterArgumentTypeCheck
+tests/Operation/UpdateOneTest.php	UpdateOneTest::testConstructorUpdateArgument	ported	crates/mongodb/tests/operation/update_one_test.rs::testConstructorUpdateArgument
+tests/Operation/UpdateOneTest.php	UpdateOneTest::testConstructorUpdateArgumentProhibitsReplacementDocumentOrEmptyPipeline	ported	crates/mongodb/tests/operation/update_one_test.rs::testConstructorUpdateArgumentProhibitsReplacementDocumentOrEmptyPipeline
+tests/Operation/UpdateOneTest.php	UpdateOneTest::testConstructorUpdateArgumentTypeCheck	ported	crates/mongodb/tests/operation/update_one_test.rs::testConstructorUpdateArgumentTypeCheck
 tests/Operation/UpdateSearchIndexTest.php	UpdateSearchIndexTest::testConstructorIndexDefinitionMustBeADocument	pending	
 tests/Operation/UpdateSearchIndexTest.php	UpdateSearchIndexTest::testConstructorIndexNameMustNotBeEmpty	pending	
-tests/Operation/UpdateTest.php	UpdateTest::testConstructorDatabaseAndCollectionNameChecks	pending	
-tests/Operation/UpdateTest.php	UpdateTest::testConstructorFilterArgumentTypeCheck	pending	
-tests/Operation/UpdateTest.php	UpdateTest::testConstructorMultiOptionProhibitsReplacementDocumentOrEmptyPipeline	pending	
-tests/Operation/UpdateTest.php	UpdateTest::testConstructorMultiOptionProhibitsSortOption	pending	
-tests/Operation/UpdateTest.php	UpdateTest::testConstructorOptionTypeChecks	pending	
-tests/Operation/UpdateTest.php	UpdateTest::testConstructorUpdateArgumentTypeCheck	pending	
-tests/Operation/UpdateTest.php	UpdateTest::testExplainableCommandDocument	pending	
-tests/Operation/UpdateTest.php	UpdateTest::testExplainableCommandDocumentWithEmptyFilter	pending	
-tests/Operation/UpdateTest.php	UpdateTest::testExplainableCommandDocumentWithEmptyReplacement	pending	
-tests/Operation/UpdateTest.php	UpdateTest::testExplainableCommandDocumentWithPipeline	pending	
+tests/Operation/UpdateTest.php	UpdateTest::testConstructorDatabaseAndCollectionNameChecks	ported	crates/mongodb/tests/operation/update_test.rs::testConstructorDatabaseAndCollectionNameChecks
+tests/Operation/UpdateTest.php	UpdateTest::testConstructorFilterArgumentTypeCheck	ported	crates/mongodb/tests/operation/update_test.rs::testConstructorFilterArgumentTypeCheck
+tests/Operation/UpdateTest.php	UpdateTest::testConstructorMultiOptionProhibitsReplacementDocumentOrEmptyPipeline	ported	crates/mongodb/tests/operation/update_test.rs::testConstructorMultiOptionProhibitsReplacementDocumentOrEmptyPipeline
+tests/Operation/UpdateTest.php	UpdateTest::testConstructorMultiOptionProhibitsSortOption	ported	crates/mongodb/tests/operation/update_test.rs::testConstructorMultiOptionProhibitsSortOption
+tests/Operation/UpdateTest.php	UpdateTest::testConstructorOptionTypeChecks	ported	crates/mongodb/tests/operation/update_test.rs::testConstructorOptionTypeChecks
+tests/Operation/UpdateTest.php	UpdateTest::testConstructorUpdateArgumentTypeCheck	ported	crates/mongodb/tests/operation/update_test.rs::testConstructorUpdateArgumentTypeCheck
+tests/Operation/UpdateTest.php	UpdateTest::testExplainableCommandDocument	ported	crates/mongodb/tests/operation/update_test.rs::testExplainableCommandDocument
+tests/Operation/UpdateTest.php	UpdateTest::testExplainableCommandDocumentWithEmptyFilter	ported	crates/mongodb/tests/operation/update_test.rs::testExplainableCommandDocumentWithEmptyFilter
+tests/Operation/UpdateTest.php	UpdateTest::testExplainableCommandDocumentWithEmptyReplacement	ported	crates/mongodb/tests/operation/update_test.rs::testExplainableCommandDocumentWithEmptyReplacement
+tests/Operation/UpdateTest.php	UpdateTest::testExplainableCommandDocumentWithPipeline	ported	crates/mongodb/tests/operation/update_test.rs::testExplainableCommandDocumentWithPipeline
 tests/Operation/WatchFunctionalTest.php	WatchFunctionalTest::testErrorDuringAggregateCommandDoesNotCauseResume	pending	
 tests/Operation/WatchFunctionalTest.php	WatchFunctionalTest::testGetResumeTokenWithPostBatchResumeToken	pending	
 tests/Operation/WatchFunctionalTest.php	WatchFunctionalTest::testInitialCursorIsNotClosed	pending	

@@ -1,0 +1,19 @@
+[package]
+name = "php2rust-ext-mongodb"
+version = "0.1.0"
+edition = "2024"
+license = "Apache-2.0"
+publish = false
+autotests = false
+description = "PHP's ext-mongodb (the MongoDB\\BSON and MongoDB\\Driver classes) on the official Rust driver and bson crates, as mongodb/mongodb calls it"
+
+[dependencies]
+php-value = { workspace = true }
+mongodb = { workspace = true }
+
+[[test]]
+name = "main"
+path = "tests/main.rs"
+
+[lints]
+workspace = true
