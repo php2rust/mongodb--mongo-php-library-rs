@@ -10,6 +10,12 @@ resolver = "3"
 [workspace.dependencies]
 php-value = { package = "php2rust-value", git = "https://github.com/php2rust/compatibility-tools", rev = "b28aed5cc2e6dee7cb958ed4095e8489a1d51a83" }
 
+# The official MongoDB Rust driver plays ext-mongodb's role (libmongoc and
+# libbson): the blocking API, as PHP calls the server synchronously, with
+# bson 3 (re-exported as `mongodb::bson`) and TLS through rustls.
+mongodb = { version = "3.11.0", default-features = false, features = ["compat-3-3-0", "bson-3", "sync", "rustls-tls", "dns-resolver"] }
+ext-mongodb = { package = "php2rust-ext-mongodb", path = "crates/ext-mongodb" }
+
 # One compatibility-tools rev for the whole build. Dependencies that name
 # compatibility-tools at another rev get this one, so Cargo builds one copy
 # of php2rust-value. Cargo refuses a patch to the same URL, so the patch
