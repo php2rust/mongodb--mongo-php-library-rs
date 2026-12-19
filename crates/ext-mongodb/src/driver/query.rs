@@ -62,7 +62,7 @@ impl Query {
     }
 
     /// The `find` command for collection `collection`.
-    pub fn command(&self, collection: &str) -> bson::Document {
+    pub(crate) fn command(&self, collection: &str) -> bson::Document {
         let mut command = bson::doc! { "find": collection, "filter": self.filter.clone() };
         for (key, value) in &self.options {
             command.insert(key.clone(), value.clone());
@@ -95,10 +95,5 @@ impl Query {
     pub fn tailable(&self) -> (bool, bool) {
         let flag = |name| matches!(self.options.get(name), Some(Bson::Boolean(true)));
         (flag("tailable"), flag("awaitData"))
-    }
-
-    /// The comment the getMore commands repeat.
-    pub fn comment(&self) -> Option<&Bson> {
-        self.options.get("comment")
     }
 }

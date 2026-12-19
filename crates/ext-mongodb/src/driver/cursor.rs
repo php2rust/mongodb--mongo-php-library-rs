@@ -148,7 +148,7 @@ impl Cursor {
     }
 
     /// A cursor over documents already read.
-    pub fn from_documents(documents: Vec<bson::Document>) -> Self {
+    pub(crate) fn from_documents(documents: Vec<bson::Document>) -> Self {
         Self::new(Source::Batch(documents.into()), 0)
     }
 

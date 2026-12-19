@@ -15,10 +15,9 @@ mod type_map;
 mod utc_date_time;
 
 pub use binary::Binary;
-pub use decode::{to_php, to_php_value};
+pub(crate) use decode::{to_php, to_php_value};
 pub use document::{Document, PackedArray};
-pub use encode::{from_php, from_php_value};
-pub use json::{to_canonical_extended_json, to_relaxed_extended_json};
+pub(crate) use encode::{from_php, from_php_value};
 pub use object_id::ObjectId;
 pub use registry::{UnserializableFactory, register_class, registered_class};
 pub use scalars::{

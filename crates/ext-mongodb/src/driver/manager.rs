@@ -239,11 +239,6 @@ impl Manager {
         })
     }
 
-    /// The driver's client.
-    pub const fn client(&self) -> &Client {
-        &self.client
-    }
-
     /// The connection string.
     pub fn uri(&self) -> &str {
         &self.uri

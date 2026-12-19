@@ -38,12 +38,12 @@ impl ObjectId {
     }
 
     /// The identifier of the driver's type.
-    pub const fn from_oid(oid: oid::ObjectId) -> Self {
+    pub(crate) const fn from_oid(oid: oid::ObjectId) -> Self {
         Self(oid)
     }
 
     /// The driver's type.
-    pub const fn oid(&self) -> oid::ObjectId {
+    pub(crate) const fn oid(&self) -> oid::ObjectId {
         self.0
     }
 

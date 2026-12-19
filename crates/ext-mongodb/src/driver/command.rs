@@ -39,16 +39,8 @@ impl Command {
         })
     }
 
-    /// A command of the driver's document type.
-    pub const fn from_document(document: bson::Document) -> Self {
-        Self {
-            document,
-            max_await_time_ms: None,
-        }
-    }
-
     /// The command document.
-    pub const fn document(&self) -> &bson::Document {
+    pub(crate) const fn document(&self) -> &bson::Document {
         &self.document
     }
 

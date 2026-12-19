@@ -109,7 +109,7 @@ impl WriteConcern {
     }
 
     /// The `writeConcern` document of a command.
-    pub fn to_document(&self) -> bson::Document {
+    pub(crate) fn to_document(&self) -> bson::Document {
         let mut document = bson::Document::new();
         match &self.w {
             Some(WValue::Nodes(nodes)) => {

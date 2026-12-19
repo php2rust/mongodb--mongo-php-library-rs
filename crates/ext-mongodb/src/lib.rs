@@ -15,5 +15,3 @@
 pub mod bson;
 pub mod driver;
 pub mod exception;
-
-pub use mongodb;
