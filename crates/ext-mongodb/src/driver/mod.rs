@@ -17,7 +17,6 @@ mod write_result;
 pub use bulk_write::BulkWrite;
 pub use command::Command;
 pub use cursor::{Cursor, CursorId};
-pub use error::from_driver_error;
 pub use manager::{Manager, Server};
 pub use query::Query;
 pub use read_concern::ReadConcern;

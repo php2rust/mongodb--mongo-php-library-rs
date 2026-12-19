@@ -40,12 +40,12 @@ impl Document {
     }
 
     /// A document of the driver's type.
-    pub const fn from_document(document: bson::Document) -> Self {
+    pub(crate) const fn from_document(document: bson::Document) -> Self {
         Self(document)
     }
 
     /// The driver's type.
-    pub const fn document(&self) -> &bson::Document {
+    pub(crate) const fn document(&self) -> &bson::Document {
         &self.0
     }
 
@@ -174,12 +174,12 @@ impl PackedArray {
     }
 
     /// An array of the driver's type.
-    pub const fn from_array(array: Vec<Bson>) -> Self {
+    pub(crate) const fn from_array(array: Vec<Bson>) -> Self {
         Self(array)
     }
 
     /// The driver's type.
-    pub const fn array(&self) -> &Vec<Bson> {
+    pub(crate) const fn array(&self) -> &Vec<Bson> {
         &self.0
     }
 

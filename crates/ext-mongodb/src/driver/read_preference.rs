@@ -63,7 +63,7 @@ impl ReadPreference {
     }
 
     /// The driver's selection criteria.
-    pub fn criteria(&self) -> SelectionCriteria {
+    pub(crate) fn criteria(&self) -> SelectionCriteria {
         let options = None::<ReadPreferenceOptions>;
         SelectionCriteria::ReadPreference(match self.mode {
             Self::PRIMARY_PREFERRED => DriverReadPreference::PrimaryPreferred { options },

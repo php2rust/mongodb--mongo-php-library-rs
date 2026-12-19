@@ -43,7 +43,7 @@ impl ReadConcern {
     }
 
     /// The `readConcern` document of a command.
-    pub fn to_document(&self) -> bson::Document {
+    pub(crate) fn to_document(&self) -> bson::Document {
         let mut document = bson::Document::new();
         if let Some(level) = &self.level {
             document.insert("level", level.as_str());

@@ -108,12 +108,12 @@ impl Decimal128 {
     }
 
     /// The decimal of the driver's type.
-    pub const fn from_decimal(decimal: bson::Decimal128) -> Self {
+    pub(crate) const fn from_decimal(decimal: bson::Decimal128) -> Self {
         Self(decimal)
     }
 
     /// The driver's type.
-    pub const fn decimal(&self) -> bson::Decimal128 {
+    pub(crate) const fn decimal(&self) -> bson::Decimal128 {
         self.0
     }
 
@@ -186,7 +186,7 @@ impl Timestamp {
     }
 
     /// The timestamp of the driver's type.
-    pub const fn from_bson(timestamp: bson::Timestamp) -> Self {
+    pub(crate) const fn from_bson(timestamp: bson::Timestamp) -> Self {
         Self {
             increment: timestamp.increment,
             timestamp: timestamp.time,
@@ -194,7 +194,7 @@ impl Timestamp {
     }
 
     /// The driver's type.
-    pub const fn to_bson(self) -> bson::Timestamp {
+    pub(crate) const fn to_bson(self) -> bson::Timestamp {
         bson::Timestamp {
             time: self.timestamp,
             increment: self.increment,
@@ -527,7 +527,7 @@ impl PhpObject for Undefined {
 /// `MongoDB\BSON\DBPointer` (deprecated BSON type, decoded only): the
 /// driver's value, written back unchanged.
 #[derive(Debug, Clone, PartialEq, Eq)]
-pub struct DbPointer(pub bson::DbPointer);
+pub struct DbPointer(pub(crate) bson::DbPointer);
 
 impl PhpObject for DbPointer {
     fn class(&self) -> &'static str {
