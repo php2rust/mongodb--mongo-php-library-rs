@@ -1158,8 +1158,9 @@ dependencies = [
 [[package]]
 name = "php2rust-value"
 version = "0.1.0"
-source = "git+https://github.com/php2rust/compatibility-tools-rs?rev=b28aed5cc2e6dee7cb958ed4095e8489a1d51a83#b28aed5cc2e6dee7cb958ed4095e8489a1d51a83"
+source = "git+https://github.com/php2rust/compatibility-tools?branch=main#3aebaafd6b981097909dd89b073db0b40e090801"
 dependencies = [
+ "getrandom 0.4.4",
  "jiff",
 ]
 
