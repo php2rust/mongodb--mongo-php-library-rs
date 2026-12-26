@@ -26,3 +26,26 @@ fn testListCollectionNamesForNewlyCreatedDatabase() {
     assert_eq!(vec![fixture.collection.clone()], names);
     fixture.drop_database();
 }
+
+#[test]
+fn testSessionOption() {
+    session_option(
+        "ListCollectionNamesFunctionalTest::testSessionOption",
+        |f, options| {
+            ListCollectionNames::new(&f.database, options)?.execute(&f.manager)?;
+            Ok(())
+        },
+    );
+}
+
+#[test]
+fn testAuthorizedCollectionsOption() {
+    boolean_option(
+        "ListCollectionNamesFunctionalTest::testAuthorizedCollectionsOption",
+        "authorizedCollections",
+        |f, options| {
+            ListCollectionNames::new(&f.database, options)?.execute(&f.manager)?;
+            Ok(())
+        },
+    );
+}

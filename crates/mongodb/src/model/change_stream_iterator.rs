@@ -124,13 +124,19 @@ impl ChangeStreamIterator {
         initial_resume_token: Option<Value>,
         post_batch_resume_token: Option<Value>,
     ) -> Result<Self, Thrown> {
-        if let Some(token) = &initial_resume_token
-            && !is_document(token)
-        {
-            return Err(exception::expected_document_type(
-                "$initialResumeToken",
+        if let Some(token) = &initial_resume_token {
+            exception::document_argument(
+                "MongoDB\\Model\\ChangeStreamIterator::__construct",
+                3,
+                "initialResumeToken",
                 token,
-            ));
+            )?;
+            if !is_document(token) {
+                return Err(exception::expected_document_type(
+                    "$initialResumeToken",
+                    token,
+                ));
+            }
         }
         Ok(Self {
             server: cursor.server(),

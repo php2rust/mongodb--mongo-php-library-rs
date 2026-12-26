@@ -84,3 +84,8 @@ fn testConstructorOptionTypeChecks() {
         |options| InsertMany::new(&database_name(), &collection(), &one_document(), options),
     );
 }
+
+#[test]
+fn testCodecRejectsInvalidDocuments() {
+    rejects_unencodable_values(|options| InsertMany::new("db", "coll", &ja("[{'x': 1}]"), options));
+}

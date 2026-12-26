@@ -46,3 +46,16 @@ fn testNonEmptyCollection() {
     .unwrap();
     assert_eq!(4, count(&fixture));
 }
+
+#[test]
+fn testFilterDocuments() {
+    filter_documents_are_sent(
+        "CountDocumentsFunctionalTest::testFilterDocuments",
+        "pipeline.0.$match",
+        |f, filter| {
+            CountDocuments::new(&f.database, &f.collection, filter, &PhpArray::new())?
+                .execute(&f.manager)?;
+            Ok(())
+        },
+    );
+}

@@ -78,3 +78,10 @@ fn testConstructorOptionsTypeCheck() {
         |options| replace(&Value::Array(php_array!["y" => 1_i64]), options),
     );
 }
+
+#[test]
+fn testCodecRejectsInvalidDocuments() {
+    rejects_unencodable_values(|options| {
+        ReplaceOne::new("db", "coll", &j("{'x': 1}"), &j("{'y': 1}"), options)
+    });
+}

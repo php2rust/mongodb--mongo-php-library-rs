@@ -80,3 +80,24 @@ fn testUnacknowledgedWriteConcernAccessesDeletedCount() {
         assert_unacknowledged(result.deleted_count());
     }
 }
+
+#[test]
+fn testSessionOption() {
+    session_option("DeleteFunctionalTest::testSessionOption", |f, options| {
+        Delete::new(&f.database, &f.collection, &j("[]"), 0, options)?.execute(&f.manager)?;
+        Ok(())
+    });
+}
+
+#[test]
+fn testFilterDocuments() {
+    filter_documents_are_sent(
+        "DeleteFunctionalTest::testFilterDocuments",
+        "deletes.0.q",
+        |f, filter| {
+            Delete::new(&f.database, &f.collection, filter, 1, &PhpArray::new())?
+                .execute(&f.manager)?;
+            Ok(())
+        },
+    );
+}

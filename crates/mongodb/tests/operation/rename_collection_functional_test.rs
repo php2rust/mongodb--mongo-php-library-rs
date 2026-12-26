@@ -92,3 +92,43 @@ fn testRenameNonexistentCollection() {
     );
     assert_eq!(26, thrown.code);
 }
+
+#[test]
+fn testSessionOption() {
+    session_option(
+        "RenameCollectionFunctionalTest::testSessionOption",
+        |f, options| {
+            f.drop_collection(&format!("{}.renamed", f.collection));
+            f.insert_x1();
+            RenameCollection::new(
+                &f.database,
+                &f.collection,
+                &f.database,
+                &format!("{}.renamed", f.collection),
+                options,
+            )?
+            .execute(&f.manager)?;
+            Ok(())
+        },
+    );
+}
+
+#[test]
+fn testDefaultWriteConcernIsOmitted() {
+    default_write_concern_is_omitted(
+        "RenameCollectionFunctionalTest::testDefaultWriteConcernIsOmitted",
+        |f, options| {
+            f.drop_collection(&format!("{}.renamed", f.collection));
+            f.insert_x1();
+            RenameCollection::new(
+                &f.database,
+                &f.collection,
+                &f.database,
+                &format!("{}.renamed", f.collection),
+                options,
+            )?
+            .execute(&f.manager)?;
+            Ok(())
+        },
+    );
+}

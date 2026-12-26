@@ -51,12 +51,6 @@ impl<'a> WithTransaction<'a> {
         }
     }
 
-    /// Sets the private `$jitterGenerator`, which upstream's tests set by
-    /// reflection.
-    pub fn set_jitter_generator(&mut self, generator: impl Fn() -> f64 + 'static) {
-        self.jitter_generator = Some(Box::new(generator));
-    }
-
     /// `execute($session)`: commits the transaction, unless the callback
     /// ended it.
     pub fn execute(&mut self, session: &Session) -> Result<(), Thrown> {
@@ -159,4 +153,62 @@ impl<'a> WithTransaction<'a> {
 /// `isTransactionTimeLimitExceeded()`.
 fn is_time_limit_exceeded(start: Instant, wait: Duration) -> bool {
     start.elapsed() + wait >= WithTransaction::MAX_TIME
+}
+
+/// Upstream: mongodb/mongodb tests/Operation/WithTransactionTest.php. Its
+/// tests use reflection for private members.
+#[cfg(test)]
+#[expect(
+    clippy::unwrap_used,
+    non_snake_case,
+    reason = "test code: PHPUnit's test names"
+)]
+mod tests {
+    use std::collections::HashSet;
+
+    use super::*;
+
+    fn operation() -> WithTransaction<'static> {
+        WithTransaction::new(|_| Ok(()), &PhpArray::new())
+    }
+
+    #[test]
+    fn testComputeBackoffMS() {
+        let mut operation = operation();
+        operation.jitter_generator = Some(Box::new(|| 1.0));
+        for (expected, attempt) in [
+            (7, 1),
+            (11, 2),
+            (16, 3),
+            (25, 4),
+            (37, 5),
+            (288, 10),
+            (432, 11),
+            // The maximum of 500 ms, after 12 attempts.
+            (500, 12),
+            (500, 20),
+        ] {
+            assert_eq!(
+                Duration::from_millis(expected),
+                operation.compute_backoff(attempt).unwrap()
+            );
+        }
+    }
+
+    #[test]
+    fn testComputeBackoffMSUsesRandom() {
+        let operation = operation();
+        let results: HashSet<_> = (0..=5)
+            .map(|_| operation.compute_backoff(13).unwrap())
+            .collect();
+        assert!(results.len() > 1, "{results:?}");
+    }
+
+    #[test]
+    fn testJitter() {
+        let operation = operation();
+        for _ in 0..100 {
+            assert!((0.0..=1.0).contains(&operation.jitter().unwrap()));
+        }
+    }
 }

@@ -4,6 +4,7 @@ use php2rs_compatibility_tools::value::{PhpArray, Value, php_array};
 use php2rs_mongodb_mongodb::InsertManyResult;
 use php2rs_mongodb_mongodb::operation::InsertMany;
 
+use crate::fixtures::{TestObject, test_document_codec};
 use crate::support::*;
 
 #[test]
@@ -87,4 +88,128 @@ fn testUnacknowledgedWriteConcernAccessesInsertedId() {
     ) {
         assert_instance_of(OBJECT_ID, result.inserted_ids().values().next().unwrap());
     }
+}
+
+#[test]
+fn testSessionOption() {
+    session_option(
+        "InsertManyFunctionalTest::testSessionOption",
+        |f, options| {
+            InsertMany::new(
+                &f.database,
+                &f.collection,
+                &ja("[{'_id': 1}, {'_id': 2}]"),
+                options,
+            )?
+            .execute(&f.manager)?;
+            Ok(())
+        },
+    );
+}
+
+#[test]
+fn testBypassDocumentValidationSetWhenTrue() {
+    bypass_document_validation(
+        "InsertManyFunctionalTest::testBypassDocumentValidationSetWhenTrue",
+        true,
+        |f, options| {
+            InsertMany::new(
+                &f.database,
+                &f.collection,
+                &ja("[{'_id': 1}, {'_id': 2}]"),
+                options,
+            )?
+            .execute(&f.manager)?;
+            Ok(())
+        },
+    );
+}
+
+#[test]
+fn testBypassDocumentValidationUnsetWhenFalse() {
+    bypass_document_validation(
+        "InsertManyFunctionalTest::testBypassDocumentValidationUnsetWhenFalse",
+        false,
+        |f, options| {
+            InsertMany::new(
+                &f.database,
+                &f.collection,
+                &ja("[{'_id': 1}, {'_id': 2}]"),
+                options,
+            )?
+            .execute(&f.manager)?;
+            Ok(())
+        },
+    );
+}
+
+#[test]
+fn testDocumentEncoding() {
+    let Some(fixture) = functional("InsertManyFunctionalTest::testDocumentEncoding") else {
+        return;
+    };
+    let documents = PhpArray::list([
+        j("{'_id': 1}"),
+        jo("{'_id': 2}"),
+        bson_document(ja("{'_id': 3}")),
+        document(ja("{'_id': 4}")),
+        j("{'x': 1}"),
+        jo("{'x': 2}"),
+        bson_document(ja("{'x': 3}")),
+        document(ja("{'x': 4}")),
+    ]);
+    let mut ids = PhpArray::new();
+    let commands = observe(|| {
+        ids = InsertMany::new(
+            &fixture.database,
+            &fixture.collection,
+            &documents,
+            &PhpArray::new(),
+        )
+        .unwrap()
+        .execute(&fixture.manager)
+        .unwrap()
+        .inserted_ids()
+        .clone();
+    });
+    let expected = ids.values().enumerate().map(|(index, id)| {
+        let x = i64::try_from(index).unwrap() - 3;
+        object(if x < 1 {
+            php_array!["_id" => id.clone()]
+        } else {
+            php_array!["_id" => id.clone(), "x" => x]
+        })
+    });
+    assert_equals(
+        &Value::Array(PhpArray::list(expected)),
+        &commands[0].at("documents").unwrap(),
+    );
+    let given = PhpArray::list(ids.values().take(4).cloned());
+    assert_equals(&j("[1, 2, 3, 4]"), &Value::Array(given));
+}
+
+#[test]
+fn testInsertingWithCodec() {
+    let Some(fixture) = functional("InsertManyFunctionalTest::testInsertingWithCodec") else {
+        return;
+    };
+    let commands = observe(|| {
+        let result = InsertMany::new(
+            &fixture.database,
+            &fixture.collection,
+            &PhpArray::list([1, 2, 3].map(|id| TestObject::fixture(id).object())),
+            &php_array!["codec" => test_document_codec()],
+        )
+        .unwrap()
+        .execute(&fixture.manager)
+        .unwrap();
+        assert_equals(
+            &j("[1, 2, 3]"),
+            &Value::Array(result.inserted_ids().clone()),
+        );
+    });
+    assert_equals(
+        &Value::Array(PhpArray::list([1, 2, 3].map(encoded_fixture))),
+        &commands[0].at("documents").unwrap(),
+    );
 }

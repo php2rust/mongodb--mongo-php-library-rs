@@ -31,3 +31,25 @@ fn testDropNonexistentCollection() {
         .execute(&fixture.manager)
         .unwrap();
 }
+
+#[test]
+fn testSessionOption() {
+    session_option(
+        "DropCollectionFunctionalTest::testSessionOption",
+        |f, options| {
+            DropCollection::new(&f.database, &f.collection, options)?.execute(&f.manager)?;
+            Ok(())
+        },
+    );
+}
+
+#[test]
+fn testDefaultWriteConcernIsOmitted() {
+    default_write_concern_is_omitted(
+        "DropCollectionFunctionalTest::testDefaultWriteConcernIsOmitted",
+        |f, options| {
+            DropCollection::new(&f.database, &f.collection, options)?.execute(&f.manager)?;
+            Ok(())
+        },
+    );
+}

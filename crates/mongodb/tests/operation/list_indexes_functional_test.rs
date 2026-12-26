@@ -1,6 +1,7 @@
 //! Upstream: mongodb/mongodb tests/Operation/ListIndexesFunctionalTest.php
 
 use php2rs_compatibility_tools::value::php_array;
+use php2rs_mongodb_mongodb::operation::ListIndexes;
 
 use crate::support::*;
 
@@ -27,4 +28,15 @@ fn testListIndexesForNonexistentCollection() {
         return;
     };
     assert_eq!(0, fixture.indexes().len());
+}
+
+#[test]
+fn testSessionOption() {
+    session_option(
+        "ListIndexesFunctionalTest::testSessionOption",
+        |f, options| {
+            ListIndexes::new(&f.database, &f.collection, options)?.execute(&f.manager)?;
+            Ok(())
+        },
+    );
 }

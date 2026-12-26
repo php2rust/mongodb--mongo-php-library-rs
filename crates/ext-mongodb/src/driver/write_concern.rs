@@ -41,8 +41,11 @@ impl WriteConcern {
                     "Expected w to be >= -3, {nodes} given"
                 )));
             }
-            Value::Int(nodes) => WValue::Nodes(*nodes),
-            Value::String(tag) => WValue::Tag(tag.to_string_lossy().into_owned()),
+            // libmongoc's constants for the default and the majority.
+            Value::Int(-2) => None,
+            Value::Int(-3) => Some(WValue::Tag(Self::MAJORITY.to_owned())),
+            Value::Int(nodes) => Some(WValue::Nodes(*nodes)),
+            Value::String(tag) => Some(WValue::Tag(tag.to_string_lossy().into_owned())),
             other => {
                 return Err(exception::invalid_argument(format!(
                     "Expected w to be integer or string, {} given",
@@ -56,8 +59,13 @@ impl WriteConcern {
                 "Expected wtimeout to be >= 0, {wtimeout} given"
             )));
         }
+        if journal == Some(true) && w == Some(WValue::Nodes(0)) {
+            return Err(exception::invalid_argument(
+                "Cannot enable journaling when using w = 0",
+            ));
+        }
         Ok(Self {
-            w: Some(w),
+            w,
             wtimeout,
             journal,
         })

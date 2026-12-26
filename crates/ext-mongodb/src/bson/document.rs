@@ -53,7 +53,7 @@ impl Document {
 
     /// `toPHP($typeMap)`.
     pub fn to_php(&self, type_map: &TypeMap) -> Result<Value, Thrown> {
-        decode::to_php(&self.0, type_map)
+        decode::document_to_php(&self.0, type_map)
     }
 
     /// `has($key)`.
@@ -66,7 +66,7 @@ impl Document {
         let value = self.0.get(key).ok_or_else(|| {
             exception::runtime(format!("Could not find key \"{key}\" in BSON document"))
         })?;
-        decode::to_php_value(value, &bson_type_map())
+        decode::field_to_php(value, &bson_type_map())
     }
 
     /// `toCanonicalExtendedJSON()`.
@@ -145,7 +145,7 @@ impl PhpObject for Document {
             self.0
                 .iter()
                 .map(|(key, value)| {
-                    decode::to_php_value(value, &bson_type_map())
+                    decode::field_to_php(value, &bson_type_map())
                         .map(|value| (Value::from(key.as_str()), value))
                 })
                 .collect(),
@@ -189,7 +189,7 @@ impl PackedArray {
     pub fn to_php(&self, type_map: &TypeMap) -> Result<Value, Thrown> {
         let mut map = type_map.clone();
         map.array = type_map.root.clone().or(map.array);
-        decode::to_php_value(&Bson::Array(self.0.clone()), &map)
+        decode::field_to_php(&Bson::Array(self.0.clone()), &map)
     }
 
     /// The array as a PHP value.
@@ -239,7 +239,7 @@ impl PhpObject for PackedArray {
                 .iter()
                 .enumerate()
                 .map(|(index, value)| {
-                    decode::to_php_value(value, &bson_type_map())
+                    decode::field_to_php(value, &bson_type_map())
                         .map(|value| (Value::Int(i64::try_from(index).unwrap_or(i64::MAX)), value))
                 })
                 .collect(),

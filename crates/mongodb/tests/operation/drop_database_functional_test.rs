@@ -1,7 +1,7 @@
 //! Upstream: mongodb/mongodb tests/Operation/DropDatabaseFunctionalTest.php
 
 use php2rs_compatibility_tools::value::PhpArray;
-use php2rs_mongodb_mongodb::operation::ListDatabases;
+use php2rs_mongodb_mongodb::operation::{DropDatabase, ListDatabases};
 
 use crate::support::*;
 
@@ -46,4 +46,28 @@ fn testDropNonexistentDatabase() {
     fixture.drop_database();
     assert_database_does_not_exist(&fixture);
     fixture.drop_database();
+}
+
+#[test]
+fn testSessionOption() {
+    session_option(
+        "DropDatabaseFunctionalTest::testSessionOption",
+        |f, options| {
+            DropDatabase::new(&own_database("DropDatabaseOptions"), options)?
+                .execute(&f.manager)?;
+            Ok(())
+        },
+    );
+}
+
+#[test]
+fn testDefaultWriteConcernIsOmitted() {
+    default_write_concern_is_omitted(
+        "DropDatabaseFunctionalTest::testDefaultWriteConcernIsOmitted",
+        |f, options| {
+            DropDatabase::new(&own_database("DropDatabaseOptions"), options)?
+                .execute(&f.manager)?;
+            Ok(())
+        },
+    );
 }

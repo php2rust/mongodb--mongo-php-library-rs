@@ -75,3 +75,27 @@ fn testDropByIndexInfo() {
     drop_indexes(&fixture, &info.to_php_string().to_string_lossy());
     assert_deleted(&fixture, &["x_1"]);
 }
+
+#[test]
+fn testSessionOption() {
+    session_option(
+        "DropIndexesFunctionalTest::testSessionOption",
+        |f, options| {
+            f.create_indexes(vec![ja("{'key': {'x': 1}}")]);
+            DropIndexes::new(&f.database, &f.collection, "*", options)?.execute(&f.manager)?;
+            Ok(())
+        },
+    );
+}
+
+#[test]
+fn testDefaultWriteConcernIsOmitted() {
+    default_write_concern_is_omitted(
+        "DropIndexesFunctionalTest::testDefaultWriteConcernIsOmitted",
+        |f, options| {
+            f.create_indexes(vec![ja("{'key': {'x': 1}}")]);
+            DropIndexes::new(&f.database, &f.collection, "x_1", options)?.execute(&f.manager)?;
+            Ok(())
+        },
+    );
+}

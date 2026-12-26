@@ -19,15 +19,19 @@ use php2rs_ext_mongodb::driver::monitoring::{
     CommandFailedEvent, CommandStartedEvent, CommandSubscriber, CommandSucceededEvent, Subscriber,
     add_subscriber, remove_subscriber,
 };
-use php2rs_ext_mongodb::driver::{BulkWrite, Manager, ReadConcern, ReadPreference, WriteConcern};
+use php2rs_ext_mongodb::driver::{
+    BulkWrite, Manager, ReadConcern, ReadPreference, Session, WriteConcern,
+};
 use php2rs_ext_mongodb::exception as driver_exception;
 use php2rs_mongodb_mongodb::codec::{Encoder, EncoderObject};
-use php2rs_mongodb_mongodb::model::{BsonArray, BsonDocument, IndexInfo};
+use php2rs_mongodb_mongodb::model::{BsonArray, BsonDocument, IndexInfo, ResultCursor};
 use php2rs_mongodb_mongodb::operation::{
     CreateCollection, CreateIndexes, DatabaseCommand, DropCollection, DropDatabase, InsertOne,
     ListCollectionNames, ListIndexes,
 };
 use php2rs_mongodb_mongodb::{Collection, exception};
+
+use crate::fixtures::{TestObject, test_document_codec};
 
 /// `getDatabaseName()`: `MONGODB_DATABASE`, or `phplib_test`.
 pub fn database_name() -> String {
@@ -1083,4 +1087,221 @@ fn matches_document(expected: &Value, actual: &Value) -> bool {
         }),
         _ => loose_equals(expected, actual),
     }
+}
+
+/// Runs `operation` with `options` and gives its command, the last
+/// one that it sent; `None` when the test is skipped.
+#[track_caller]
+fn option_command(
+    test: &str,
+    options: impl FnOnce(&Functional) -> PhpArray,
+    operation: impl FnOnce(&Functional, &PhpArray) -> Result<(), Thrown>,
+) -> Option<ObservedCommand> {
+    let fixture = functional(test)?;
+    let options = options(&fixture);
+    let mut result = Ok(());
+    let mut commands = observe(|| result = operation(&fixture, &options));
+    result.unwrap();
+    Some(commands.pop().expect("a command"))
+}
+
+/// `testSessionOption()`: the command has an `lsid`.
+#[track_caller]
+pub fn session_option(
+    test: &str,
+    operation: impl FnOnce(&Functional, &PhpArray) -> Result<(), Thrown>,
+) {
+    let options = |fixture: &Functional| php_array!["session" => fixture.session()];
+    if let Some(command) = option_command(test, options, operation) {
+        assert!(command.at("lsid").is_some());
+    }
+}
+
+/// `testDefaultReadConcernIsOmitted()`.
+#[track_caller]
+pub fn default_read_concern_is_omitted(
+    test: &str,
+    operation: impl FnOnce(&Functional, &PhpArray) -> Result<(), Thrown>,
+) {
+    let options = |_: &Functional| php_array!["readConcern" => ReadConcern::new(None).object()];
+    if let Some(command) = option_command(test, options, operation) {
+        assert!(command.at("readConcern").is_none());
+    }
+}
+
+/// `testDefaultWriteConcernIsOmitted()`: `new WriteConcern(-2)`.
+#[track_caller]
+pub fn default_write_concern_is_omitted(
+    test: &str,
+    operation: impl FnOnce(&Functional, &PhpArray) -> Result<(), Thrown>,
+) {
+    let options = |_: &Functional| {
+        let write_concern = WriteConcern::new(&Value::Int(-2), None, None).unwrap();
+        php_array!["writeConcern" => write_concern.object()]
+    };
+    if let Some(command) = option_command(test, options, operation) {
+        assert!(command.at("writeConcern").is_none());
+    }
+}
+
+/// `testBypassDocumentValidationSetWhenTrue()` and
+/// `testBypassDocumentValidationUnsetWhenFalse()`.
+#[track_caller]
+pub fn bypass_document_validation(
+    test: &str,
+    bypass: bool,
+    operation: impl FnOnce(&Functional, &PhpArray) -> Result<(), Thrown>,
+) {
+    let options = |_: &Functional| php_array!["bypassDocumentValidation" => bypass];
+    if let Some(command) = option_command(test, options, operation) {
+        let value = command.at("bypassDocumentValidation");
+        if bypass {
+            assert_is_true(value);
+        } else {
+            assert!(value.is_none());
+        }
+    }
+}
+
+/// An option that must be `true` in the command.
+#[track_caller]
+pub fn boolean_option(
+    test: &str,
+    name: &str,
+    operation: impl FnOnce(&Functional, &PhpArray) -> Result<(), Thrown>,
+) {
+    let options = |_: &Functional| PhpArray::from_iter([(name, Value::Bool(true))]);
+    if let Some(command) = option_command(test, options, operation) {
+        assert_is_true(command.at(name));
+    }
+}
+
+/// `testFilterDocuments()`: the value at `path` in the command for each of
+/// `provideFilterDocuments()`.
+#[track_caller]
+pub fn filter_documents_are_sent(
+    test: &str,
+    path: &str,
+    operation: impl Fn(&Functional, &Value) -> Result<(), Thrown>,
+) {
+    documents_are_sent(test, path, &filter_documents(), operation);
+}
+
+/// The value at `path` in the command for each document of `documents`,
+/// with the expected value.
+#[track_caller]
+pub fn documents_are_sent(
+    test: &str,
+    path: &str,
+    documents: &[(Value, Value)],
+    operation: impl Fn(&Functional, &Value) -> Result<(), Thrown>,
+) {
+    for (document, expected) in documents {
+        let Some(command) = option_command(
+            test,
+            |_| PhpArray::new(),
+            |fixture, _| operation(fixture, document),
+        ) else {
+            return;
+        };
+        assert_equals(expected, &command.at(path).expect("the document"));
+    }
+}
+
+/// `provideReplacementDocuments()`, `provideUpdateDocuments()` and
+/// `provideUpdatePipelines()`, each with the document in the command.
+pub fn update_and_replacement_documents() -> Vec<(Value, Value)> {
+    let set = "{'$set': {'x': 1}}";
+    let expected = [
+        (replacement_documents(), ["{'x': 1}", "{}"]),
+        (update_documents(), [set, set]),
+        (
+            update_pipelines(),
+            ["[{'$set': {'x': 1}}]", "[{'$set': {'x': 1}}]"],
+        ),
+    ];
+    expected
+        .into_iter()
+        .flat_map(|(documents, [first, others])| {
+            documents
+                .into_iter()
+                .enumerate()
+                .map(move |(index, document)| {
+                    (document, jo(if index < 4 { first } else { others }))
+                })
+        })
+        .collect()
+}
+
+/// `$options + [$name => $value]`.
+pub fn with(options: &PhpArray, name: &str, value: Value) -> PhpArray {
+    let mut options = options.clone();
+    options.insert(name, value);
+    options
+}
+
+/// `testReadPreferenceWithinTransaction()`: a read of the documents 1 and
+/// 2 in the transaction that inserted them.
+#[track_caller]
+pub fn read_in_transaction(
+    test: &str,
+    read: impl FnOnce(&Functional, &PhpArray) -> Result<ResultCursor, Thrown>,
+) {
+    let Some(fixture) = functional(test) else {
+        return;
+    };
+    fixture.create_collection(&PhpArray::new());
+    let session_object = fixture.session();
+    let session: &Session = session_object.as_object().unwrap().downcast_ref().unwrap();
+    session.start_transaction(&PhpArray::new()).unwrap();
+    let mut bulk = BulkWrite::new(&PhpArray::new()).unwrap();
+    for id in 1..=3 {
+        bulk.insert(&TestObject::document(id)).unwrap();
+    }
+    let in_session = php_array!["session" => session_object.clone()];
+    fixture
+        .manager
+        .execute_bulk_write(&fixture.namespace(), &bulk, &in_session)
+        .unwrap();
+    let options = with(&in_session, "readPreference", read_preference());
+    let documents = read(&fixture, &options).unwrap().to_array().unwrap();
+    assert_same_documents(
+        &[
+            j("{'_id': 1, 'x': {'foo': 'bar'}}"),
+            j("{'_id': 2, 'x': {'foo': 'bar'}}"),
+        ],
+        &documents,
+    );
+    session.commit_transaction().unwrap();
+}
+
+/// `assertEquals([TestObject::createDecodedForFixture($id), ...], ...)`.
+#[track_caller]
+pub fn assert_decoded(ids: &[i64], actual: &[Value]) {
+    let expected = ids.iter().map(|id| TestObject::decoded(*id).object());
+    assert_equals(
+        &Value::Array(PhpArray::list(expected)),
+        &Value::Array(PhpArray::list(actual.iter().cloned())),
+    );
+}
+
+/// The document that `TestDocumentCodec` makes from `TestObject::fixture($id)`.
+pub fn encoded_fixture(id: i64) -> Value {
+    let x = jo("{'foo': 'bar'}");
+    object(jav(
+        "{'_id': '?0', 'x': '?1', 'encoded': true}",
+        &[Value::Int(id), x],
+    ))
+}
+
+/// `testCodecRejectsInvalidDocuments()`: the codec cannot encode an array.
+#[track_caller]
+pub fn rejects_unencodable_values<T: Debug>(
+    construct: impl FnOnce(&PhpArray) -> Result<T, Thrown>,
+) {
+    expect_exception_message(
+        construct(&php_array!["codec" => test_document_codec()]),
+        "MongoDB\\Exception\\UnsupportedValueException",
+        "Could not encode value of type \"array\".",
+    );
 }

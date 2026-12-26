@@ -20,12 +20,16 @@ mod model {
     mod bson_document_test;
     mod caching_iterator_test;
     mod callback_iterator_test;
+    mod change_stream_iterator_test;
+    mod codec_cursor_functional_test;
     mod collection_info_test;
     mod database_info_test;
     mod index_info_test;
     mod index_input_test;
+    mod search_index_input_test;
 }
 mod operation {
+    mod aggregate_functional_test;
     mod aggregate_test;
     mod bulk_write_functional_test;
     mod bulk_write_test;
@@ -33,12 +37,15 @@ mod operation {
     mod count_documents_test;
     mod count_functional_test;
     mod count_test;
+    mod create_collection_functional_test;
     mod create_collection_test;
     mod create_indexes_functional_test;
     mod create_indexes_test;
+    mod database_command_functional_test;
     mod database_command_test;
     mod delete_functional_test;
     mod delete_test;
+    mod distinct_functional_test;
     mod distinct_test;
     mod drop_collection_functional_test;
     mod drop_collection_test;
@@ -46,10 +53,15 @@ mod operation {
     mod drop_database_test;
     mod drop_indexes_functional_test;
     mod drop_indexes_test;
+    mod encrypted_collection_test;
     mod estimated_document_count_test;
+    mod explain_functional_test;
+    mod explain_test;
+    mod find_and_modify_functional_test;
     mod find_and_modify_test;
     mod find_functional_test;
     mod find_one_and_delete_test;
+    mod find_one_and_replace_functional_test;
     mod find_one_and_replace_test;
     mod find_one_and_update_test;
     mod find_one_functional_test;
@@ -64,13 +76,18 @@ mod operation {
     mod list_databases_functional_test;
     mod list_indexes_functional_test;
     mod list_indexes_test;
+    mod modify_collection_functional_test;
+    mod modify_collection_test;
     mod rename_collection_functional_test;
     mod rename_collection_test;
+    mod replace_one_functional_test;
     mod replace_one_test;
+    mod search_indexes_test;
     mod update_functional_test;
     mod update_many_test;
     mod update_one_test;
     mod update_test;
     mod watch_functional_test;
+    mod watch_test;
 }
 mod support;

@@ -115,3 +115,56 @@ fn testCreateConflictingIndexesWithCommand() {
         "MongoDB\\Driver\\Exception\\RuntimeException",
     );
 }
+
+#[test]
+fn testSessionOption() {
+    session_option(
+        "CreateIndexesFunctionalTest::testSessionOption",
+        |f, options| {
+            CreateIndexes::new(
+                &f.database,
+                &f.collection,
+                &ja("[{'key': {'x': 1}}]"),
+                options,
+            )?
+            .execute(&f.manager)?;
+            Ok(())
+        },
+    );
+}
+
+#[test]
+fn testDefaultWriteConcernIsOmitted() {
+    default_write_concern_is_omitted(
+        "CreateIndexesFunctionalTest::testDefaultWriteConcernIsOmitted",
+        |f, options| {
+            CreateIndexes::new(
+                &f.database,
+                &f.collection,
+                &ja("[{'key': {'x': 1}}]"),
+                options,
+            )?
+            .execute(&f.manager)?;
+            Ok(())
+        },
+    );
+}
+
+#[test]
+fn testCommitQuorumOption() {
+    let Some(fixture) = functional("CreateIndexesFunctionalTest::testCommitQuorumOption") else {
+        return;
+    };
+    let commands = observe(|| {
+        CreateIndexes::new(
+            &fixture.database,
+            &fixture.collection,
+            &ja("[{'key': {'x': 1}}]"),
+            &php_array!["commitQuorum" => "majority"],
+        )
+        .unwrap()
+        .execute(&fixture.manager)
+        .unwrap();
+    });
+    assert!(commands.last().unwrap().at("commitQuorum").is_some());
+}

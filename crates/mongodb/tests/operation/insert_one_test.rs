@@ -42,3 +42,8 @@ fn testConstructorOptionTypeChecks() {
         |options| InsertOne::new(&database_name(), &collection(), &x1(), options),
     );
 }
+
+#[test]
+fn testCodecRejectsInvalidDocuments() {
+    rejects_unencodable_values(|options| InsertOne::new("db", "coll", &j("{'x': 1}"), options));
+}

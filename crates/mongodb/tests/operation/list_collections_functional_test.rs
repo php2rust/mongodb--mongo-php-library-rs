@@ -72,3 +72,26 @@ fn testIdIndexAndInfo() {
         ));
     }
 }
+
+#[test]
+fn testSessionOption() {
+    session_option(
+        "ListCollectionsFunctionalTest::testSessionOption",
+        |f, options| {
+            ListCollections::new(&f.database, options)?.execute(&f.manager)?;
+            Ok(())
+        },
+    );
+}
+
+#[test]
+fn testAuthorizedCollectionsOption() {
+    boolean_option(
+        "ListCollectionsFunctionalTest::testAuthorizedCollectionsOption",
+        "authorizedCollections",
+        |f, options| {
+            ListCollections::new(&f.database, options)?.execute(&f.manager)?;
+            Ok(())
+        },
+    );
+}
