@@ -9,6 +9,7 @@
     reason = "test code: a panic is a test failure"
 )]
 
+mod binary_vector_test;
 mod driver_test;
 mod extended_json_test;
 mod retry_test;

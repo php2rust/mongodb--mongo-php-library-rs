@@ -6,6 +6,7 @@ use std::cmp;
 
 use php2rs_compatibility_tools::value::{PhpArray, PhpObject, PhpString, Thrown, Value, base64};
 
+use super::vector::{self, VectorType};
 use crate::exception;
 
 /// `MongoDB\BSON\Binary`: bytes and a subtype.
@@ -55,6 +56,9 @@ impl Binary {
                 "Expected UUID length to be 16 bytes, {} given",
                 data.len()
             )));
+        }
+        if subtype == Self::TYPE_VECTOR && !vector::is_valid(data.as_bytes()) {
+            return Err(exception::invalid_argument("Binary vector data is invalid"));
         }
         Ok(Self { data, subtype })
     }
@@ -114,15 +118,24 @@ impl PhpObject for Binary {
     }
 
     fn methods(&self) -> Vec<String> {
-        ["getData", "getType", "jsonSerialize", "__toString"]
-            .map(str::to_owned)
-            .to_vec()
+        [
+            "getData",
+            "getType",
+            "getVectorType",
+            "jsonSerialize",
+            "toArray",
+            "__toString",
+        ]
+        .map(str::to_owned)
+        .to_vec()
     }
 
     fn call_method(&self, name: &str, _arguments: &[Value]) -> Option<Result<Value, Thrown>> {
         match name.to_ascii_lowercase().as_str() {
             "getdata" | "__tostring" => Some(Ok(Value::String(self.data.clone()))),
             "gettype" => Some(Ok(Value::Int(i64::from(self.subtype)))),
+            "getvectortype" => Some(self.vector_type().map(VectorType::value)),
+            "toarray" => Some(self.to_array().map(Value::Array)),
             "jsonserialize" => self.json_serialize(),
             _ => None,
         }

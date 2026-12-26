@@ -1,0 +1,190 @@
+Float32	[]	=2700 Float32 []
+Float32	[1,2,-3]	!MongoDB\Driver\Exception\InvalidArgumentException: Expected vector[0] to be a float, int given
+Float32	[1.5,-2.25]	=27000000c03f000010c0 Float32 [1.5,-2.25]
+Float32	[true,false,true]	!MongoDB\Driver\Exception\InvalidArgumentException: Expected vector[0] to be a float, bool given
+Float32	[0,1,1,0,1,0,0,1,1]	!MongoDB\Driver\Exception\InvalidArgumentException: Expected vector[0] to be a float, int given
+Float32	["a"]	!MongoDB\Driver\Exception\InvalidArgumentException: Expected vector[0] to be a float, string given
+Float32	[127,-128]	!MongoDB\Driver\Exception\InvalidArgumentException: Expected vector[0] to be a float, int given
+Float32	[128]	!MongoDB\Driver\Exception\InvalidArgumentException: Expected vector[0] to be a float, int given
+Float32	[-129]	!MongoDB\Driver\Exception\InvalidArgumentException: Expected vector[0] to be a float, int given
+Float32	[2]	!MongoDB\Driver\Exception\InvalidArgumentException: Expected vector[0] to be a float, int given
+Float32	[null]	!MongoDB\Driver\Exception\InvalidArgumentException: Expected vector[0] to be a float, null given
+Float32	[[1]]	!MongoDB\Driver\Exception\InvalidArgumentException: Expected vector[0] to be a float, array given
+Float32	{"a":1}	!MongoDB\Driver\Exception\InvalidArgumentException: Expected vector to be a list
+Float32	{"1":1,"0":2}	!MongoDB\Driver\Exception\InvalidArgumentException: Expected vector to be a list
+Float32	[0.1]	=2700cdcccc3d Float32 [0.10000000149011612]
+Float32	[1,2.5]	!MongoDB\Driver\Exception\InvalidArgumentException: Expected vector[0] to be a float, int given
+Float32	[true,2]	!MongoDB\Driver\Exception\InvalidArgumentException: Expected vector[0] to be a float, bool given
+Float32	[1.0,true]	!MongoDB\Driver\Exception\InvalidArgumentException: Expected vector[1] to be a float, bool given
+Float32	[-104,126,-99,99,-84,-104,-18,110,-8,-5,-51,33,-135,-7,97,89,113]	!MongoDB\Driver\Exception\InvalidArgumentException: Expected vector[0] to be a float, int given
+Float32	[13105.65625,10518.125,9662.671875,318.609375,-8113.328125,-550.28125,14931.546875,9117.75,-13282.390625]	=2700a0c64c4680582446b0fa1646004e9f43a08afdc5009209c4304e694600770e4690894fc6 Float32 [13105.65625,10518.125,9662.671875,318.609375,-8113.328125,-550.28125,14931.546875,9117.75,-13282.390625]
+Float32	[0,1,0,1]	!MongoDB\Driver\Exception\InvalidArgumentException: Expected vector[0] to be a float, int given
+Float32	[true,true,false,true,true,true,false,true,true,false,false,true,false,false,false,false,true,true]	!MongoDB\Driver\Exception\InvalidArgumentException: Expected vector[0] to be a float, bool given
+Float32	[-50,14,-74,-111,-40,-70,3,-101,33,35,53]	!MongoDB\Driver\Exception\InvalidArgumentException: Expected vector[0] to be a float, int given
+Float32	[3416.421875,-13344.703125,-5500.21875,11042.5625,-4756.4375,3505.390625,-11216,6091.1875,-4151.53125]	!MongoDB\Driver\Exception\InvalidArgumentException: Expected vector[6] to be a float, int given
+Float32	[1,0,1,0]	!MongoDB\Driver\Exception\InvalidArgumentException: Expected vector[0] to be a float, int given
+Float32	[true,false,true,false,false,true,true,false,true,true,false,true,true,true,true,true,true,true,false]	!MongoDB\Driver\Exception\InvalidArgumentException: Expected vector[0] to be a float, bool given
+Float32	[75,25]	!MongoDB\Driver\Exception\InvalidArgumentException: Expected vector[0] to be a float, int given
+Float32	[-12657.75,-14773.375,13569.21875,-12258.359375]	=270000c745c680d566c6e004544670893fc6 Float32 [-12657.75,-14773.375,13569.21875,-12258.359375]
+Float32	[1,0,1,0,1,1,1,1,0,0,1,1,0,0,1,0,0]	!MongoDB\Driver\Exception\InvalidArgumentException: Expected vector[0] to be a float, int given
+Float32	[true,false]	!MongoDB\Driver\Exception\InvalidArgumentException: Expected vector[0] to be a float, bool given
+Float32	[-18,9,14,33,3,-58,4,97,-48,135,-138]	!MongoDB\Driver\Exception\InvalidArgumentException: Expected vector[0] to be a float, int given
+Float32	[1629,-1125.25,-11720.0625,-571.21875,2026.984375,13341.359375,14971.828125,14550.484375,-4870.796875,4793.859375,-3402.5625,-9010.359375,6777.609375,-12215.65625]	!MongoDB\Driver\Exception\InvalidArgumentException: Expected vector[0] to be a float, int given
+Float32	[1,0,1,1,1,0,1,1,1,0,0,0,0,0,1]	!MongoDB\Driver\Exception\InvalidArgumentException: Expected vector[0] to be a float, int given
+Float32	[false,true,false,true,true,false,true,true,true,true,false,false,false,true,true,false,true]	!MongoDB\Driver\Exception\InvalidArgumentException: Expected vector[0] to be a float, bool given
+Float32	[112,137,57,62,126,-100,32,47,88,47,23,140]	!MongoDB\Driver\Exception\InvalidArgumentException: Expected vector[0] to be a float, int given
+Float32	[-14693.28125,2067.671875,14630.171875,-3580.328125,-11844.78125,13244.234375,4469.671875,-3002.515625,-799.203125,-4977.046875]	=2700209565c6c03a0145b098644640c55fc5201339c6f0f04e4660ad8b4540a83bc500cd47c460889bc5 Float32 [-14693.28125,2067.671875,14630.171875,-3580.328125,-11844.78125,13244.234375,4469.671875,-3002.515625,-799.203125,-4977.046875]
+Float32	[1,1,1,1,0]	!MongoDB\Driver\Exception\InvalidArgumentException: Expected vector[0] to be a float, int given
+Float32	[false,true,true,true,false,true,false,true,false,true,true,false,true,false,true,false]	!MongoDB\Driver\Exception\InvalidArgumentException: Expected vector[0] to be a float, bool given
+Float32	[]	=2700 Float32 []
+Float32	[11291.53125,12965.296875,-5.734375,-12980.234375,5569.328125,-13183.21875,7161.796875,1578.171875,-7773.203125,3723.765625,3502.765625,3716.078125,14036.078125,-5676.796875,-13981,-7981.203125,4623.546875,5575.28125,11750.203125]	!MongoDB\Driver\Exception\InvalidArgumentException: Expected vector[14] to be a float, int given
+Float32	[1,0,1,1,0,0,0,0,1,0,1,1,1,1]	!MongoDB\Driver\Exception\InvalidArgumentException: Expected vector[0] to be a float, int given
+Float32	[false,false,true,false,true,true,true,true,false,true,true,false,false]	!MongoDB\Driver\Exception\InvalidArgumentException: Expected vector[0] to be a float, bool given
+Float32	[-87,76,-81,-133,-99,-92,114,134,24,-116,116,-137]	!MongoDB\Driver\Exception\InvalidArgumentException: Expected vector[0] to be a float, int given
+Float32	[-5524.375,1703.71875,-5243.90625,15612.78125,-10178.609375,4267.90625,2329.9375,-11671.59375]	=270000a3acc500f7d44440dfa3c520f37346700a1fc6405f8545009f1145605e36c6 Float32 [-5524.375,1703.71875,-5243.90625,15612.78125,-10178.609375,4267.90625,2329.9375,-11671.59375]
+Float32	[0,0,0,0,1]	!MongoDB\Driver\Exception\InvalidArgumentException: Expected vector[0] to be a float, int given
+Float32	[true,false]	!MongoDB\Driver\Exception\InvalidArgumentException: Expected vector[0] to be a float, bool given
+Float32	[14,-96,77,9,-81,86,-3,4,18,86,7]	!MongoDB\Driver\Exception\InvalidArgumentException: Expected vector[0] to be a float, int given
+Float32	[-3209.9375,-9695.65625,-14833.796875,13448.578125,392.9375,11480.53125,802.4375,-13945.953125,14725.578125,11326.640625,-9742.484375,-11464.671875,-6299.96875,-8580.390625]	=2700009f48c5a07e17c630c767c6502252460078c44320623346009c4844d0e759c65016664690fa3046f03918c6b02233c6c0dfc4c5901106c6 Float32 [-3209.9375,-9695.65625,-14833.796875,13448.578125,392.9375,11480.53125,802.4375,-13945.953125,14725.578125,11326.640625,-9742.484375,-11464.671875,-6299.96875,-8580.390625]
+Float32	[1,0,1,1,0,0,1,0,0,0,1]	!MongoDB\Driver\Exception\InvalidArgumentException: Expected vector[0] to be a float, int given
+Float32	[false,false,false,true,false,false]	!MongoDB\Driver\Exception\InvalidArgumentException: Expected vector[0] to be a float, bool given
+Float32	[59,-135,-29,-60,124,-120,139,27,-134,-79,-115,-26,68,69,-15,39]	!MongoDB\Driver\Exception\InvalidArgumentException: Expected vector[0] to be a float, int given
+Float32	[-2765.578125,-8272.09375,-13449.109375,13438.140625,12997.0625,-1700.515625,4387.359375,6687.921875,10573.515625,-7687.296875,-10430.96875,2251.28125,4398.265625]	=270040d92cc5604001c6702452c690f8514640144b468090d4c4e01a894560ffd04510362546603af0c5e0fb22c680b40c4520728945 Float32 [-2765.578125,-8272.09375,-13449.109375,13438.140625,12997.0625,-1700.515625,4387.359375,6687.921875,10573.515625,-7687.296875,-10430.96875,2251.28125,4398.265625]
+Float32	[0,0,0,1,0,0,1,0,0,1,1,0,0]	!MongoDB\Driver\Exception\InvalidArgumentException: Expected vector[0] to be a float, int given
+Float32	[true]	!MongoDB\Driver\Exception\InvalidArgumentException: Expected vector[0] to be a float, bool given
+Float32	[-122,-2,-107,-72,-140,-91,94,-33,-29,-107,105,42,-104,-2,-109,70,112,-37,-18,-38]	!MongoDB\Driver\Exception\InvalidArgumentException: Expected vector[0] to be a float, int given
+Float32	[]	=2700 Float32 []
+Float32	[0,0,1,1]	!MongoDB\Driver\Exception\InvalidArgumentException: Expected vector[0] to be a float, int given
+Float32	[false,true,false,true,false,true,false,false,true,true,false,false,true,true]	!MongoDB\Driver\Exception\InvalidArgumentException: Expected vector[0] to be a float, bool given
+Int8	[]	=0300 Int8 []
+Int8	[1,2,-3]	=03000102fd Int8 [1,2,-3]
+Int8	[1.5,-2.25]	!MongoDB\Driver\Exception\InvalidArgumentException: Expected vector[0] to be an integer, float given
+Int8	[true,false,true]	!MongoDB\Driver\Exception\InvalidArgumentException: Expected vector[0] to be an integer, bool given
+Int8	[0,1,1,0,1,0,0,1,1]	=0300000101000100000101 Int8 [0,1,1,0,1,0,0,1,1]
+Int8	["a"]	!MongoDB\Driver\Exception\InvalidArgumentException: Expected vector[0] to be an integer, string given
+Int8	[127,-128]	=03007f80 Int8 [127,-128]
+Int8	[128]	!MongoDB\Driver\Exception\InvalidArgumentException: Expected vector[0] to be a signed 8-bit integer, 128 given
+Int8	[-129]	!MongoDB\Driver\Exception\InvalidArgumentException: Expected vector[0] to be a signed 8-bit integer, -129 given
+Int8	[2]	=030002 Int8 [2]
+Int8	[null]	!MongoDB\Driver\Exception\InvalidArgumentException: Expected vector[0] to be an integer, null given
+Int8	[[1]]	!MongoDB\Driver\Exception\InvalidArgumentException: Expected vector[0] to be an integer, array given
+Int8	{"a":1}	!MongoDB\Driver\Exception\InvalidArgumentException: Expected vector to be a list
+Int8	{"1":1,"0":2}	!MongoDB\Driver\Exception\InvalidArgumentException: Expected vector to be a list
+Int8	[0.1]	!MongoDB\Driver\Exception\InvalidArgumentException: Expected vector[0] to be an integer, float given
+Int8	[1,2.5]	!MongoDB\Driver\Exception\InvalidArgumentException: Expected vector[1] to be an integer, float given
+Int8	[true,2]	!MongoDB\Driver\Exception\InvalidArgumentException: Expected vector[0] to be an integer, bool given
+Int8	[1.0,true]	!MongoDB\Driver\Exception\InvalidArgumentException: Expected vector[0] to be an integer, float given
+Int8	[-104,126,-99,99,-84,-104,-18,110,-8,-5,-51,33,-135,-7,97,89,113]	!MongoDB\Driver\Exception\InvalidArgumentException: Expected vector[12] to be a signed 8-bit integer, -135 given
+Int8	[13105.65625,10518.125,9662.671875,318.609375,-8113.328125,-550.28125,14931.546875,9117.75,-13282.390625]	!MongoDB\Driver\Exception\InvalidArgumentException: Expected vector[0] to be an integer, float given
+Int8	[0,1,0,1]	=030000010001 Int8 [0,1,0,1]
+Int8	[true,true,false,true,true,true,false,true,true,false,false,true,false,false,false,false,true,true]	!MongoDB\Driver\Exception\InvalidArgumentException: Expected vector[0] to be an integer, bool given
+Int8	[-50,14,-74,-111,-40,-70,3,-101,33,35,53]	=0300ce0eb691d8ba039b212335 Int8 [-50,14,-74,-111,-40,-70,3,-101,33,35,53]
+Int8	[3416.421875,-13344.703125,-5500.21875,11042.5625,-4756.4375,3505.390625,-11216,6091.1875,-4151.53125]	!MongoDB\Driver\Exception\InvalidArgumentException: Expected vector[0] to be an integer, float given
+Int8	[1,0,1,0]	=030001000100 Int8 [1,0,1,0]
+Int8	[true,false,true,false,false,true,true,false,true,true,false,true,true,true,true,true,true,true,false]	!MongoDB\Driver\Exception\InvalidArgumentException: Expected vector[0] to be an integer, bool given
+Int8	[75,25]	=03004b19 Int8 [75,25]
+Int8	[-12657.75,-14773.375,13569.21875,-12258.359375]	!MongoDB\Driver\Exception\InvalidArgumentException: Expected vector[0] to be an integer, float given
+Int8	[1,0,1,0,1,1,1,1,0,0,1,1,0,0,1,0,0]	=03000100010001010101000001010000010000 Int8 [1,0,1,0,1,1,1,1,0,0,1,1,0,0,1,0,0]
+Int8	[true,false]	!MongoDB\Driver\Exception\InvalidArgumentException: Expected vector[0] to be an integer, bool given
+Int8	[-18,9,14,33,3,-58,4,97,-48,135,-138]	!MongoDB\Driver\Exception\InvalidArgumentException: Expected vector[9] to be a signed 8-bit integer, 135 given
+Int8	[1629,-1125.25,-11720.0625,-571.21875,2026.984375,13341.359375,14971.828125,14550.484375,-4870.796875,4793.859375,-3402.5625,-9010.359375,6777.609375,-12215.65625]	!MongoDB\Driver\Exception\InvalidArgumentException: Expected vector[0] to be a signed 8-bit integer, 1629 given
+Int8	[1,0,1,1,1,0,1,1,1,0,0,0,0,0,1]	=0300010001010100010101000000000001 Int8 [1,0,1,1,1,0,1,1,1,0,0,0,0,0,1]
+Int8	[false,true,false,true,true,false,true,true,true,true,false,false,false,true,true,false,true]	!MongoDB\Driver\Exception\InvalidArgumentException: Expected vector[0] to be an integer, bool given
+Int8	[112,137,57,62,126,-100,32,47,88,47,23,140]	!MongoDB\Driver\Exception\InvalidArgumentException: Expected vector[1] to be a signed 8-bit integer, 137 given
+Int8	[-14693.28125,2067.671875,14630.171875,-3580.328125,-11844.78125,13244.234375,4469.671875,-3002.515625,-799.203125,-4977.046875]	!MongoDB\Driver\Exception\InvalidArgumentException: Expected vector[0] to be an integer, float given
+Int8	[1,1,1,1,0]	=03000101010100 Int8 [1,1,1,1,0]
+Int8	[false,true,true,true,false,true,false,true,false,true,true,false,true,false,true,false]	!MongoDB\Driver\Exception\InvalidArgumentException: Expected vector[0] to be an integer, bool given
+Int8	[]	=0300 Int8 []
+Int8	[11291.53125,12965.296875,-5.734375,-12980.234375,5569.328125,-13183.21875,7161.796875,1578.171875,-7773.203125,3723.765625,3502.765625,3716.078125,14036.078125,-5676.796875,-13981,-7981.203125,4623.546875,5575.28125,11750.203125]	!MongoDB\Driver\Exception\InvalidArgumentException: Expected vector[0] to be an integer, float given
+Int8	[1,0,1,1,0,0,0,0,1,0,1,1,1,1]	=03000100010100000000010001010101 Int8 [1,0,1,1,0,0,0,0,1,0,1,1,1,1]
+Int8	[false,false,true,false,true,true,true,true,false,true,true,false,false]	!MongoDB\Driver\Exception\InvalidArgumentException: Expected vector[0] to be an integer, bool given
+Int8	[-87,76,-81,-133,-99,-92,114,134,24,-116,116,-137]	!MongoDB\Driver\Exception\InvalidArgumentException: Expected vector[3] to be a signed 8-bit integer, -133 given
+Int8	[-5524.375,1703.71875,-5243.90625,15612.78125,-10178.609375,4267.90625,2329.9375,-11671.59375]	!MongoDB\Driver\Exception\InvalidArgumentException: Expected vector[0] to be an integer, float given
+Int8	[0,0,0,0,1]	=03000000000001 Int8 [0,0,0,0,1]
+Int8	[true,false]	!MongoDB\Driver\Exception\InvalidArgumentException: Expected vector[0] to be an integer, bool given
+Int8	[14,-96,77,9,-81,86,-3,4,18,86,7]	=03000ea04d09af56fd04125607 Int8 [14,-96,77,9,-81,86,-3,4,18,86,7]
+Int8	[-3209.9375,-9695.65625,-14833.796875,13448.578125,392.9375,11480.53125,802.4375,-13945.953125,14725.578125,11326.640625,-9742.484375,-11464.671875,-6299.96875,-8580.390625]	!MongoDB\Driver\Exception\InvalidArgumentException: Expected vector[0] to be an integer, float given
+Int8	[1,0,1,1,0,0,1,0,0,0,1]	=03000100010100000100000001 Int8 [1,0,1,1,0,0,1,0,0,0,1]
+Int8	[false,false,false,true,false,false]	!MongoDB\Driver\Exception\InvalidArgumentException: Expected vector[0] to be an integer, bool given
+Int8	[59,-135,-29,-60,124,-120,139,27,-134,-79,-115,-26,68,69,-15,39]	!MongoDB\Driver\Exception\InvalidArgumentException: Expected vector[1] to be a signed 8-bit integer, -135 given
+Int8	[-2765.578125,-8272.09375,-13449.109375,13438.140625,12997.0625,-1700.515625,4387.359375,6687.921875,10573.515625,-7687.296875,-10430.96875,2251.28125,4398.265625]	!MongoDB\Driver\Exception\InvalidArgumentException: Expected vector[0] to be an integer, float given
+Int8	[0,0,0,1,0,0,1,0,0,1,1,0,0]	=030000000001000001000001010000 Int8 [0,0,0,1,0,0,1,0,0,1,1,0,0]
+Int8	[true]	!MongoDB\Driver\Exception\InvalidArgumentException: Expected vector[0] to be an integer, bool given
+Int8	[-122,-2,-107,-72,-140,-91,94,-33,-29,-107,105,42,-104,-2,-109,70,112,-37,-18,-38]	!MongoDB\Driver\Exception\InvalidArgumentException: Expected vector[4] to be a signed 8-bit integer, -140 given
+Int8	[]	=0300 Int8 []
+Int8	[0,0,1,1]	=030000000101 Int8 [0,0,1,1]
+Int8	[false,true,false,true,false,true,false,false,true,true,false,false,true,true]	!MongoDB\Driver\Exception\InvalidArgumentException: Expected vector[0] to be an integer, bool given
+PackedBit	[]	=1000 PackedBit []
+PackedBit	[1,2,-3]	!MongoDB\Driver\Exception\InvalidArgumentException: Expected vector[1] to be 0 or 1, 2 given
+PackedBit	[1.5,-2.25]	!MongoDB\Driver\Exception\InvalidArgumentException: Expected vector[0] to be 0, 1, or a boolean, float given
+PackedBit	[true,false,true]	=1005a0 PackedBit [1,0,1]
+PackedBit	[0,1,1,0,1,0,0,1,1]	=10076980 PackedBit [0,1,1,0,1,0,0,1,1]
+PackedBit	["a"]	!MongoDB\Driver\Exception\InvalidArgumentException: Expected vector[0] to be 0, 1, or a boolean, string given
+PackedBit	[127,-128]	!MongoDB\Driver\Exception\InvalidArgumentException: Expected vector[0] to be 0 or 1, 127 given
+PackedBit	[128]	!MongoDB\Driver\Exception\InvalidArgumentException: Expected vector[0] to be 0 or 1, 128 given
+PackedBit	[-129]	!MongoDB\Driver\Exception\InvalidArgumentException: Expected vector[0] to be 0 or 1, -129 given
+PackedBit	[2]	!MongoDB\Driver\Exception\InvalidArgumentException: Expected vector[0] to be 0 or 1, 2 given
+PackedBit	[null]	!MongoDB\Driver\Exception\InvalidArgumentException: Expected vector[0] to be 0, 1, or a boolean, null given
+PackedBit	[[1]]	!MongoDB\Driver\Exception\InvalidArgumentException: Expected vector[0] to be 0, 1, or a boolean, array given
+PackedBit	{"a":1}	!MongoDB\Driver\Exception\InvalidArgumentException: Expected vector to be a list
+PackedBit	{"1":1,"0":2}	!MongoDB\Driver\Exception\InvalidArgumentException: Expected vector to be a list
+PackedBit	[0.1]	!MongoDB\Driver\Exception\InvalidArgumentException: Expected vector[0] to be 0, 1, or a boolean, float given
+PackedBit	[1,2.5]	!MongoDB\Driver\Exception\InvalidArgumentException: Expected vector[1] to be 0, 1, or a boolean, float given
+PackedBit	[true,2]	!MongoDB\Driver\Exception\InvalidArgumentException: Expected vector[1] to be 0 or 1, 2 given
+PackedBit	[1.0,true]	!MongoDB\Driver\Exception\InvalidArgumentException: Expected vector[0] to be 0, 1, or a boolean, float given
+PackedBit	[-104,126,-99,99,-84,-104,-18,110,-8,-5,-51,33,-135,-7,97,89,113]	!MongoDB\Driver\Exception\InvalidArgumentException: Expected vector[0] to be 0 or 1, -104 given
+PackedBit	[13105.65625,10518.125,9662.671875,318.609375,-8113.328125,-550.28125,14931.546875,9117.75,-13282.390625]	!MongoDB\Driver\Exception\InvalidArgumentException: Expected vector[0] to be 0, 1, or a boolean, float given
+PackedBit	[0,1,0,1]	=100450 PackedBit [0,1,0,1]
+PackedBit	[true,true,false,true,true,true,false,true,true,false,false,true,false,false,false,false,true,true]	=1006dd90c0 PackedBit [1,1,0,1,1,1,0,1,1,0,0,1,0,0,0,0,1,1]
+PackedBit	[-50,14,-74,-111,-40,-70,3,-101,33,35,53]	!MongoDB\Driver\Exception\InvalidArgumentException: Expected vector[0] to be 0 or 1, -50 given
+PackedBit	[3416.421875,-13344.703125,-5500.21875,11042.5625,-4756.4375,3505.390625,-11216,6091.1875,-4151.53125]	!MongoDB\Driver\Exception\InvalidArgumentException: Expected vector[0] to be 0, 1, or a boolean, float given
+PackedBit	[1,0,1,0]	=1004a0 PackedBit [1,0,1,0]
+PackedBit	[true,false,true,false,false,true,true,false,true,true,false,true,true,true,true,true,true,true,false]	=1005a6dfc0 PackedBit [1,0,1,0,0,1,1,0,1,1,0,1,1,1,1,1,1,1,0]
+PackedBit	[75,25]	!MongoDB\Driver\Exception\InvalidArgumentException: Expected vector[0] to be 0 or 1, 75 given
+PackedBit	[-12657.75,-14773.375,13569.21875,-12258.359375]	!MongoDB\Driver\Exception\InvalidArgumentException: Expected vector[0] to be 0, 1, or a boolean, float given
+PackedBit	[1,0,1,0,1,1,1,1,0,0,1,1,0,0,1,0,0]	=1007af3200 PackedBit [1,0,1,0,1,1,1,1,0,0,1,1,0,0,1,0,0]
+PackedBit	[true,false]	=100680 PackedBit [1,0]
+PackedBit	[-18,9,14,33,3,-58,4,97,-48,135,-138]	!MongoDB\Driver\Exception\InvalidArgumentException: Expected vector[0] to be 0 or 1, -18 given
+PackedBit	[1629,-1125.25,-11720.0625,-571.21875,2026.984375,13341.359375,14971.828125,14550.484375,-4870.796875,4793.859375,-3402.5625,-9010.359375,6777.609375,-12215.65625]	!MongoDB\Driver\Exception\InvalidArgumentException: Expected vector[0] to be 0 or 1, 1629 given
+PackedBit	[1,0,1,1,1,0,1,1,1,0,0,0,0,0,1]	=1001bb82 PackedBit [1,0,1,1,1,0,1,1,1,0,0,0,0,0,1]
+PackedBit	[false,true,false,true,true,false,true,true,true,true,false,false,false,true,true,false,true]	=10075bc680 PackedBit [0,1,0,1,1,0,1,1,1,1,0,0,0,1,1,0,1]
+PackedBit	[112,137,57,62,126,-100,32,47,88,47,23,140]	!MongoDB\Driver\Exception\InvalidArgumentException: Expected vector[0] to be 0 or 1, 112 given
+PackedBit	[-14693.28125,2067.671875,14630.171875,-3580.328125,-11844.78125,13244.234375,4469.671875,-3002.515625,-799.203125,-4977.046875]	!MongoDB\Driver\Exception\InvalidArgumentException: Expected vector[0] to be 0, 1, or a boolean, float given
+PackedBit	[1,1,1,1,0]	=1003f0 PackedBit [1,1,1,1,0]
+PackedBit	[false,true,true,true,false,true,false,true,false,true,true,false,true,false,true,false]	=1000756a PackedBit [0,1,1,1,0,1,0,1,0,1,1,0,1,0,1,0]
+PackedBit	[]	=1000 PackedBit []
+PackedBit	[11291.53125,12965.296875,-5.734375,-12980.234375,5569.328125,-13183.21875,7161.796875,1578.171875,-7773.203125,3723.765625,3502.765625,3716.078125,14036.078125,-5676.796875,-13981,-7981.203125,4623.546875,5575.28125,11750.203125]	!MongoDB\Driver\Exception\InvalidArgumentException: Expected vector[0] to be 0, 1, or a boolean, float given
+PackedBit	[1,0,1,1,0,0,0,0,1,0,1,1,1,1]	=1002b0bc PackedBit [1,0,1,1,0,0,0,0,1,0,1,1,1,1]
+PackedBit	[false,false,true,false,true,true,true,true,false,true,true,false,false]	=10032f60 PackedBit [0,0,1,0,1,1,1,1,0,1,1,0,0]
+PackedBit	[-87,76,-81,-133,-99,-92,114,134,24,-116,116,-137]	!MongoDB\Driver\Exception\InvalidArgumentException: Expected vector[0] to be 0 or 1, -87 given
+PackedBit	[-5524.375,1703.71875,-5243.90625,15612.78125,-10178.609375,4267.90625,2329.9375,-11671.59375]	!MongoDB\Driver\Exception\InvalidArgumentException: Expected vector[0] to be 0, 1, or a boolean, float given
+PackedBit	[0,0,0,0,1]	=100308 PackedBit [0,0,0,0,1]
+PackedBit	[true,false]	=100680 PackedBit [1,0]
+PackedBit	[14,-96,77,9,-81,86,-3,4,18,86,7]	!MongoDB\Driver\Exception\InvalidArgumentException: Expected vector[0] to be 0 or 1, 14 given
+PackedBit	[-3209.9375,-9695.65625,-14833.796875,13448.578125,392.9375,11480.53125,802.4375,-13945.953125,14725.578125,11326.640625,-9742.484375,-11464.671875,-6299.96875,-8580.390625]	!MongoDB\Driver\Exception\InvalidArgumentException: Expected vector[0] to be 0, 1, or a boolean, float given
+PackedBit	[1,0,1,1,0,0,1,0,0,0,1]	=1005b220 PackedBit [1,0,1,1,0,0,1,0,0,0,1]
+PackedBit	[false,false,false,true,false,false]	=100210 PackedBit [0,0,0,1,0,0]
+PackedBit	[59,-135,-29,-60,124,-120,139,27,-134,-79,-115,-26,68,69,-15,39]	!MongoDB\Driver\Exception\InvalidArgumentException: Expected vector[0] to be 0 or 1, 59 given
+PackedBit	[-2765.578125,-8272.09375,-13449.109375,13438.140625,12997.0625,-1700.515625,4387.359375,6687.921875,10573.515625,-7687.296875,-10430.96875,2251.28125,4398.265625]	!MongoDB\Driver\Exception\InvalidArgumentException: Expected vector[0] to be 0, 1, or a boolean, float given
+PackedBit	[0,0,0,1,0,0,1,0,0,1,1,0,0]	=10031260 PackedBit [0,0,0,1,0,0,1,0,0,1,1,0,0]
+PackedBit	[true]	=100780 PackedBit [1]
+PackedBit	[-122,-2,-107,-72,-140,-91,94,-33,-29,-107,105,42,-104,-2,-109,70,112,-37,-18,-38]	!MongoDB\Driver\Exception\InvalidArgumentException: Expected vector[0] to be 0 or 1, -122 given
+PackedBit	[]	=1000 PackedBit []
+PackedBit	[0,0,1,1]	=100430 PackedBit [0,0,1,1]
+PackedBit	[false,true,false,true,false,true,false,false,true,true,false,false,true,true]	=100254cc PackedBit [0,1,0,1,0,1,0,0,1,1,0,0,1,1]
+-		!MongoDB\Driver\Exception\InvalidArgumentException: Binary vector data is invalid
+-	03	!MongoDB\Driver\Exception\InvalidArgumentException: Binary vector data is invalid
+-	0300	=0300 Int8 []
+-	030001ff	=030001ff Int8 [1,-1]
+-	030101	!MongoDB\Driver\Exception\InvalidArgumentException: Binary vector data is invalid
+-	1000	=1000 PackedBit []
+-	1001	!MongoDB\Driver\Exception\InvalidArgumentException: Binary vector data is invalid
+-	1003ff	!MongoDB\Driver\Exception\InvalidArgumentException: Binary vector data is invalid
+-	1003f8	=1003f8 PackedBit [1,1,1,1,1]
+-	1008ff	!MongoDB\Driver\Exception\InvalidArgumentException: Binary vector data is invalid
+-	100700	=100700 PackedBit [0]
+-	100780	=100780 PackedBit [1]
+-	27000000803f	=27000000803f Float32 [1.0]
+-	27010000803f	!MongoDB\Driver\Exception\InvalidArgumentException: Binary vector data is invalid
+-	270001	!MongoDB\Driver\Exception\InvalidArgumentException: Binary vector data is invalid
+-	5500	!MongoDB\Driver\Exception\InvalidArgumentException: Binary vector data is invalid
