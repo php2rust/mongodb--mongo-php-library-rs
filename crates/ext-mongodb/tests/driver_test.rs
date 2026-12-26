@@ -312,11 +312,20 @@ fn command_errors() {
         &php_array!["maxTimeMS" => 5_i64],
     )
     .unwrap();
-    assert_thrown(
-        manager.execute_query(&format!("{DATABASE}.errors"), &slow, &PhpArray::new()),
-        "ExecutionTimeoutException",
-        50,
-        "operation exceeded time limit",
+    // The server puts "Executor error during find command" in front when
+    // the time ends in the executor.
+    let thrown = manager
+        .execute_query(&format!("{DATABASE}.errors"), &slow, &PhpArray::new())
+        .unwrap_err();
+    assert_eq!(
+        ("MongoDB\\Driver\\Exception\\ExecutionTimeoutException", 50),
+        (thrown.class.as_str(), thrown.code)
+    );
+    assert!(
+        thrown
+            .message
+            .to_string_lossy()
+            .ends_with("operation exceeded time limit")
     );
 }
 

@@ -147,6 +147,11 @@ impl DeleteOne {
     pub fn execute(&self, manager: &Manager) -> Result<DeleteResult, Thrown> {
         self.0.execute(manager)
     }
+
+    /// `getCommandDocument()`, for `explain`.
+    pub fn command_document(&self) -> PhpArray {
+        self.0.command_document()
+    }
 }
 
 /// `MongoDB\Operation\DeleteMany`: every matching document.
@@ -173,5 +178,10 @@ impl DeleteMany {
     /// `execute($server)`.
     pub fn execute(&self, manager: &Manager) -> Result<DeleteResult, Thrown> {
         self.0.execute(manager)
+    }
+
+    /// `getCommandDocument()`, for `explain`.
+    pub fn command_document(&self) -> PhpArray {
+        self.0.command_document()
     }
 }

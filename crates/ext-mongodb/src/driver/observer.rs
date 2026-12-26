@@ -74,6 +74,11 @@ fn lock<T>(mutex: &Mutex<T>) -> Result<MutexGuard<'_, T>, Thrown> {
 }
 
 impl Observer {
+    /// Whether both observe the same client.
+    pub fn is_same(&self, other: &Self) -> bool {
+        Arc::ptr_eq(&self.0, &other.0)
+    }
+
     /// Sets the event handlers of a client.
     pub fn install(&self, options: &mut ClientOptions) {
         let observer = self.clone();

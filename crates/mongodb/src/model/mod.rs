@@ -9,26 +9,36 @@ use std::sync::{Arc, Once};
 use php2rs_compatibility_tools::value::{Key, PhpArray, Thrown, Value};
 
 mod array_object;
+mod auto_encryption_options;
 mod bson_array;
 mod bson_document;
 mod caching_iterator;
 mod callback_iterator;
+pub(crate) mod change_stream_iterator;
+mod codec_cursor;
 mod collection_info;
 mod database_info;
+mod driver_options;
 mod index_info;
 mod index_input;
+mod search_index_input;
 
 pub use array_object::{ARRAY_AS_PROPS, STD_PROP_LIST};
+pub use auto_encryption_options::AutoEncryptionOptions;
 pub use bson_array::BsonArray;
 pub use bson_document::BsonDocument;
 pub use caching_iterator::CachingIterator;
 pub use callback_iterator::CallbackIterator;
+pub use change_stream_iterator::ChangeStreamIterator;
+pub use codec_cursor::{CodecCursor, Documents, ResultCursor};
 pub use collection_info::CollectionInfo;
 pub use database_info::DatabaseInfo;
+pub use driver_options::DriverOptions;
 pub use index_info::IndexInfo;
 pub use index_input::IndexInput;
 use php2rs_compatibility_tools::value::{object, ops, value};
 use php2rs_ext_mongodb::bson;
+pub use search_index_input::SearchIndexInput;
 
 use crate::exception;
 

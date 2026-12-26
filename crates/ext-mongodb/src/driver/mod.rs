@@ -3,6 +3,8 @@
 //! Upstream: none
 
 mod bulk_write;
+mod bulk_write_command;
+mod client_encryption;
 mod command;
 mod cursor;
 mod error;
@@ -17,6 +19,8 @@ mod write_concern;
 mod write_result;
 
 pub use bulk_write::BulkWrite;
+pub use bulk_write_command::{BulkWriteCommand, BulkWriteCommandResult};
+pub use client_encryption::ClientEncryption;
 pub use command::Command;
 pub use cursor::Cursor;
 pub use error::has_error_label;

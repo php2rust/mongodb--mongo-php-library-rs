@@ -144,6 +144,16 @@ impl TypeMap {
         }
     }
 
+    /// `['root' => 'bson']`.
+    pub const fn bson() -> Self {
+        Self {
+            root: Some(TypeMapEntry::Bson),
+            document: None,
+            array: None,
+            field_paths: Vec::new(),
+        }
+    }
+
     /// `['root' => 'array', 'document' => 'array', 'array' => 'array']`.
     pub const fn all_arrays() -> Self {
         Self {

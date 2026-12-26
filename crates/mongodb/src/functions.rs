@@ -7,9 +7,12 @@ use php2rs_compatibility_tools::value::deep_clone::DeepCloner;
 use php2rs_compatibility_tools::value::object::{StdClass, is_instance};
 use php2rs_compatibility_tools::value::{Key, PhpArray, Thrown, Value};
 use php2rs_ext_mongodb::bson::{Document, PackedArray, SERIALIZABLE, TypeMap, TypeMapEntry};
-use php2rs_ext_mongodb::driver::{ReadPreference, Session, WValue, WriteConcern};
+use php2rs_ext_mongodb::driver::{Manager, ReadPreference, Server, Session, WValue, WriteConcern};
 
+use crate::builder::{BuilderEncoder, Pipeline, instance_of};
+use crate::codec::{Encoder, EncoderObject};
 use crate::exception;
+use crate::operation::{ListCollections, WithTransaction};
 
 /// `MongoDB\object(...$values)`: a `stdClass` with the named arguments as
 /// properties.
@@ -250,4 +253,167 @@ pub fn create_field_path_type_map(type_map: &PhpArray, field_path: &str) -> PhpA
     }
     type_map.insert(Key::from("root"), Value::from("object"));
     type_map
+}
+
+/// The interface of the builder's stages.
+const STAGE_INTERFACE: &str = "MongoDB\\Builder\\Type\\StageInterface";
+
+/// `is_builder_pipeline()`: a list with a stage of the builder.
+pub fn is_builder_pipeline(pipeline: &PhpArray) -> bool {
+    pipeline.is_list()
+        && pipeline
+            .values()
+            .any(|stage| instance_of(stage, STAGE_INTERFACE))
+}
+
+/// `$encoder->encodeIfSupported($value)`: with the default
+/// `BuilderEncoder` when no encoder is given.
+pub fn builder_encode(encoder: Option<&Value>, value: &Value) -> Result<Value, Thrown> {
+    match encoder {
+        Some(Value::Object(object)) if object.downcast_ref::<EncoderObject>().is_some() => {
+            object.downcast_ref::<EncoderObject>().map_or_else(
+                || Ok(value.clone()),
+                |encoder| encoder.encoder().encode_if_supported(value),
+            )
+        }
+        _ => BuilderEncoder::new().encode_if_supported(value),
+    }
+}
+
+/// The pipeline argument of `aggregate()` and `watch()`: an array of
+/// stages, also of the builder, or a `Pipeline`.
+pub trait PipelineArgument {
+    /// The argument as a PHP value.
+    fn to_value(&self) -> Value;
+}
+
+impl PipelineArgument for &PhpArray {
+    fn to_value(&self) -> Value {
+        Value::Array((*self).clone())
+    }
+}
+
+impl PipelineArgument for &Value {
+    fn to_value(&self) -> Value {
+        (*self).clone()
+    }
+}
+
+/// The stages of a pipeline argument, encoded.
+pub(crate) fn encode_pipeline(
+    encoder: Option<&Value>,
+    pipeline: &impl PipelineArgument,
+) -> Result<PhpArray, Thrown> {
+    let mut pipeline = pipeline.to_value();
+    if let Value::Array(stages) = &pipeline
+        && is_builder_pipeline(stages)
+    {
+        pipeline = Pipeline::new(stages)?;
+    }
+    match builder_encode(encoder, &pipeline)? {
+        Value::Array(stages) => Ok(stages),
+        other => Err(Thrown::new(
+            "TypeError",
+            format!(
+                "MongoDB\\is_last_pipeline_operator_write(): Argument #1 ($pipeline) must be of type array, {} given",
+                other.debug_type()
+            ),
+            0,
+        )),
+    }
+}
+
+/// `with_transaction($session, $callback, $transactionOptions)`.
+pub fn with_transaction(
+    session: &Session,
+    callback: impl FnMut(&Session) -> Result<(), Thrown>,
+    transaction_options: &PhpArray,
+) -> Result<(), Thrown> {
+    WithTransaction::new(callback, transaction_options).execute(session)
+}
+
+/// `server_supports_feature()`: the server has the wire version.
+pub fn server_supports_feature(server: &Server, feature: i64) -> Result<bool, Thrown> {
+    let (min, max) = server.wire_versions()?;
+    Ok(min <= feature && max >= feature)
+}
+
+/// `all_servers_support_write_stage_on_secondary()`: each server has
+/// MongoDB 5.0 or newer.
+pub fn all_servers_support_write_stage_on_secondary(servers: &[Server]) -> Result<bool, Thrown> {
+    const WIRE_VERSION: i64 = 13;
+    for server in servers {
+        // A load balancer has MongoDB 5.0 or newer behind it.
+        if server.server_type() != Server::TYPE_LOAD_BALANCER
+            && !server_supports_feature(server, WIRE_VERSION)?
+        {
+            return Ok(false);
+        }
+    }
+    Ok(true)
+}
+
+/// `select_server()`: the server for the read preference of the options
+/// or of the session's transaction.
+pub fn select_server(manager: &Manager, options: &PhpArray) -> Result<Server, Thrown> {
+    if let Some(preference) = extract_read_preference_from_options(options) {
+        return manager.select_server(Some(preference));
+    }
+    let transaction_options = extract_session_from_options(options)
+        .filter(|session| session.is_in_transaction())
+        .and_then(Session::transaction_options)
+        .unwrap_or_default();
+    manager.select_server(extract_read_preference_from_options(&transaction_options))
+}
+
+/// `select_server_for_aggregate_write_stage()`: a secondary only when
+/// each server can write from one. Sets the `readPreference` option.
+pub fn select_server_for_aggregate_write_stage(
+    manager: &Manager,
+    options: &mut PhpArray,
+) -> Result<Server, Thrown> {
+    if extract_read_preference_from_options(options)
+        .is_none_or(|preference| preference.mode() == ReadPreference::PRIMARY)
+    {
+        return select_server(manager, options);
+    }
+    let selected = select_server(manager, options);
+    if !all_servers_support_write_stage_on_secondary(&manager.servers()?)? {
+        options.insert(
+            "readPreference",
+            ReadPreference::new(ReadPreference::PRIMARY)?.object(),
+        );
+        if selected.as_ref().map_or(true, Server::is_secondary) {
+            return select_server(manager, options);
+        }
+    }
+    selected
+}
+
+/// `select_server_for_write()`: the primary, unless the options have a
+/// read preference.
+pub fn select_server_for_write(manager: &Manager, options: &PhpArray) -> Result<Server, Thrown> {
+    let mut options = options.clone();
+    if options.get(&Key::from("readPreference")).is_none() {
+        options.insert(
+            "readPreference",
+            ReadPreference::new(ReadPreference::PRIMARY)?.object(),
+        );
+    }
+    select_server(manager, &options)
+}
+
+/// `get_encrypted_fields_from_server()`: the `encryptedFields` option of
+/// the collection.
+pub fn get_encrypted_fields_from_server(
+    database_name: &str,
+    collection_name: &str,
+    manager: &Manager,
+) -> Result<Option<Value>, Thrown> {
+    let filter = PhpArray::from_iter([("name", Value::from(collection_name))]);
+    let options = PhpArray::from_iter([("filter", Value::Array(filter))]);
+    let collections = ListCollections::new(database_name, &options)?.execute(manager)?;
+    Ok(collections
+        .first()
+        .and_then(|info| option(&info.options(), "encryptedFields").cloned()))
 }

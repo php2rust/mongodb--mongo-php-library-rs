@@ -1,115 +1,81 @@
 //! `MongoDB\Client`: the entry point, which selects databases and
 //! collections on one `Manager`.
 //!
-//! Upstream: mongodb/mongodb src/Client.php src/Model/DriverOptions.php
+//! Upstream: mongodb/mongodb src/Client.php
 
 use php2rs_compatibility_tools::value::{Key, PhpArray, Thrown, Value};
-use php2rs_ext_mongodb::driver::{Manager, ReadConcern, ReadPreference, Session, WriteConcern};
-use php2rs_ext_mongodb::exception as driver_exception;
+use php2rs_ext_mongodb::driver::monitoring::Subscriber;
+use php2rs_ext_mongodb::driver::{
+    BulkWriteCommand, BulkWriteCommandResult, ClientEncryption, Manager, ReadConcern,
+    ReadPreference, Session, WriteConcern,
+};
 
-use crate::collection::{Collection, default_type_map};
+use crate::collection::Collection;
 use crate::database::Database;
-use crate::exception;
-use crate::functions::{is_in_transaction, option};
-use crate::model::{DatabaseInfo, register_classes};
-use crate::operation::{DropDatabase, ListDatabaseNames, ListDatabases};
+use crate::functions::{
+    PipelineArgument, encode_pipeline, is_in_transaction, option, select_server,
+};
+use crate::model::{AutoEncryptionOptions, DatabaseInfo, DriverOptions, register_classes};
+use crate::operation::{
+    ClientBulkWriteCommand, DropDatabase, ListDatabaseNames, ListDatabases, Watch,
+};
+use crate::{ChangeStream, ClientBulkWrite};
+
+/// The argument of [`Client::bulk_write`].
+pub trait BulkWriteArgument {
+    /// The command with the writes.
+    fn command(&self) -> &BulkWriteCommand;
+}
+
+impl BulkWriteArgument for &BulkWriteCommand {
+    fn command(&self) -> &BulkWriteCommand {
+        self
+    }
+}
+
+impl BulkWriteArgument for &ClientBulkWrite {
+    fn command(&self) -> &BulkWriteCommand {
+        self.bulk_write_command()
+    }
+}
 
 /// `MongoDB\Client`.
 #[derive(Debug, Clone)]
 pub struct Client {
     manager: Manager,
     uri: String,
-    type_map: PhpArray,
+    driver_options: DriverOptions,
     read_concern: ReadConcern,
     read_preference: ReadPreference,
     write_concern: WriteConcern,
-}
-
-/// `DriverOptions::fromArray()`: the checks of the driver options.
-fn check_driver_options(driver_options: &PhpArray) -> Result<PhpArray, Thrown> {
-    let type_map = match driver_options.get(&Key::from("typeMap")) {
-        None => default_type_map(),
-        Some(Value::Array(type_map)) => type_map.clone(),
-        Some(other) => {
-            return Err(exception::invalid_type(
-                "\"typeMap\" driver option",
-                other,
-                &["array"],
-            ));
-        }
-    };
-    if let Some(encoder) = option(driver_options, "builderEncoder") {
-        return Err(exception::invalid_type(
-            "\"builderEncoder\" option",
-            encoder,
-            &["MongoDB\\Codec\\Encoder"],
-        ));
-    }
-    for name in ["autoEncryption", "driver"] {
-        if let Some(value) = option(driver_options, name)
-            && !matches!(value, Value::Array(_))
-        {
-            return Err(exception::invalid_type(
-                &format!("\"{name}\" driver option"),
-                value,
-                &["array"],
-            ));
-        }
-    }
-    if let Some(Value::Array(auto_encryption)) = option(driver_options, "autoEncryption")
-        && !auto_encryption.is_empty()
-    {
-        return Err(exception::invalid_argument(
-            "Automatic encryption is not supported by this port",
-        ));
-    }
-    if let Some(Value::Array(driver)) = option(driver_options, "driver") {
-        for name in ["name", "version"] {
-            if let Some(value) = option(driver, name)
-                && !matches!(value, Value::String(_))
-            {
-                return Err(exception::invalid_type(
-                    &format!("\"{name}\" handshake option"),
-                    value,
-                    &["string"],
-                ));
-            }
-        }
-        // The platform is checked by the extension's `Manager`.
-        if let Some(value) = option(driver, "platform")
-            && !matches!(value, Value::String(_))
-        {
-            return Err(driver_exception::invalid_argument(format!(
-                "Expected \"platform\" handshake option to be string, {} given",
-                value.debug_type()
-            )));
-        }
-    }
-    Ok(type_map)
 }
 
 impl Client {
     /// `Client::DEFAULT_URI`.
     pub const DEFAULT_URI: &'static str = "mongodb://127.0.0.1/";
 
-    /// `new Client($uri, $uriOptions, $driverOptions)`: `typeMap` (default
-    /// `BSONDocument`s and `BSONArray`s) and `driver` driver options.
+    /// `new Client($uri, $uriOptions, $driverOptions)`: `builderEncoder`,
+    /// `typeMap` (default `BSONDocument`s and `BSONArray`s) and `driver`
+    /// driver options.
     pub fn new(
         uri: Option<&str>,
         uri_options: &PhpArray,
         driver_options: &PhpArray,
     ) -> Result<Self, Thrown> {
         register_classes();
-        let type_map = check_driver_options(driver_options)?;
-        let uri = uri.unwrap_or(Self::DEFAULT_URI).to_owned();
-        let manager = Manager::new(Some(&uri), uri_options)?;
+        let driver_options = DriverOptions::from_array(driver_options)?;
+        let mut manager_options = driver_options.to_array();
+        for name in ["builderEncoder", "typeMap"] {
+            manager_options.remove(&Key::from(name));
+        }
+        let manager = Manager::with_driver_options(uri, uri_options, &manager_options)?;
         Ok(Self {
             read_concern: manager.read_concern().clone(),
             read_preference: manager.read_preference().clone(),
             write_concern: manager.write_concern().clone(),
             manager,
-            uri,
-            type_map,
+            uri: uri.unwrap_or(Self::DEFAULT_URI).to_owned(),
+            driver_options,
         })
     }
 
@@ -118,7 +84,14 @@ impl Client {
         PhpArray::from_iter([
             ("manager", self.manager.clone().object()),
             ("uri", Value::from(self.uri.as_str())),
-            ("typeMap", Value::Array(self.type_map.clone())),
+            (
+                "typeMap",
+                Value::Array(self.driver_options.type_map().clone()),
+            ),
+            (
+                "builderEncoder",
+                self.driver_options.builder_encoder().clone(),
+            ),
             ("writeConcern", self.write_concern.clone().object()),
         ])
     }
@@ -128,23 +101,66 @@ impl Client {
         &self.uri
     }
 
+    /// `addSubscriber($subscriber)`.
+    pub fn add_subscriber(&self, subscriber: Subscriber) -> Result<(), Thrown> {
+        self.manager.add_subscriber(subscriber)
+    }
+
+    /// `bulkWrite($bulk, $options)`: the writes of a `BulkWriteCommand` or
+    /// a `ClientBulkWrite` (MongoDB 8.0).
+    pub fn bulk_write(
+        &self,
+        bulk: impl BulkWriteArgument,
+        options: &PhpArray,
+    ) -> Result<BulkWriteCommandResult, Thrown> {
+        ClientBulkWriteCommand::new(bulk.command(), &self.inherit_write_concern(options))?
+            .execute(&self.manager)
+    }
+
+    /// `createClientEncryption($options)`: always an error, as with an
+    /// extension that was compiled without libmongocrypt.
+    pub fn create_client_encryption(
+        &self,
+        options: &PhpArray,
+    ) -> Result<Box<dyn ClientEncryption>, Thrown> {
+        let options = AutoEncryptionOptions::from_array(options)?;
+        self.manager.create_client_encryption(&options.to_array())
+    }
+
     /// `dropDatabase($databaseName, $options)`.
     pub fn drop_database(&self, database_name: &str, options: &PhpArray) -> Result<(), Thrown> {
+        DropDatabase::new(database_name, &self.inherit_write_concern(options))?
+            .execute(&self.manager)
+    }
+
+    fn inherit_write_concern(&self, options: &PhpArray) -> PhpArray {
         let mut options = options.clone();
         if option(&options, "writeConcern").is_none() && !is_in_transaction(&options) {
             options.insert("writeConcern", self.write_concern.clone().object());
         }
-        DropDatabase::new(database_name, &options)?.execute(&self.manager)
+        options
     }
 
     /// The options a database or collection inherits.
     fn inherited(&self, options: &PhpArray) -> PhpArray {
         let mut options = options.clone();
-        if options.get(&Key::from("typeMap")).is_none() {
-            options.insert("typeMap", Value::Array(self.type_map.clone()));
-        }
-        if options.get(&Key::from("autoEncryptionEnabled")).is_none() {
-            options.insert("autoEncryptionEnabled", Value::Bool(false));
+        for (name, value) in [
+            (
+                "typeMap",
+                Value::Array(self.driver_options.type_map().clone()),
+            ),
+            (
+                "builderEncoder",
+                self.driver_options.builder_encoder().clone(),
+            ),
+            (
+                "autoEncryptionEnabled",
+                Value::Bool(self.driver_options.is_auto_encryption_enabled()),
+            ),
+        ] {
+            if options.get(&Key::from(name)).is_none() {
+                options.insert(name, value);
+            }
         }
         options
     }
@@ -213,7 +229,7 @@ impl Client {
 
     /// `getTypeMap()`.
     pub const fn type_map(&self) -> &PhpArray {
-        &self.type_map
+        self.driver_options.type_map()
     }
 
     /// `getWriteConcern()`.
@@ -231,8 +247,47 @@ impl Client {
         ListDatabases::new(options)?.execute(&self.manager)
     }
 
+    /// `removeSubscriber($subscriber)`.
+    pub fn remove_subscriber(&self, subscriber: &Subscriber) -> Result<(), Thrown> {
+        self.manager.remove_subscriber(subscriber)
+    }
+
     /// `startSession($options)`.
     pub fn start_session(&self, options: &PhpArray) -> Result<Session, Thrown> {
         self.manager.start_session(options)
+    }
+
+    /// `watch($pipeline, $options)`: the changes in the cluster.
+    pub fn watch(
+        &self,
+        pipeline: impl PipelineArgument,
+        options: &PhpArray,
+    ) -> Result<ChangeStream, Thrown> {
+        let encoder = self.driver_options.builder_encoder();
+        let pipeline = encode_pipeline(Some(encoder), &pipeline)?;
+        let mut options = options.clone();
+        let in_transaction = is_in_transaction(&options);
+        for (name, value) in [
+            (
+                "readPreference",
+                (!in_transaction).then(|| self.read_preference.clone().object()),
+            ),
+            (
+                "readConcern",
+                (!in_transaction).then(|| self.read_concern.clone().object()),
+            ),
+            (
+                "typeMap",
+                Some(Value::Array(self.driver_options.type_map().clone())),
+            ),
+        ] {
+            if option(&options, name).is_none()
+                && let Some(value) = value
+            {
+                options.insert(name, value);
+            }
+        }
+        let watch = Watch::new(&self.manager, None, None, &pipeline, &options)?;
+        watch.execute(select_server(&self.manager, &options)?.manager())
     }
 }

@@ -7,8 +7,8 @@ use php2rs_compatibility_tools::value::{PhpArray, Thrown, Value};
 use php2rs_ext_mongodb::driver::{BulkWrite, Manager};
 
 use super::{
-    Check, check_write_concern_in_transaction, pick, unset_default_write_concern, unset_if_false,
-    write_execute_options,
+    Check, check_write_concern_in_transaction, encode, pick, unset_default_write_concern,
+    unset_if_false, write_execute_options,
 };
 use crate::functions::{create_namespace, is_document};
 use crate::{InsertOneResult, exception};
@@ -46,12 +46,13 @@ impl InsertOne {
         let mut options = options.clone();
         unset_if_false(&mut options, "bypassDocumentValidation");
         unset_default_write_concern(&mut options);
-        if !is_document(document) {
-            return Err(exception::expected_document_type("$document", document));
+        let document = encode(&options, document)?;
+        if !is_document(&document) {
+            return Err(exception::expected_document_type("$document", &document));
         }
         Ok(Self {
             namespace,
-            document: document.clone(),
+            document,
             options,
         })
     }

@@ -7,8 +7,8 @@ use php2rs_compatibility_tools::value::{Key, PhpArray, Thrown, Value};
 use php2rs_ext_mongodb::driver::{BulkWrite, Manager};
 
 use super::{
-    Check, check_write_concern_in_transaction, pick, unset_default_write_concern, unset_if_false,
-    with_defaults, write_execute_options,
+    Check, check_write_concern_in_transaction, encode, pick, unset_default_write_concern,
+    unset_if_false, with_defaults, write_execute_options,
 };
 use crate::functions::{create_namespace, is_document};
 use crate::{InsertManyResult, exception};
@@ -57,17 +57,20 @@ impl InsertMany {
         if !documents.is_list() {
             return Err(exception::invalid_argument("$documents is not a list"));
         }
+        let mut encoded = Vec::with_capacity(documents.len());
         for (index, document) in documents.values().enumerate() {
-            if !is_document(document) {
+            let document = encode(&options, document)?;
+            if !is_document(&document) {
                 return Err(exception::expected_document_type(
                     &format!("$documents[{index}]"),
-                    document,
+                    &document,
                 ));
             }
+            encoded.push(document);
         }
         Ok(Self {
             namespace,
-            documents: documents.values().cloned().collect(),
+            documents: encoded,
             options,
         })
     }

@@ -8,21 +8,25 @@ use std::sync::Arc;
 use mongodb::ServerType;
 use mongodb::bson::{self, Bson};
 use mongodb::error::{Error, ErrorKind};
-use mongodb::options::{Acknowledgment, ClientOptions, ReadConcernLevel, SelectionCriteria};
+use mongodb::options::{
+    Acknowledgment, ClientOptions, DriverInfo, ReadConcernLevel, SelectionCriteria,
+};
 use mongodb::sync::{Client, ClientSession};
 use php2rs_compatibility_tools::value::{
     Key, Object, PhpArray, PhpObject, Thrown, Value, numeric, ops,
 };
 
 use super::bulk_write::Write;
+use super::bulk_write_command::Outcome;
 use super::command::object_option;
 use super::cursor::{CursorSession, GetMore, cursor_reply};
 use super::error::{from_driver_error, with_labels};
 use super::monitoring::{Subscriber, host_and_port};
 use super::observer::{Observer, address_name};
 use super::{
-    BulkWrite, Command, Cursor, Query, ReadConcern, ReadPreference, Session, WValue, WriteConcern,
-    WriteConcernError, WriteError, WriteResult,
+    BulkWrite, BulkWriteCommand, BulkWriteCommandResult, ClientEncryption, Command, Cursor, Query,
+    ReadConcern, ReadPreference, Session, WValue, WriteConcern, WriteConcernError, WriteError,
+    WriteResult,
 };
 use crate::bson::{TypeMap, to_php, to_php_value};
 use crate::exception;
@@ -242,6 +246,23 @@ fn reply_int(document: &bson::Document, key: &str) -> i64 {
     }
 }
 
+/// The `driver` option: strings for the handshake.
+fn driver_info(options: &PhpArray) -> Result<DriverInfo, Thrown> {
+    let string = |name: &str| match options.get(&Key::from(name)) {
+        None => Ok(None),
+        Some(Value::String(value)) => Ok(Some(value.to_string_lossy().into_owned())),
+        Some(other) => Err(exception::invalid_argument(format!(
+            "Expected \"{name}\" handshake option to be a string, {} given",
+            other.debug_type()
+        ))),
+    };
+    let (name, version, platform) = (string("name")?, string("version")?, string("platform")?);
+    let mut info = DriverInfo::builder().name(name.unwrap_or_default()).build();
+    info.version = version;
+    info.platform = platform;
+    Ok(info)
+}
+
 impl Manager {
     /// The class name.
     pub const CLASS: &'static str = "MongoDB\\Driver\\Manager";
@@ -250,6 +271,14 @@ impl Manager {
     /// operation runs. The URI options are added to the connection
     /// string's query (an option there is overridden).
     pub fn new(uri: Option<&str>, uri_options: &PhpArray) -> Result<Self, Thrown> {
+        Self::create(uri, uri_options, None)
+    }
+
+    fn create(
+        uri: Option<&str>,
+        uri_options: &PhpArray,
+        driver: Option<DriverInfo>,
+    ) -> Result<Self, Thrown> {
         let uri = uri.unwrap_or("mongodb://127.0.0.1/");
         if !uri.starts_with("mongodb://") && !uri.starts_with("mongodb+srv://") {
             return Err(exception::invalid_argument(
@@ -306,6 +335,7 @@ impl Manager {
             _ => ReadPreference::default(),
         };
         let retry_reads = options.retry_reads.unwrap_or(true);
+        options.driver_info = driver.or(options.driver_info);
         let observer = Observer::default();
         observer.install(&mut options);
         let client = Client::with_options(options).map_err(|error| from_driver_error(&error))?;
@@ -320,6 +350,44 @@ impl Manager {
             read_concern,
             read_preference,
         })
+    }
+
+    /// `new Manager($uri, $uriOptions, $driverOptions)`: the `driver`
+    /// option adds a name, a version and a platform to the handshake.
+    /// `autoEncryption` is refused, as by an extension that was compiled
+    /// without libmongocrypt.
+    pub fn with_driver_options(
+        uri: Option<&str>,
+        uri_options: &PhpArray,
+        driver_options: &PhpArray,
+    ) -> Result<Self, Thrown> {
+        if driver_options.get(&Key::from("autoEncryption")).is_some() {
+            return Err(exception::invalid_argument(
+                "Cannot enable automatic field-level encryption. Please recompile with support for libmongocrypt using the with-mongodb-client-side-encryption configure switch.",
+            ));
+        }
+        let driver = match driver_options.get(&Key::from("driver")) {
+            None => None,
+            Some(Value::Array(driver)) => Some(driver_info(driver)?),
+            Some(other) => {
+                return Err(exception::invalid_argument(format!(
+                    "Expected \"driver\" driver option to be an array, {} given",
+                    other.debug_type()
+                )));
+            }
+        };
+        Self::create(uri, uri_options, driver)
+    }
+
+    /// `createClientEncryption($options)`: always an error, as with an
+    /// extension that was compiled without libmongocrypt.
+    pub fn create_client_encryption(
+        &self,
+        _options: &PhpArray,
+    ) -> Result<Box<dyn ClientEncryption>, Thrown> {
+        Err(exception::runtime(
+            "Cannot configure clientEncryption object. Please recompile with support for libmongocrypt using the with-mongodb-client-side-encryption configure switch.",
+        ))
     }
 
     /// The connection string.
@@ -351,6 +419,12 @@ impl Manager {
     /// `removeSubscriber($subscriber)`.
     pub fn remove_subscriber(&self, subscriber: &Subscriber) -> Result<(), Thrown> {
         self.observer.remove_subscriber(subscriber)
+    }
+
+    /// `$this === $other`: a clone, or the manager of a server, is the
+    /// same object.
+    pub fn is_same(&self, other: &Self) -> bool {
+        self.observer.is_same(&other.observer)
     }
 
     /// `startSession($options)`.
@@ -512,6 +586,21 @@ impl Manager {
         options: &ExecuteOptions<'_>,
         session_object: Option<Object>,
     ) -> Result<Cursor, Thrown> {
+        let (reply, cursor) =
+            self.open_cursor(database, command, batches, options, session_object)?;
+        check_write_concern_error(&reply)?;
+        Ok(cursor)
+    }
+
+    /// The reply of a command and its cursor.
+    fn open_cursor(
+        &self,
+        database: &str,
+        command: bson::Document,
+        batches: Batches,
+        options: &ExecuteOptions<'_>,
+        session_object: Option<Object>,
+    ) -> Result<(bson::Document, Cursor), Thrown> {
         let comment = command.get("comment").cloned();
         let criteria = options.criteria()?;
         let (reply, session, address) =
@@ -535,14 +624,14 @@ impl Manager {
                 let address = self.observer.session_address(session.id())?;
                 (reply?, CursorSession::Own(Box::new(session)), address)
             };
-        check_write_concern_error(&reply)?;
         let server = self.known_server(
             address
                 .or_else(|| self.pinned.clone())
                 .unwrap_or_else(|| self.address.clone()),
         )?;
         let Some((id, documents)) = cursor_reply(&reply, "firstBatch") else {
-            return Ok(Cursor::new(vec![reply], 0, None, Some(server)));
+            let cursor = Cursor::new(vec![reply.clone()], 0, None, Some(server));
+            return Ok((reply, cursor));
         };
         let collection = reply
             .get_document("cursor")
@@ -566,7 +655,7 @@ impl Manager {
             max_await_time_ms: batches.max_await_time_ms,
             comment,
         });
-        Ok(Cursor::new(documents, id, more, Some(server)))
+        Ok((reply, Cursor::new(documents, id, more, Some(server))))
     }
 
     /// Adds the operation time that a read in a session waits for.
@@ -748,6 +837,69 @@ impl Manager {
             return Err(bulk_write_exception(result));
         }
         Ok(result)
+    }
+
+    /// `executeBulkWriteCommand($bulk, $options)`: the writes, as
+    /// `bulkWrite` commands (a server has them from version 8.0).
+    ///
+    /// An error throws a `BulkWriteCommandException`, with the properties
+    /// `errorReply`, `partialResult`, `writeErrors` and
+    /// `writeConcernErrors`.
+    pub fn execute_bulk_write_command(
+        &self,
+        bulk: &BulkWriteCommand,
+        options: &PhpArray,
+    ) -> Result<BulkWriteCommandResult, Thrown> {
+        let parsed = ExecuteOptions::parse(options)?;
+        let in_transaction = parsed.session.is_some_and(Session::is_in_transaction);
+        if in_transaction && parsed.write_concern.is_some() {
+            return Err(Thrown::new(
+                exception::INVALID_ARGUMENT_EXCEPTION,
+                "Cannot set write concern after starting a transaction.",
+                22,
+            ));
+        }
+        parsed.check_write_concern()?;
+        let write_concern = parsed.write_concern.unwrap_or(&self.write_concern);
+        let batches = bulk.start(write_concern.is_acknowledged(), MAX_MESSAGE_BYTES)?;
+        let mut outcome = Outcome::new(bulk, write_concern.is_acknowledged())?;
+        for batch in &batches {
+            let mut command = batch.command.clone();
+            if !write_concern.is_default() && !in_transaction {
+                command.insert("writeConcern", write_concern.to_document());
+            }
+            let no_limits = Batches {
+                size: 0,
+                limit: 0,
+                max_await_time_ms: None,
+            };
+            let run = self.open_cursor(
+                "admin",
+                command,
+                no_limits,
+                &parsed,
+                session_object(options),
+            );
+            let (reply, cursor) = match run {
+                Ok(opened) => opened,
+                Err(thrown) => return Err(outcome.failed(thrown)),
+            };
+            if !write_concern.is_acknowledged() {
+                continue;
+            }
+            cursor.set_parsed_type_map(TypeMap::bson())?;
+            outcome.add_reply(&reply)?;
+            for result in cursor.documents() {
+                match result {
+                    Ok(result) => outcome.add_result(batch.start, &result)?,
+                    Err(thrown) => return Err(outcome.failed(thrown)),
+                }
+            }
+            if outcome.must_stop() {
+                break;
+            }
+        }
+        outcome.finish()
     }
 
     /// The manager as a PHP value.

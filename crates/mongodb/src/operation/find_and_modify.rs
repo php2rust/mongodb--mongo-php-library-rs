@@ -5,13 +5,13 @@
 //! Upstream: mongodb/mongodb src/Operation/FindAndModify.php src/Operation/FindOneAndDelete.php src/Operation/FindOneAndReplace.php src/Operation/FindOneAndUpdate.php
 
 use php2rs_compatibility_tools::value::{Key, PhpArray, Thrown, Value};
-use php2rs_ext_mongodb::bson::TypeMap;
+use php2rs_ext_mongodb::bson::{TypeMap, TypeMapEntry};
 use php2rs_ext_mongodb::driver::{Command, Manager};
 
 use super::update::validate_replacement;
 use super::{
-    Check, check_write_concern_in_transaction, first_result, pick, result_property, to_object,
-    unset_default_write_concern, unset_if_false, with_defaults, write_execute_options,
+    Check, check_write_concern_in_transaction, codec, encode, first_result, pick, result_property,
+    to_object, unset_default_write_concern, unset_if_false, with_defaults, write_execute_options,
 };
 use crate::exception;
 use crate::functions::{
@@ -91,6 +91,7 @@ impl FindAndModify {
             ));
         }
         unset_default_write_concern(&mut options);
+        Check(&options).codec_or_type_map()?;
         Ok(Self {
             database_name: database_name.to_owned(),
             collection_name: collection_name.to_owned(),
@@ -146,6 +147,16 @@ impl FindAndModify {
             &Command::new(&Value::Array(self.command()?), &PhpArray::new())?,
             &write_execute_options(&self.options),
         )?;
+        if let Some(codec) = codec(&self.options) {
+            cursor.set_parsed_type_map(TypeMap {
+                root: Some(TypeMapEntry::Object),
+                document: Some(TypeMapEntry::Bson),
+                ..TypeMap::default()
+            })?;
+            return first_result(&cursor)?
+                .and_then(|result| result_property(&result, "value"))
+                .map_or(Ok(Value::Null), |value| codec.decode(&value));
+        }
         if let Some(Value::Array(type_map)) = option(&self.options, "typeMap") {
             cursor.set_parsed_type_map(TypeMap::from_php(&create_field_path_type_map(
                 type_map, "value",
@@ -294,7 +305,7 @@ impl FindOneAndReplace {
         }
         Check(options).codec()?;
         let options = rename_options(options, true)?;
-        let replacement = validate_replacement(replacement)?;
+        let replacement = validate_replacement(&encode(&options, replacement)?)?;
         FindAndModify::new(
             database_name,
             collection_name,

@@ -11,10 +11,14 @@ use php2rs_compatibility_tools::value::{
 use php2rs_ext_mongodb::driver::{ReadConcern, ReadPreference, Session, WriteConcern};
 use php2rs_ext_mongodb::{bson, driver};
 
+use crate::codec::{DocumentCodecObject, EncoderObject};
 use crate::exception;
 use crate::functions::{is_document, is_in_transaction, option};
+use crate::model::{CodecCursor, ResultCursor};
 
 mod aggregate;
+mod bulk_write;
+mod client_bulk_write_command;
 mod count;
 mod count_documents;
 mod create_collection;
@@ -25,7 +29,9 @@ mod distinct;
 mod drop_collection;
 mod drop_database;
 mod drop_indexes;
+mod encrypted_collection;
 mod estimated_document_count;
+mod explain;
 mod find;
 mod find_and_modify;
 mod find_one;
@@ -34,10 +40,16 @@ mod insert_one;
 mod list_collections;
 mod list_databases;
 mod list_indexes;
+mod modify_collection;
 mod rename_collection;
+mod search_indexes;
 mod update;
+mod watch;
+mod with_transaction;
 
 pub use aggregate::Aggregate;
+pub use bulk_write::BulkWrite;
+pub use client_bulk_write_command::ClientBulkWriteCommand;
 pub use count::Count;
 pub use count_documents::CountDocuments;
 pub use create_collection::CreateCollection;
@@ -48,7 +60,9 @@ pub use distinct::Distinct;
 pub use drop_collection::DropCollection;
 pub use drop_database::DropDatabase;
 pub use drop_indexes::DropIndexes;
+pub use encrypted_collection::{CreateEncryptedCollection, DropEncryptedCollection};
 pub use estimated_document_count::EstimatedDocumentCount;
+pub use explain::{Explain, Explainable};
 pub use find::Find;
 pub use find_and_modify::{FindAndModify, FindOneAndDelete, FindOneAndReplace, FindOneAndUpdate};
 pub use find_one::FindOne;
@@ -57,12 +71,14 @@ pub use insert_one::InsertOne;
 pub use list_collections::{ListCollectionNames, ListCollections};
 pub use list_databases::{ListDatabaseNames, ListDatabases};
 pub use list_indexes::ListIndexes;
+pub use modify_collection::ModifyCollection;
 pub use rename_collection::RenameCollection;
+pub use search_indexes::{
+    CreateSearchIndexes, DropSearchIndex, ListSearchIndexes, UpdateSearchIndex,
+};
 pub use update::{ReplaceOne, Update, UpdateMany, UpdateOne};
-
-/// The class name of `DocumentCodec`, which no port implements: a
-/// `codec` option fails its type check.
-const DOCUMENT_CODEC: &str = "MongoDB\\Codec\\DocumentCodec";
+pub use watch::Watch;
+pub use with_transaction::WithTransaction;
 
 /// The option checks of the operation constructors, each the upstream
 /// `if (isset($options[$name]) && ! is_x(...)) throw ...`.
@@ -156,9 +172,22 @@ impl Check<'_> {
         self.instance::<ReadPreference>("readPreference", ReadPreference::CLASS)
     }
 
-    /// `instanceof DocumentCodec`: always fails for a set codec.
+    /// `instanceof Encoder`.
+    pub fn builder_encoder(&self) -> Result<(), Thrown> {
+        self.instance::<EncoderObject>("builderEncoder", EncoderObject::INTERFACE)
+    }
+
+    /// `instanceof DocumentCodec`.
     pub fn codec(&self) -> Result<(), Thrown> {
-        self.check("codec", |_| false, &[DOCUMENT_CODEC])
+        self.instance::<DocumentCodecObject>("codec", DocumentCodecObject::INTERFACE)
+    }
+
+    /// `isset($options['codec']) && isset($options['typeMap'])`.
+    pub fn codec_or_type_map(&self) -> Result<(), Thrown> {
+        if option(self.0, "codec").is_some() && option(self.0, "typeMap").is_some() {
+            return Err(exception::cannot_combine_codec_and_type_map());
+        }
+        Ok(())
     }
 
     /// `typeMap`, `is_array()`.
@@ -210,6 +239,33 @@ pub(crate) fn write_concern(options: &PhpArray) -> Option<&WriteConcern> {
         Some(Value::Object(object)) => object.downcast_ref::<WriteConcern>(),
         _ => None,
     }
+}
+
+/// The `codec` option.
+pub(crate) fn codec(options: &PhpArray) -> Option<&DocumentCodecObject> {
+    match option(options, "codec") {
+        Some(Value::Object(object)) => object.downcast_ref::<DocumentCodecObject>(),
+        _ => None,
+    }
+}
+
+/// `$codec ? $codec->encode($document) : $document`.
+pub(crate) fn encode(options: &PhpArray, document: &Value) -> Result<Value, Thrown> {
+    codec(options).map_or_else(|| Ok(document.clone()), |codec| codec.encode(document))
+}
+
+/// The cursor of a read, with the `codec` or `typeMap` option.
+pub(crate) fn result_cursor(
+    cursor: driver::Cursor,
+    options: &PhpArray,
+) -> Result<ResultCursor, Thrown> {
+    if let Some(codec) = codec(options) {
+        return CodecCursor::from_cursor(cursor, codec.clone()).map(ResultCursor::Codec);
+    }
+    if let Some(type_map) = type_map(options)? {
+        cursor.set_parsed_type_map(type_map)?;
+    }
+    Ok(ResultCursor::Driver(cursor))
 }
 
 /// The `readConcern` option.
@@ -339,4 +395,13 @@ pub(crate) fn run_command(
         &driver::Command::new(&Value::Array(command), &PhpArray::new())?,
         execute_options,
     )
+}
+
+/// `current($cursor->toArray())`, decoded with the `typeMap` option: the
+/// reply of a command.
+pub(crate) fn command_result(cursor: &driver::Cursor, options: &PhpArray) -> Result<Value, Thrown> {
+    if let Some(type_map) = type_map(options)? {
+        cursor.set_parsed_type_map(type_map)?;
+    }
+    Ok(first_result(cursor)?.unwrap_or(Value::Bool(false)))
 }
