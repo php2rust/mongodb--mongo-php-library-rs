@@ -12,6 +12,7 @@ use std::cell::RefCell;
     reason = "a copy of a change stream entity is the same change stream"
 )]
 use std::rc::Rc;
+use std::thread;
 use std::time::{Duration, Instant};
 
 use php2rs_compatibility_tools::php_array;
@@ -175,7 +176,11 @@ impl Operation {
 
     /// `assert()`.
     pub fn run(&self, context: &Context<'_>) -> Checked {
-        self.run_in_callback(context).map(drop)
+        self.run_in_callback(context)?;
+        // The Rust driver gives a session back to its pool on another
+        // thread: the next operation takes it only if that is done.
+        thread::sleep(Duration::from_millis(5));
+        Ok(())
     }
 
     /// `ExpectedResult::assert($actual, $saveResultAsEntity)`.
