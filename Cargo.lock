@@ -1143,7 +1143,7 @@ checksum = "9b4f627cb1b25917193a259e49bdad08f671f8d9708acfd5fe0a8c1455d87220"
 [[package]]
 name = "php2rs-compatibility-tools"
 version = "0.1.0"
-source = "git+https://github.com/php2rust/compatibility-tools?branch=main#b9ed6a2a93347ab1ccbfdb7f76e178bba218cea9"
+source = "git+https://github.com/php2rust/compatibility-tools?branch=main#780905bb320033ee3ecdea98422c05f272a89fed"
 dependencies = [
  "getrandom 0.4.4",
  "jiff",

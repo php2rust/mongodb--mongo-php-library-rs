@@ -12,6 +12,7 @@ use crate::functions::{
     PipelineArgument, encode_pipeline, is_in_transaction, is_last_pipeline_operator_write, option,
     select_server,
 };
+use crate::gridfs::Bucket;
 use crate::model::{CollectionInfo, ResultCursor, register_classes};
 use crate::operation::{
     Aggregate, CreateCollection, CreateEncryptedCollection, DatabaseCommand, DropDatabase,
@@ -160,6 +161,20 @@ impl Database {
         options: &PhpArray,
     ) -> Result<Collection, Thrown> {
         self.get_collection(collection_name, options)
+    }
+
+    /// `getGridFSBucket($options)`.
+    pub fn get_grid_fs_bucket(&self, options: &PhpArray) -> Result<Bucket, Thrown> {
+        Bucket::new(
+            self.manager.clone(),
+            &self.name,
+            &self.settings.inherited(options),
+        )
+    }
+
+    /// `selectGridFSBucket($options)`.
+    pub fn select_grid_fs_bucket(&self, options: &PhpArray) -> Result<Bucket, Thrown> {
+        self.get_grid_fs_bucket(options)
     }
 
     /// `getDatabaseName()`, also `__toString()`.

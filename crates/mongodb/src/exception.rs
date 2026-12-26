@@ -7,6 +7,8 @@
 use php2rs_compatibility_tools::value::{PhpArray, PhpString, Thrown, Value};
 use php2rs_ext_mongodb::exception::{self as driver, Hierarchy};
 
+use crate::gridfs::exception as gridfs;
+
 /// `MongoDB\Exception\Exception`, the interface of every library
 /// exception.
 pub const EXCEPTION: &str = "MongoDB\\Exception\\Exception";
@@ -55,6 +57,10 @@ pub static HIERARCHY: Hierarchy = &[
         &[INVALID_ARGUMENT_EXCEPTION, EXCEPTION],
     ),
     (SEARCH_NOT_SUPPORTED_EXCEPTION, &[driver::SERVER_EXCEPTION]),
+    (gridfs::CORRUPT_FILE_EXCEPTION, &[RUNTIME_EXCEPTION]),
+    (gridfs::FILE_NOT_FOUND_EXCEPTION, &[RUNTIME_EXCEPTION]),
+    (gridfs::LOGIC_EXCEPTION, &["LogicException", EXCEPTION]),
+    (gridfs::STREAM_EXCEPTION, &[RUNTIME_EXCEPTION]),
 ];
 
 /// `$class` is `$parent` or a subclass of it, among the library's, the

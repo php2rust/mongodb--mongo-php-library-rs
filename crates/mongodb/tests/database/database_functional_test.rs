@@ -4,6 +4,7 @@ use php2rs_compatibility_tools::value::{Key, PhpArray, Thrown, Value, php_array}
 use php2rs_ext_mongodb::driver::{ReadPreference, WriteConcern};
 use php2rs_mongodb_mongodb::Database;
 use php2rs_mongodb_mongodb::builder::{Optional, Pipeline, expression, query, stage};
+use php2rs_mongodb_mongodb::gridfs::Bucket;
 
 use crate::support::*;
 
@@ -326,4 +327,47 @@ fn testBuilderWatch() {
         assert_equals(&Value::from("insert"), &at(&event, "operationType"));
     }
     fixture.drop_database();
+}
+
+/// The options of the bucket tests: `stubOptions()` without the builder
+/// encoder, which a bucket does not have.
+fn bucket_options() -> PhpArray {
+    let mut options = stub_options();
+    options.remove(&Key::from("builderEncoder"));
+    options
+}
+
+#[test]
+fn testGetGridFSBucketInheritsOptions() {
+    let options = bucket_options();
+    let database = unconnected("db", &options).unwrap();
+    let debug = database
+        .get_grid_fs_bucket(&PhpArray::new())
+        .unwrap()
+        .debug_info();
+    assert_debug_entry(&Value::from("db"), &debug, "databaseName");
+    assert_debug_entry(&Value::from("fs"), &debug, "bucketName");
+    assert_debug_entry(&Value::Int(261_120), &debug, "chunkSizeBytes");
+    assert_same_options(&options, &debug);
+}
+
+#[track_caller]
+fn bucket_passes_options(bucket: fn(&Database, &PhpArray) -> Result<Bucket, Thrown>) {
+    let mut options = bucket_options();
+    options.insert("bucketName", Value::from("custom_fs"));
+    options.insert("chunkSizeBytes", Value::Int(8192));
+    let database = unconnected("db", &PhpArray::new()).unwrap();
+    let debug = bucket(&database, &options).unwrap().debug_info();
+    assert_debug_entry(&Value::from("db"), &debug, "databaseName");
+    assert_same_options(&options, &debug);
+}
+
+#[test]
+fn testGetGridFSBucketPassesOptions() {
+    bucket_passes_options(Database::get_grid_fs_bucket);
+}
+
+#[test]
+fn testSelectGridFSBucketPassesOptions() {
+    bucket_passes_options(Database::select_grid_fs_bucket);
 }

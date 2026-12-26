@@ -14,6 +14,7 @@ mod database;
 mod delete_result;
 pub mod exception;
 pub mod functions;
+pub mod gridfs;
 mod insert_many_result;
 mod insert_one_result;
 pub mod model;

@@ -30,6 +30,13 @@ mod exception {
 }
 mod fixtures;
 mod functions_test;
+mod gridfs {
+    mod bucket_functional_test;
+    mod fixture;
+    mod readable_stream_functional_test;
+    mod stream_wrapper_functional_test;
+    mod writable_stream_functional_test;
+}
 mod model {
     mod bson_array_test;
     mod bson_document_test;
