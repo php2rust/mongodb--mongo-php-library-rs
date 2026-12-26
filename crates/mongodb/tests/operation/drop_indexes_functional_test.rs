@@ -1,8 +1,8 @@
 //! Upstream: mongodb/mongodb tests/Operation/DropIndexesFunctionalTest.php
 
-use php_value::{PhpArray, php_array};
-use php2rust_mongodb::model::IndexInfo;
-use php2rust_mongodb::operation::DropIndexes;
+use php2rs_compatibility_tools::value::{PhpArray, php_array};
+use php2rs_mongodb_mongodb::model::IndexInfo;
+use php2rs_mongodb_mongodb::operation::DropIndexes;
 
 use crate::support::*;
 

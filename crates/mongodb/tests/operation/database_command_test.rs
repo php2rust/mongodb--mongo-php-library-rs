@@ -1,7 +1,7 @@
 //! Upstream: mongodb/mongodb tests/Operation/DatabaseCommandTest.php
 
-use php_value::{PhpArray, Value, php_array};
-use php2rust_mongodb::operation::DatabaseCommand;
+use php2rs_compatibility_tools::value::{PhpArray, Value, php_array};
+use php2rs_mongodb_mongodb::operation::DatabaseCommand;
 
 use crate::support::*;
 

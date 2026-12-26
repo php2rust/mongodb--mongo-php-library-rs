@@ -1,7 +1,7 @@
 //! Upstream: mongodb/mongodb tests/Operation/CountDocumentsTest.php
 
-use php_value::{PhpArray, Value};
-use php2rust_mongodb::operation::CountDocuments;
+use php2rs_compatibility_tools::value::{PhpArray, Value};
+use php2rs_mongodb_mongodb::operation::CountDocuments;
 
 use crate::support::*;
 

@@ -10,7 +10,7 @@ use mongodb::options::{
     SelectionCriteria,
 };
 use mongodb::sync::Client;
-use php_value::{Key, Object, PhpArray, PhpObject, Thrown, Value, numeric};
+use php2rs_compatibility_tools::value::{Key, Object, PhpArray, PhpObject, Thrown, Value, numeric};
 
 use super::bulk_write::Write;
 use super::command::object_option;

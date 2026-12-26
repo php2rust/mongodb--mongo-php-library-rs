@@ -4,8 +4,8 @@
 
 use mongodb::bson::spec::BinarySubtype;
 use mongodb::bson::{self, Bson};
-use php_value::object::{StdClass, is_instance};
-use php_value::{Key, PhpArray, Thrown, Value};
+use php2rs_compatibility_tools::value::object::{StdClass, is_instance};
+use php2rs_compatibility_tools::value::{Key, Object, PhpArray, Thrown, Value};
 
 use super::type_map::{TypeMap, TypeMapEntry};
 use super::{
@@ -63,7 +63,7 @@ fn decode_document(
 
 /// The instance of the registered `Persistable` class that `__pclass`
 /// names, if any.
-fn persistable(document: &bson::Document) -> Option<php_value::Object> {
+fn persistable(document: &bson::Document) -> Option<Object> {
     let Some(Bson::Binary(binary)) = document.get("__pclass") else {
         return None;
     };
@@ -76,7 +76,7 @@ fn persistable(document: &bson::Document) -> Option<php_value::Object> {
 }
 
 /// `bsonUnserialize($data)` on a fresh instance.
-fn unserialize(object: php_value::Object, data: PhpArray) -> Result<Value, Thrown> {
+fn unserialize(object: Object, data: PhpArray) -> Result<Value, Thrown> {
     if let Some(result) = object.call_method("bsonUnserialize", &[Value::Array(data)]) {
         result?;
     }

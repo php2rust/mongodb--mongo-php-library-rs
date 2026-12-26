@@ -8,17 +8,17 @@
 use std::fmt::Debug;
 use std::{env, slice};
 
-use ext_mongodb::bson::{Document, PackedArray};
-use ext_mongodb::driver::{BulkWrite, Manager, ReadConcern, ReadPreference, WriteConcern};
-use ext_mongodb::exception as driver_exception;
-use php_value::compare::loose_equals;
-use php_value::object::StdClass;
-use php_value::{PhpArray, Thrown, Value, json, php_array};
-use php2rust_mongodb::model::{BsonArray, BsonDocument, IndexInfo};
-use php2rust_mongodb::operation::{
+use php2rs_compatibility_tools::value::compare::loose_equals;
+use php2rs_compatibility_tools::value::object::StdClass;
+use php2rs_compatibility_tools::value::{PhpArray, Thrown, Value, json, php_array};
+use php2rs_ext_mongodb::bson::{Document, PackedArray};
+use php2rs_ext_mongodb::driver::{BulkWrite, Manager, ReadConcern, ReadPreference, WriteConcern};
+use php2rs_ext_mongodb::exception as driver_exception;
+use php2rs_mongodb_mongodb::model::{BsonArray, BsonDocument, IndexInfo};
+use php2rs_mongodb_mongodb::operation::{
     CreateIndexes, DropCollection, DropDatabase, InsertOne, ListCollectionNames, ListIndexes,
 };
-use php2rust_mongodb::{Collection, exception};
+use php2rs_mongodb_mongodb::{Collection, exception};
 
 /// `getDatabaseName()`: `MONGODB_DATABASE`, or `phplib_test`.
 pub fn database_name() -> String {
@@ -445,7 +445,9 @@ pub fn at(value: &Value, offset: impl Into<Value>) -> Value {
     let offset = offset.into();
     match value {
         Value::Array(array) => array
-            .get(&php_value::Key::from_value(&offset).expect("an array key"))
+            .get(
+                &php2rs_compatibility_tools::value::Key::from_value(&offset).expect("an array key"),
+            )
             .cloned()
             .expect("the offset exists"),
         Value::Object(object) => object
@@ -473,7 +475,7 @@ pub fn json_encode(value: &Value) -> String {
 #[derive(Debug)]
 pub struct UncloneableObject;
 
-impl php_value::PhpObject for UncloneableObject {
+impl php2rs_compatibility_tools::value::PhpObject for UncloneableObject {
     fn class(&self) -> &'static str {
         "MongoDB\\Tests\\UncloneableObject"
     }
@@ -490,7 +492,11 @@ pub fn uncloneable() -> Value {
 
 /// `$this->assertArrayHasKey($key, $arrayAccess)`.
 #[track_caller]
-pub fn assert_has_key(object: &dyn php_value::PhpObject, key: &str, expected: bool) {
+pub fn assert_has_key(
+    object: &dyn php2rs_compatibility_tools::value::PhpObject,
+    key: &str,
+    expected: bool,
+) {
     let exists = object
         .offset_exists(&Value::from(key))
         .expect("ArrayAccess")

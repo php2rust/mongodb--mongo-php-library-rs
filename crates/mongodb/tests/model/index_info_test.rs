@@ -1,7 +1,7 @@
 //! Upstream: mongodb/mongodb tests/Model/IndexInfoTest.php
 
-use php_value::{PhpArray, PhpObject, Value, php_array};
-use php2rust_mongodb::model::IndexInfo;
+use php2rs_compatibility_tools::value::{PhpArray, PhpObject, Value, php_array};
+use php2rs_mongodb_mongodb::model::IndexInfo;
 
 use crate::support::*;
 

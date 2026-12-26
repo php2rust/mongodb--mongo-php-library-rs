@@ -1,8 +1,8 @@
 //! Upstream: mongodb/mongodb tests/Operation/UpdateFunctionalTest.php
 
-use php_value::{PhpArray, Value, php_array};
-use php2rust_mongodb::UpdateResult;
-use php2rust_mongodb::operation::Update;
+use php2rs_compatibility_tools::value::{PhpArray, Value, php_array};
+use php2rs_mongodb_mongodb::UpdateResult;
+use php2rs_mongodb_mongodb::operation::Update;
 
 use crate::support::*;
 

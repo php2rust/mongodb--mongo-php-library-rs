@@ -2,8 +2,8 @@
 //!
 //! Upstream: mongodb/mongodb src/Operation/Count.php
 
-use ext_mongodb::driver::{Command, Manager};
-use php_value::{PhpArray, Thrown, Value};
+use php2rs_compatibility_tools::value::{PhpArray, Thrown, Value};
+use php2rs_ext_mongodb::driver::{Command, Manager};
 
 use super::{
     Check, check_read_concern_in_transaction, count_n, first_result, hint_value, pick,

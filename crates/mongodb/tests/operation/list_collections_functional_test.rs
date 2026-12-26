@@ -1,8 +1,8 @@
 //! Upstream: mongodb/mongodb tests/Operation/ListCollectionsFunctionalTest.php
 
-use php_value::{Key, PhpArray, Value, php_array};
-use php2rust_mongodb::model::CollectionInfo;
-use php2rust_mongodb::operation::ListCollections;
+use php2rs_compatibility_tools::value::{Key, PhpArray, Value, php_array};
+use php2rs_mongodb_mongodb::model::CollectionInfo;
+use php2rs_mongodb_mongodb::operation::ListCollections;
 
 use crate::support::*;
 

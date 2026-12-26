@@ -3,7 +3,7 @@
 //! Upstream: none
 
 use mongodb::error::{Error, ErrorKind};
-use php_value::{PhpArray, Thrown, Value};
+use php2rs_compatibility_tools::value::{PhpArray, Thrown, Value};
 
 use crate::exception;
 

@@ -1,7 +1,7 @@
 //! Upstream: mongodb/mongodb tests/Model/IndexInputTest.php
 
-use php_value::{PhpArray, Value, php_array};
-use php2rust_mongodb::model::IndexInput;
+use php2rs_compatibility_tools::value::{PhpArray, Value, php_array};
+use php2rs_mongodb_mongodb::model::IndexInput;
 
 use crate::support::*;
 

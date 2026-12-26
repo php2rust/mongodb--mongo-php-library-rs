@@ -6,7 +6,7 @@
 
 use std::sync::{Arc, Once};
 
-use php_value::{Key, PhpArray, Thrown, Value};
+use php2rs_compatibility_tools::value::{Key, PhpArray, Thrown, Value};
 
 mod array_object;
 mod bson_array;
@@ -25,10 +25,10 @@ pub use caching_iterator::CachingIterator;
 pub use callback_iterator::CallbackIterator;
 pub use collection_info::CollectionInfo;
 pub use database_info::DatabaseInfo;
-use ext_mongodb::bson;
 pub use index_info::IndexInfo;
 pub use index_input::IndexInput;
-use php_value::{object, ops, value};
+use php2rs_compatibility_tools::value::{object, ops, value};
+use php2rs_ext_mongodb::bson;
 
 use crate::exception;
 
@@ -104,13 +104,13 @@ fn to_string(value: Option<&Value>) -> String {
 /// `ArrayAccess` methods, and `extra` methods (`"name" => |this| value`).
 macro_rules! info_object {
     ($type:ty, [$($interface:literal),*], { $($method:literal => $body:expr),* $(,)? }) => {
-        impl php_value::PhpObject for $type {
+        impl php2rs_compatibility_tools::value::PhpObject for $type {
             fn class(&self) -> &str {
                 Self::CLASS
             }
 
-            fn properties(&self) -> php_value::PhpArray {
-                php_value::PhpArray::new()
+            fn properties(&self) -> php2rs_compatibility_tools::value::PhpArray {
+                php2rs_compatibility_tools::value::PhpArray::new()
             }
 
             fn instance_of(&self, class: &str) -> bool {
@@ -119,28 +119,28 @@ macro_rules! info_object {
                     .any(|interface| interface.eq_ignore_ascii_case(class.trim_start_matches('\\')))
             }
 
-            fn offset_get(&self, offset: &php_value::Value) -> Option<Result<php_value::Value, php_value::Thrown>> {
+            fn offset_get(&self, offset: &php2rs_compatibility_tools::value::Value) -> Option<Result<php2rs_compatibility_tools::value::Value, php2rs_compatibility_tools::value::Thrown>> {
                 Some(Ok(self.0.offset_get(offset)))
             }
 
-            fn offset_exists(&self, offset: &php_value::Value) -> Option<Result<bool, php_value::Thrown>> {
+            fn offset_exists(&self, offset: &php2rs_compatibility_tools::value::Value) -> Option<Result<bool, php2rs_compatibility_tools::value::Thrown>> {
                 Some(Ok(self.0.offset_exists(offset)))
             }
 
-            fn offset_set(&self, _offset: Option<&php_value::Value>, _value: php_value::Value) -> Option<Result<(), php_value::Thrown>> {
+            fn offset_set(&self, _offset: Option<&php2rs_compatibility_tools::value::Value>, _value: php2rs_compatibility_tools::value::Value) -> Option<Result<(), php2rs_compatibility_tools::value::Thrown>> {
                 Some(Err(self.0.immutable()))
             }
 
-            fn offset_unset(&self, _offset: &php_value::Value) -> Option<Result<(), php_value::Thrown>> {
+            fn offset_unset(&self, _offset: &php2rs_compatibility_tools::value::Value) -> Option<Result<(), php2rs_compatibility_tools::value::Thrown>> {
                 Some(Err(self.0.immutable()))
             }
 
-            fn call_method(&self, name: &str, arguments: &[php_value::Value]) -> Option<Result<php_value::Value, php_value::Thrown>> {
-                let first = arguments.first().unwrap_or(&php_value::Value::Null);
-                let call: fn(&Self) -> php_value::Value = match name.to_ascii_lowercase().as_str() {
-                    "__debuginfo" => |this| php_value::Value::Array(this.debug_info()),
+            fn call_method(&self, name: &str, arguments: &[php2rs_compatibility_tools::value::Value]) -> Option<Result<php2rs_compatibility_tools::value::Value, php2rs_compatibility_tools::value::Thrown>> {
+                let first = arguments.first().unwrap_or(&php2rs_compatibility_tools::value::Value::Null);
+                let call: fn(&Self) -> php2rs_compatibility_tools::value::Value = match name.to_ascii_lowercase().as_str() {
+                    "__debuginfo" => |this| php2rs_compatibility_tools::value::Value::Array(this.debug_info()),
                     "offsetget" => return Some(Ok(self.0.offset_get(first))),
-                    "offsetexists" => return Some(Ok(php_value::Value::Bool(self.0.offset_exists(first)))),
+                    "offsetexists" => return Some(Ok(php2rs_compatibility_tools::value::Value::Bool(self.0.offset_exists(first)))),
                     "offsetset" | "offsetunset" => return Some(Err(self.0.immutable())),
                     $($method => $body,)*
                     _ => return None,

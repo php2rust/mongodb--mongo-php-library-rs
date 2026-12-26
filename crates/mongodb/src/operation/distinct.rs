@@ -2,9 +2,9 @@
 //!
 //! Upstream: mongodb/mongodb src/Operation/Distinct.php
 
-use ext_mongodb::bson::TypeMap;
-use ext_mongodb::driver::{Command, Manager};
-use php_value::{PhpArray, Thrown, Value};
+use php2rs_compatibility_tools::value::{PhpArray, Thrown, Value};
+use php2rs_ext_mongodb::bson::TypeMap;
+use php2rs_ext_mongodb::driver::{Command, Manager};
 
 use super::{
     Check, check_read_concern_in_transaction, first_result, hint_value, pick, read_execute_options,

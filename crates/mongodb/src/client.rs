@@ -3,9 +3,9 @@
 //!
 //! Upstream: mongodb/mongodb src/Client.php src/Model/DriverOptions.php
 
-use ext_mongodb::driver::{Manager, ReadConcern, ReadPreference, Session, WriteConcern};
-use ext_mongodb::exception as driver_exception;
-use php_value::{Key, PhpArray, Thrown, Value};
+use php2rs_compatibility_tools::value::{Key, PhpArray, Thrown, Value};
+use php2rs_ext_mongodb::driver::{Manager, ReadConcern, ReadPreference, Session, WriteConcern};
+use php2rs_ext_mongodb::exception as driver_exception;
 
 use crate::collection::{Collection, default_type_map};
 use crate::database::Database;

@@ -3,7 +3,7 @@
 //!
 //! Upstream: none
 
-use php_value::{PhpString, Thrown, Value};
+use php2rs_compatibility_tools::value::{PhpString, Thrown, Value};
 
 /// A class hierarchy: each class with its parent class and interfaces.
 pub type Hierarchy = &'static [(&'static str, &'static [&'static str])];

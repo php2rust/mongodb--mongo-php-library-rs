@@ -1,8 +1,8 @@
 //! Upstream: mongodb/mongodb tests/Operation/DistinctTest.php
 
-use ext_mongodb::driver::{ReadConcern, ReadPreference};
-use php_value::{PhpArray, Value, php_array};
-use php2rust_mongodb::operation::Distinct;
+use php2rs_compatibility_tools::value::{PhpArray, Value, php_array};
+use php2rs_ext_mongodb::driver::{ReadConcern, ReadPreference};
+use php2rs_mongodb_mongodb::operation::Distinct;
 
 use crate::support::*;
 

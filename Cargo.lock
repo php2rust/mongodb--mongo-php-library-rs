@@ -9,6 +9,7 @@ source = "registry+https://github.com/rust-lang/crates.io-index"
 checksum = "ee2b2e91eb5db869ce567ad25f44ac14e1e3d1017d9866214b4314c108909860"
 dependencies = [
  "cfg-if",
+ "getrandom 0.3.4",
  "getrandom 0.4.4",
  "once_cell",
  "serde",
@@ -1140,28 +1141,42 @@ source = "registry+https://github.com/rust-lang/crates.io-index"
 checksum = "9b4f627cb1b25917193a259e49bdad08f671f8d9708acfd5fe0a8c1455d87220"
 
 [[package]]
+name = "php2rs-compatibility-tools"
+version = "0.1.0"
+source = "git+https://github.com/php2rust/compatibility-tools?branch=main#b9ed6a2a93347ab1ccbfdb7f76e178bba218cea9"
+dependencies = [
+ "getrandom 0.4.4",
+ "jiff",
+]
+
+[[package]]
+name = "php2rs-ext-mongodb"
+version = "0.1.0+2.6.0"
+dependencies = [
+ "mongodb",
+ "php2rs-compatibility-tools",
+]
+
+[[package]]
+name = "php2rs-mongodb-mongodb"
+version = "0.1.0+2.6.0"
+dependencies = [
+ "php2rs-compatibility-tools",
+ "php2rs-ext-mongodb",
+]
+
+[[package]]
 name = "php2rust-ext-mongodb"
 version = "0.1.0"
 dependencies = [
- "mongodb",
- "php2rust-value",
+ "php2rs-ext-mongodb",
 ]
 
 [[package]]
 name = "php2rust-mongodb"
 version = "0.1.0"
 dependencies = [
- "php2rust-ext-mongodb",
- "php2rust-value",
-]
-
-[[package]]
-name = "php2rust-value"
-version = "0.1.0"
-source = "git+https://github.com/php2rust/compatibility-tools?branch=main#3aebaafd6b981097909dd89b073db0b40e090801"
-dependencies = [
- "getrandom 0.4.4",
- "jiff",
+ "php2rs-mongodb-mongodb",
 ]
 
 [[package]]

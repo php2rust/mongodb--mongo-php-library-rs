@@ -2,8 +2,8 @@
 //!
 //! Upstream: mongodb/mongodb src/Operation/Find.php
 
-use ext_mongodb::driver::{Cursor, Manager, Query};
-use php_value::{Key, PhpArray, Thrown, Value};
+use php2rs_compatibility_tools::value::{Key, PhpArray, Thrown, Value};
+use php2rs_ext_mongodb::driver::{Cursor, Manager, Query};
 
 use super::{
     Check, check_read_concern_in_transaction, pick, to_object, type_map, unset_default_read_concern,

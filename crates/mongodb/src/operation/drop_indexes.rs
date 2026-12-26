@@ -2,8 +2,8 @@
 //!
 //! Upstream: mongodb/mongodb src/Operation/DropIndexes.php
 
-use ext_mongodb::driver::Manager;
-use php_value::{PhpArray, Thrown, Value};
+use php2rs_compatibility_tools::value::{PhpArray, Thrown, Value};
+use php2rs_ext_mongodb::driver::Manager;
 
 use super::{
     Check, check_write_concern_in_transaction, pick, run_command, unset_default_write_concern,

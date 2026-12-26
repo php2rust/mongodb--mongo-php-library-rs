@@ -3,7 +3,7 @@
 //! Upstream: none
 
 use mongodb::bson;
-use php_value::{Key, PhpArray, Thrown, Value};
+use php2rs_compatibility_tools::value::{Key, PhpArray, PhpObject, Thrown, Value};
 
 use crate::bson::from_php;
 use crate::exception;
@@ -52,7 +52,7 @@ impl Command {
 
 /// The option `name` of an execute-options array, which must be an object
 /// of `class` (`T`) when set: the extension's type check.
-pub fn object_option<'a, T: php_value::PhpObject>(
+pub fn object_option<'a, T: PhpObject>(
     options: &'a PhpArray,
     name: &str,
     class: &str,

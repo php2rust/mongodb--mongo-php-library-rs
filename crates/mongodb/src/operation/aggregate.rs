@@ -2,9 +2,9 @@
 //!
 //! Upstream: mongodb/mongodb src/Operation/Aggregate.php
 
-use ext_mongodb::driver::{Command, Cursor, Manager};
-use php_value::object::StdClass;
-use php_value::{Key, PhpArray, Thrown, Value};
+use php2rs_compatibility_tools::value::object::StdClass;
+use php2rs_compatibility_tools::value::{Key, PhpArray, Thrown, Value};
+use php2rs_ext_mongodb::driver::{Command, Cursor, Manager};
 
 use super::{
     Check, check_read_concern_in_transaction, check_write_concern_in_transaction, pick, to_object,

@@ -8,8 +8,8 @@ use std::fmt;
 use std::sync::{Arc, Mutex, MutexGuard};
 
 use mongodb::{bson, sync};
-use php_value::iteration::PhpIterator;
-use php_value::{Object, PhpArray, PhpObject, Thrown, Value};
+use php2rs_compatibility_tools::value::iteration::PhpIterator;
+use php2rs_compatibility_tools::value::{Object, PhpArray, PhpObject, Thrown, Value};
 
 use super::Session;
 use super::error::from_driver_error;

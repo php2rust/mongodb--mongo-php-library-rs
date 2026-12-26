@@ -3,7 +3,7 @@
 //! Upstream: none
 
 use mongodb::bson::{self, Bson};
-use php_value::{PhpArray, PhpObject, Thrown, Value};
+use php2rs_compatibility_tools::value::{PhpArray, PhpObject, Thrown, Value};
 
 use crate::exception;
 

@@ -1,6 +1,6 @@
 //! Upstream: mongodb/mongodb tests/Operation/ListIndexesFunctionalTest.php
 
-use php_value::php_array;
+use php2rs_compatibility_tools::value::php_array;
 
 use crate::support::*;
 

@@ -1,4 +1,4 @@
-//! Tests of php2rust-mongodb: the upstream tests, ported. One binary;
+//! Tests of php2rs-mongodb-mongodb: the upstream tests, ported. One binary;
 //! each `tests/*.rs` file is a module.
 //!
 //! Upstream: none
@@ -12,6 +12,7 @@
     reason = "test code: PHPUnit's test names and values (3.14), and a panic is a test failure"
 )]
 
+mod builder;
 mod client_test;
 mod model {
     mod bson_array_test;

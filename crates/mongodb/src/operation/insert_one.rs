@@ -3,8 +3,8 @@
 //!
 //! Upstream: mongodb/mongodb src/Operation/InsertOne.php
 
-use ext_mongodb::driver::{BulkWrite, Manager};
-use php_value::{PhpArray, Thrown, Value};
+use php2rs_compatibility_tools::value::{PhpArray, Thrown, Value};
+use php2rs_ext_mongodb::driver::{BulkWrite, Manager};
 
 use super::{
     Check, check_write_concern_in_transaction, pick, unset_default_write_concern, unset_if_false,

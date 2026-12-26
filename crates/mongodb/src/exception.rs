@@ -3,8 +3,8 @@
 //!
 //! Upstream: mongodb/mongodb src/Exception/Exception.php src/Exception/InvalidArgumentException.php src/Exception/BadMethodCallException.php src/Exception/RuntimeException.php src/Exception/UnexpectedValueException.php src/Exception/UnsupportedException.php src/Exception/UnsupportedValueException.php src/Exception/SearchNotSupportedException.php
 
-use ext_mongodb::exception::{self as driver, Hierarchy};
-use php_value::{PhpString, Thrown, Value};
+use php2rs_compatibility_tools::value::{PhpString, Thrown, Value};
+use php2rs_ext_mongodb::exception::{self as driver, Hierarchy};
 
 /// `MongoDB\Exception\Exception`, the interface of every library
 /// exception.

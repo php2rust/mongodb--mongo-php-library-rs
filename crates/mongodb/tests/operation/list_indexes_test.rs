@@ -1,6 +1,6 @@
 //! Upstream: mongodb/mongodb tests/Operation/ListIndexesTest.php
 
-use php2rust_mongodb::operation::ListIndexes;
+use php2rs_mongodb_mongodb::operation::ListIndexes;
 
 use crate::support::*;
 

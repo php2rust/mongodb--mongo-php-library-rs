@@ -3,8 +3,8 @@
 //!
 //! Upstream: mongodb/mongodb src/Operation/CountDocuments.php
 
-use ext_mongodb::driver::Manager;
-use php_value::{PhpArray, Thrown, Value};
+use php2rs_compatibility_tools::value::{PhpArray, Thrown, Value};
+use php2rs_ext_mongodb::driver::Manager;
 
 use super::{Aggregate, Check, count_n, intersect, to_object};
 use crate::exception;

@@ -4,7 +4,9 @@
 //! Upstream: none
 
 use mongodb::bson::{self, Bson};
-use php_value::{Key, PhpArray, PhpObject, PhpString, Thrown, Value, base64};
+use php2rs_compatibility_tools::value::{
+    Key, PhpArray, PhpObject, PhpString, Thrown, Value, base64,
+};
 
 use super::type_map::{TypeMap, TypeMapEntry};
 use super::{decode, encode, json};

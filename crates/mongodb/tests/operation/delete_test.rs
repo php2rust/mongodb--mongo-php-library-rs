@@ -1,8 +1,8 @@
 //! Upstream: mongodb/mongodb tests/Operation/DeleteTest.php
 
-use ext_mongodb::driver::WriteConcern;
-use php_value::{PhpArray, Value, php_array};
-use php2rust_mongodb::operation::Delete;
+use php2rs_compatibility_tools::value::{PhpArray, Value, php_array};
+use php2rs_ext_mongodb::driver::WriteConcern;
+use php2rs_mongodb_mongodb::operation::Delete;
 
 use crate::support::*;
 

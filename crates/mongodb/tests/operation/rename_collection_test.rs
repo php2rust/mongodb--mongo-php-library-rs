@@ -1,7 +1,7 @@
 //! Upstream: mongodb/mongodb tests/Operation/RenameCollectionTest.php
 
-use php_value::PhpArray;
-use php2rust_mongodb::operation::RenameCollection;
+use php2rs_compatibility_tools::value::PhpArray;
+use php2rs_mongodb_mongodb::operation::RenameCollection;
 
 use crate::support::*;
 

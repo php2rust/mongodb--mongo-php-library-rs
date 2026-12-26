@@ -1,8 +1,8 @@
 //! Upstream: mongodb/mongodb tests/Model/CachingIteratorTest.php
 
-use php_value::iteration::{Generator, PhpIterator};
-use php_value::{Key, PhpArray, PhpObject, Thrown, Value, php_array};
-use php2rust_mongodb::model::CachingIterator;
+use php2rs_compatibility_tools::value::iteration::{Generator, PhpIterator};
+use php2rs_compatibility_tools::value::{Key, PhpArray, PhpObject, Thrown, Value, php_array};
+use php2rs_mongodb_mongodb::model::CachingIterator;
 
 /// `getTraversable($items)`: a generator of the items, throwing at an
 /// `Err` item.

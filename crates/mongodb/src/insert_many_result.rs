@@ -2,8 +2,8 @@
 //!
 //! Upstream: mongodb/mongodb src/InsertManyResult.php
 
-use ext_mongodb::driver::WriteResult;
-use php_value::{PhpArray, Thrown};
+use php2rs_compatibility_tools::value::{PhpArray, Thrown};
+use php2rs_ext_mongodb::driver::WriteResult;
 
 /// `MongoDB\InsertManyResult`: the result of `insertMany()`.
 #[derive(Debug, Clone, PartialEq)]

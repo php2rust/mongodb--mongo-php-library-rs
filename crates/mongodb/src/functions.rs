@@ -3,11 +3,11 @@
 //!
 //! Upstream: mongodb/mongodb src/functions.php
 
-use ext_mongodb::bson::{Document, PackedArray, SERIALIZABLE, TypeMap, TypeMapEntry};
-use ext_mongodb::driver::{ReadPreference, Session, WValue, WriteConcern};
-use php_value::deep_clone::DeepCloner;
-use php_value::object::{StdClass, is_instance};
-use php_value::{Key, PhpArray, Thrown, Value};
+use php2rs_compatibility_tools::value::deep_clone::DeepCloner;
+use php2rs_compatibility_tools::value::object::{StdClass, is_instance};
+use php2rs_compatibility_tools::value::{Key, PhpArray, Thrown, Value};
+use php2rs_ext_mongodb::bson::{Document, PackedArray, SERIALIZABLE, TypeMap, TypeMapEntry};
+use php2rs_ext_mongodb::driver::{ReadPreference, Session, WValue, WriteConcern};
 
 use crate::exception;
 

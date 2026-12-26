@@ -1,8 +1,8 @@
 //! Upstream: mongodb/mongodb tests/Operation/FindFunctionalTest.php
 
-use ext_mongodb::driver::BulkWrite;
-use php_value::{PhpArray, Value, php_array};
-use php2rust_mongodb::operation::Find;
+use php2rs_compatibility_tools::value::{PhpArray, Value, php_array};
+use php2rs_ext_mongodb::driver::BulkWrite;
+use php2rs_mongodb_mongodb::operation::Find;
 
 use crate::support::*;
 

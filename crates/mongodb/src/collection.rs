@@ -2,8 +2,8 @@
 //!
 //! Upstream: mongodb/mongodb src/Collection.php
 
-use ext_mongodb::driver::{Cursor, Manager, ReadConcern, ReadPreference, WriteConcern};
-use php_value::{Key, PhpArray, PhpString, Thrown, Value};
+use php2rs_compatibility_tools::value::{Key, PhpArray, PhpObject, PhpString, Thrown, Value};
+use php2rs_ext_mongodb::driver::{Cursor, Manager, ReadConcern, ReadPreference, WriteConcern};
 
 use crate::functions::{is_in_transaction, is_last_pipeline_operator_write, option};
 use crate::model::{BsonArray, BsonDocument, IndexInfo, register_classes};
@@ -40,7 +40,7 @@ pub struct Settings {
 }
 
 /// The option `name` as an object of class `T`, or a type error.
-fn object_of<'a, T: php_value::PhpObject>(
+fn object_of<'a, T: PhpObject>(
     options: &'a PhpArray,
     name: &str,
     class: &str,

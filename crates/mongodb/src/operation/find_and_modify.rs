@@ -4,9 +4,9 @@
 //!
 //! Upstream: mongodb/mongodb src/Operation/FindAndModify.php src/Operation/FindOneAndDelete.php src/Operation/FindOneAndReplace.php src/Operation/FindOneAndUpdate.php
 
-use ext_mongodb::bson::TypeMap;
-use ext_mongodb::driver::{Command, Manager};
-use php_value::{Key, PhpArray, Thrown, Value};
+use php2rs_compatibility_tools::value::{Key, PhpArray, Thrown, Value};
+use php2rs_ext_mongodb::bson::TypeMap;
+use php2rs_ext_mongodb::driver::{Command, Manager};
 
 use super::update::validate_replacement;
 use super::{

@@ -2,8 +2,8 @@
 //!
 //! Upstream: mongodb/mongodb src/UpdateResult.php
 
-use ext_mongodb::driver::WriteResult;
-use php_value::{Thrown, Value};
+use php2rs_compatibility_tools::value::{Thrown, Value};
+use php2rs_ext_mongodb::driver::WriteResult;
 
 /// `MongoDB\UpdateResult`: the result of an update or replace.
 #[derive(Debug, Clone, PartialEq)]

@@ -3,8 +3,8 @@
 //!
 //! Upstream: mongodb/mongodb src/Operation/EstimatedDocumentCount.php
 
-use ext_mongodb::driver::Manager;
-use php_value::{PhpArray, Thrown, Value};
+use php2rs_compatibility_tools::value::{PhpArray, Thrown, Value};
+use php2rs_ext_mongodb::driver::Manager;
 
 use super::{Check, Count, intersect};
 

@@ -2,7 +2,7 @@
 //!
 //! Upstream: mongodb/mongodb src/Model/IndexInfo.php
 
-use php_value::{PhpArray, PhpString, Value};
+use php2rs_compatibility_tools::value::{PhpArray, PhpString, Value};
 
 use super::{Info, info_object, to_array, to_int, to_string};
 

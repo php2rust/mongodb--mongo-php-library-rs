@@ -4,7 +4,7 @@
 //! Upstream: none
 
 use mongodb::bson::{self, Bson};
-use php_value::{Key, PhpArray, Thrown, Value};
+use php2rs_compatibility_tools::value::{Key, PhpArray, Thrown, Value};
 
 use crate::bson::{ObjectId, TypeMap, from_php, from_php_value, to_php_value};
 use crate::exception;

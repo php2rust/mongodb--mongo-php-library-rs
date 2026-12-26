@@ -1,8 +1,8 @@
 //! Upstream: mongodb/mongodb tests/ClientTest.php
 
-use ext_mongodb::driver::{ReadConcern, ReadPreference, WValue, WriteConcern};
-use php_value::{Key, PhpArray, Value, php_array};
-use php2rust_mongodb::Client;
+use php2rs_compatibility_tools::value::{Key, PhpArray, Value, php_array};
+use php2rs_ext_mongodb::driver::{ReadConcern, ReadPreference, WValue, WriteConcern};
+use php2rs_mongodb_mongodb::Client;
 
 use crate::support::*;
 

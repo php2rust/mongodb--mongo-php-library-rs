@@ -2,8 +2,8 @@
 //!
 //! Upstream: mongodb/mongodb src/BulkWriteResult.php
 
-use ext_mongodb::driver::WriteResult;
-use php_value::{PhpArray, Thrown};
+use php2rs_compatibility_tools::value::{PhpArray, Thrown};
+use php2rs_ext_mongodb::driver::WriteResult;
 
 /// `MongoDB\BulkWriteResult`: the result of `bulkWrite()`.
 #[derive(Debug, Clone, PartialEq)]

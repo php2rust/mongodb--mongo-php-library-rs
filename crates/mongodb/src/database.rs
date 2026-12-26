@@ -2,8 +2,8 @@
 //!
 //! Upstream: mongodb/mongodb src/Database.php
 
-use ext_mongodb::driver::{Cursor, Manager, ReadConcern, ReadPreference, WriteConcern};
-use php_value::{Key, PhpArray, Thrown, Value};
+use php2rs_compatibility_tools::value::{Key, PhpArray, Thrown, Value};
+use php2rs_ext_mongodb::driver::{Cursor, Manager, ReadConcern, ReadPreference, WriteConcern};
 
 use crate::collection::{Collection, Settings};
 use crate::exception;

@@ -4,9 +4,9 @@
 //!
 //! Upstream: mongodb/mongodb src/Command/ListCollections.php src/Operation/ListCollections.php src/Operation/ListCollectionNames.php
 
-use ext_mongodb::bson::{TypeMap, TypeMapEntry};
-use ext_mongodb::driver::Manager;
-use php_value::{Key, PhpArray, Thrown, Value, ops};
+use php2rs_compatibility_tools::value::{Key, PhpArray, Thrown, Value, ops};
+use php2rs_ext_mongodb::bson::{TypeMap, TypeMapEntry};
+use php2rs_ext_mongodb::driver::Manager;
 
 use super::{Check, pick, run_command, to_object};
 use crate::functions::option;

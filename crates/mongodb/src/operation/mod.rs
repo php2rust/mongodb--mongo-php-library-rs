@@ -4,10 +4,12 @@
 //!
 //! Upstream: none
 
-use ext_mongodb::driver::{ReadConcern, ReadPreference, Session, WriteConcern};
-use ext_mongodb::{bson, driver};
-use php_value::object::StdClass;
-use php_value::{Key, PhpArray, PhpObject, PhpString, Thrown, Value, object, ops};
+use php2rs_compatibility_tools::value::object::StdClass;
+use php2rs_compatibility_tools::value::{
+    Key, PhpArray, PhpObject, PhpString, Thrown, Value, object, ops,
+};
+use php2rs_ext_mongodb::driver::{ReadConcern, ReadPreference, Session, WriteConcern};
+use php2rs_ext_mongodb::{bson, driver};
 
 use crate::exception;
 use crate::functions::{is_document, is_in_transaction, option};

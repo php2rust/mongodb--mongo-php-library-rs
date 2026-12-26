@@ -6,8 +6,8 @@
 use std::fmt;
 use std::sync::{Mutex, MutexGuard};
 
-use php_value::iteration::{PairsIterator, PhpIterator};
-use php_value::{PhpArray, PhpObject, Thrown, Value};
+use php2rs_compatibility_tools::value::iteration::{PairsIterator, PhpIterator};
+use php2rs_compatibility_tools::value::{PhpArray, PhpObject, Thrown, Value};
 
 use crate::exception;
 
