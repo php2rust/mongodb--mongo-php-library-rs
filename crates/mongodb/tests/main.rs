@@ -118,4 +118,7 @@ mod operation {
     mod watch_test;
 }
 mod psr_log_adapter_test;
+mod spec {
+    mod crud_prose_test;
+}
 mod support;

@@ -298,11 +298,12 @@ fn command_errors() {
         PhpArray::new(),
     )
     .unwrap();
+    let insert = php_array!["insert" => "errors", "documents" => PhpArray::list([StdClass::object(PhpArray::new())])];
+    let concern = php_array!["writeConcern" => WriteConcern::new(&Value::from("foo"), None, None).unwrap().object()];
+    // `executeCommand()` leaves the error in the reply.
+    run(insert.clone(), concern.clone()).unwrap();
     assert_thrown(
-        run(
-            php_array!["insert" => "errors", "documents" => PhpArray::list([StdClass::object(PhpArray::new())])],
-            php_array!["writeConcern" => WriteConcern::new(&Value::from("foo"), None, None).unwrap().object()],
-        ),
+        manager.execute_write_command(DATABASE, &command(insert), &concern),
         "CommandException",
         79,
         "Write Concern error: No write concern mode named 'foo' found in replica set configuration",

@@ -11,20 +11,54 @@
     reason = "the Rust driver's event handlers and the copies of one manager share the state"
 )]
 
+use std::cell::Cell;
 use std::collections::HashMap;
-use std::sync::atomic::{AtomicBool, Ordering};
+use std::sync::atomic::{AtomicBool, AtomicI64, Ordering};
 use std::sync::{Arc, Mutex, MutexGuard};
 
 use mongodb::bson::{self, Bson};
+use mongodb::error::ErrorKind;
 use mongodb::event::EventHandler;
 use mongodb::event::command::CommandEvent;
 use mongodb::event::sdam::SdamEvent;
-use mongodb::options::{ClientOptions, ServerAddress};
+use mongodb::options::{ClientOptions, ServerAddress, WriteConcern};
+use mongodb::sync::ClientSession;
 use mongodb::{ServerType, TopologyType};
 use php2rs_compatibility_tools::value::Thrown;
 
+use super::error::from_driver_error;
 use super::monitoring::{Subscriber, Subscribers, all_subscribers, dispatch};
 use crate::exception;
+
+/// The number of the next operation.
+static NEXT_OPERATION: AtomicI64 = AtomicI64::new(1);
+
+thread_local! {
+    /// The number of the operation that runs more than one command.
+    static OPERATION: Cell<Option<i64>> = const { Cell::new(None) };
+}
+
+/// The number of an operation.
+#[derive(Debug, Clone, Copy, PartialEq, Eq)]
+pub struct Operation(i64);
+
+impl Operation {
+    /// What libmongoc gives where it keeps no number.
+    pub const NONE: Self = Self(0);
+
+    /// A new operation.
+    pub fn next() -> Self {
+        Self(NEXT_OPERATION.fetch_add(1, Ordering::Relaxed))
+    }
+
+    /// Runs `f`, whose commands are of this operation.
+    pub fn run<T>(self, f: impl FnOnce() -> T) -> T {
+        let outer = OPERATION.replace(Some(self.0));
+        let result = f();
+        OPERATION.set(outer);
+        result
+    }
+}
 
 /// A server of the topology.
 #[derive(Debug, Clone, PartialEq, Eq)]
@@ -45,6 +79,9 @@ struct State {
     /// for, and that server.
     session_addresses: Mutex<HashMap<Vec<u8>, Option<String>>>,
     servers: Mutex<Vec<KnownServer>>,
+    /// The number of the last transaction of each session. The Rust driver
+    /// counts too, but does not tell.
+    transaction_numbers: Mutex<HashMap<Vec<u8>, i64>>,
 }
 
 /// The state that the event handlers fill.
@@ -162,6 +199,43 @@ impl Observer {
         lock(&self.0.session_addresses).map(|mut sessions| sessions.remove(&key).flatten())
     }
 
+    /// Counts a transaction that `session` started.
+    pub fn count_transaction(&self, session: &ClientSession) -> Result<i64, Thrown> {
+        let key = session_key(session.id()).unwrap_or_default();
+        let mut numbers = lock(&self.0.transaction_numbers)?;
+        let number = numbers.entry(key).or_default();
+        *number += 1;
+        Ok(*number)
+    }
+
+    /// The transaction number for a write that can run twice, or `None` if
+    /// the servers do not support it (a server that is not in a replica
+    /// set).
+    ///
+    /// The numbers of a session must increase, and the Rust driver keeps
+    /// its counter to itself. A transaction that starts and ends without a
+    /// command increases the counter and sends nothing.
+    pub fn next_transaction_number(
+        &self,
+        session: &mut ClientSession,
+    ) -> Result<Option<i64>, Thrown> {
+        let acknowledged = WriteConcern::nodes(1);
+        match session
+            .start_transaction()
+            .write_concern(acknowledged)
+            .run()
+        {
+            Ok(()) => {}
+            Err(error) if matches!(&*error.kind, ErrorKind::Transaction { .. }) => return Ok(None),
+            Err(error) => return Err(from_driver_error(&error)),
+        }
+        session
+            .abort_transaction()
+            .run()
+            .map_err(|error| from_driver_error(&error))?;
+        self.count_transaction(session).map(Some)
+    }
+
     /// `Manager::addSubscriber($subscriber)`.
     pub fn add_subscriber(&self, subscriber: Subscriber) -> Result<(), Thrown> {
         lock(&self.0.subscribers)?.add(subscriber);
@@ -177,6 +251,7 @@ impl Observer {
     /// Runs `operation`, then calls the subscribers for its events. An
     /// exception of a subscriber replaces the operation's result.
     pub fn observe<T>(&self, operation: impl FnOnce() -> Result<T, Thrown>) -> Result<T, Thrown> {
+        let operation_number = OPERATION.get().unwrap_or_else(|| Operation::next().0);
         let subscribers = all_subscribers(&*lock(&self.0.subscribers)?);
         if subscribers.is_empty() {
             return operation();
@@ -185,7 +260,7 @@ impl Observer {
         let result = operation();
         self.0.enabled.store(false, Ordering::Release);
         let events = std::mem::take(&mut *lock(&self.0.events)?);
-        dispatch(events, &subscribers)?;
+        dispatch(events, operation_number, &subscribers)?;
         result
     }
 }

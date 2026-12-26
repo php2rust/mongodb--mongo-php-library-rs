@@ -10,3 +10,4 @@
 )]
 
 mod driver_test;
+mod retry_test;

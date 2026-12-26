@@ -8,7 +8,7 @@ use php2rs_compatibility_tools::value::{Key, PhpArray, Thrown, Value, ops};
 use php2rs_ext_mongodb::bson::{TypeMap, TypeMapEntry};
 use php2rs_ext_mongodb::driver::Manager;
 
-use super::{Check, pick, run_command, to_object};
+use super::{Check, pick, run_read_command, to_object};
 use crate::functions::option;
 use crate::model::CollectionInfo;
 
@@ -47,7 +47,7 @@ impl ListCollectionsCommand {
         ) {
             command.insert(key.clone(), value.clone());
         }
-        let cursor = run_command(
+        let cursor = run_read_command(
             manager,
             &self.database_name,
             command,

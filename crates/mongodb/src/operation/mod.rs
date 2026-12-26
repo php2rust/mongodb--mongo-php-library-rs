@@ -390,6 +390,36 @@ pub(crate) fn run_command(
     command: PhpArray,
     execute_options: &PhpArray,
 ) -> Result<driver::Cursor, Thrown> {
+    manager.execute_write_command(
+        database_name,
+        &driver::Command::new(&Value::Array(command), &PhpArray::new())?,
+        execute_options,
+    )
+}
+
+/// `$server->executeReadCommand($databaseName, new Command($command),
+/// $options)`: the reply's cursor.
+pub(crate) fn run_read_command(
+    manager: &driver::Manager,
+    database_name: &str,
+    command: PhpArray,
+    execute_options: &PhpArray,
+) -> Result<driver::Cursor, Thrown> {
+    manager.execute_read_command(
+        database_name,
+        &driver::Command::new(&Value::Array(command), &PhpArray::new())?,
+        execute_options,
+    )
+}
+
+/// `$server->executeCommand($databaseName, new Command($command),
+/// $options)`: the reply's cursor.
+pub(crate) fn run_raw_command(
+    manager: &driver::Manager,
+    database_name: &str,
+    command: PhpArray,
+    execute_options: &PhpArray,
+) -> Result<driver::Cursor, Thrown> {
     manager.execute_command(
         database_name,
         &driver::Command::new(&Value::Array(command), &PhpArray::new())?,

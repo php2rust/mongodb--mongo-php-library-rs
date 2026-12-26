@@ -79,7 +79,7 @@ impl Count {
     /// `execute($server)`: the count.
     pub fn execute(&self, manager: &Manager) -> Result<i64, Thrown> {
         check_read_concern_in_transaction(&self.options)?;
-        let cursor = manager.execute_command(
+        let cursor = manager.execute_read_command(
             &self.database_name,
             &Command::new(&Value::Array(self.command()), &PhpArray::new())?,
             &read_execute_options(&self.options),

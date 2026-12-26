@@ -22,8 +22,19 @@ use crate::exception;
 const INVALID_ARG: i64 = 22;
 /// The largest number of writes in one command.
 const MAX_WRITES: usize = 100_000;
-/// The largest message, as libmongoc names it in an error.
+/// The largest document (`maxBsonObjectSize`).
+const MAX_DOCUMENT: usize = 16_777_216;
+/// The largest message (`maxMessageSizeBytes`).
 const MAX_MESSAGE: usize = 48_000_000;
+/// The largest command: servers refuse a body over 16 MiB + 32 KiB.
+/// libmongoc fills a message with the writes outside the body (a document
+/// sequence), which the Rust driver does not offer for a command. So large
+/// writes take more commands here.
+pub const MAX_COMMAND: usize = 16_800_000;
+/// What the bulk write specification keeps for the other fields.
+const MESSAGE_OVERHEAD: usize = 1000;
+/// The size of `{ns: ''}`.
+const NAMESPACE_OVERHEAD: usize = 14;
 
 fn invalid_command(message: impl Into<String>) -> Thrown {
     Thrown::new(
@@ -346,7 +357,10 @@ impl BulkWriteCommand {
     }
 
     /// The commands of the writes. A bulk write runs one time only.
-    pub(super) fn start(&self, acknowledged: bool, max_bytes: usize) -> Result<Vec<Batch>, Thrown> {
+    ///
+    /// The commands before a write that is too large still run, so its
+    /// exception is the last item.
+    pub(super) fn start(&self, acknowledged: bool) -> Result<Vec<Result<Batch, Thrown>>, Thrown> {
         let mut state = self.state()?;
         if state.executed {
             return Err(invalid_command("bulk write already executed"));
@@ -365,17 +379,24 @@ impl BulkWriteCommand {
                     )));
                 }
             }
+            check_inserts(&state.operations)?;
         }
         state.executed = true;
         let mut batches = Vec::new();
         let mut start = 0;
         while start < state.operations.len() {
-            let (operations, namespaces) = batch(&state.operations, start, max_bytes)?;
+            let (operations, namespaces) = match batch(&state.operations, start) {
+                Ok(batch) => batch,
+                Err(thrown) => {
+                    batches.push(Err(thrown));
+                    break;
+                }
+            };
             let end = start + operations.len();
-            batches.push(Batch {
+            batches.push(Ok(Batch {
                 command: self.command(operations, namespaces),
                 start,
-            });
+            }));
             start = end;
         }
         Ok(batches)
@@ -417,16 +438,52 @@ fn from_php_update(update: &Value) -> Result<Bson, Thrown> {
     }
 }
 
+/// Refuses an unacknowledged bulk write with an insert or a replacement
+/// that the server would refuse without an answer.
+fn check_inserts(operations: &[Operation]) -> Result<(), Thrown> {
+    let mut largest = 0;
+    for operation in operations {
+        let document = match operation.kind {
+            Kind::Insert => operation.fields.get_document("document").ok(),
+            Kind::Update => operation
+                .fields
+                .get_document("updateMods")
+                .ok()
+                .filter(|update| first_key(update).is_none_or(|key| !key.starts_with('$'))),
+            Kind::Delete => None,
+        };
+        if let Some(document) = document {
+            largest = largest.max(serialized_size(document)?);
+        }
+    }
+    if largest > MAX_DOCUMENT {
+        return Err(invalid_command(format!(
+            "Unacknowledged `bulkWrite` includes insert of size: {largest}, exceeding maxBsonObjectSize: {MAX_DOCUMENT}"
+        )));
+    }
+    Ok(())
+}
+
+fn serialized_size(document: &bson::Document) -> Result<usize, Thrown> {
+    bson::serialize_to_vec(document)
+        .map(|bytes| bytes.len())
+        .map_err(|error| exception::unexpected_value(error.to_string()))
+}
+
+/// What an element of an array takes besides its document: the type and
+/// the index as a string. libmongoc sends the writes without them.
+pub fn element_overhead(index: usize) -> usize {
+    2 + index
+        .checked_ilog10()
+        .map_or(1, |digits| digits as usize + 1)
+}
+
 /// The writes from `start` that fit in one command, and their namespaces.
-fn batch(
-    operations: &[Operation],
-    start: usize,
-    max_bytes: usize,
-) -> Result<(Vec<Bson>, Vec<&str>), Thrown> {
+fn batch(operations: &[Operation], start: usize) -> Result<(Vec<Bson>, Vec<&str>), Thrown> {
     let mut namespaces: Vec<&str> = Vec::new();
     let mut documents = Vec::new();
-    let mut bytes = 0;
-    for (index, operation) in operations.iter().enumerate().skip(start).take(MAX_WRITES) {
+    let mut bytes = MESSAGE_OVERHEAD;
+    for operation in operations.iter().skip(start).take(MAX_WRITES) {
         let known = namespaces
             .iter()
             .position(|namespace| *namespace == operation.namespace);
@@ -438,16 +495,18 @@ fn batch(
         };
         let mut document = bson::doc! { name: i32::try_from(namespace).unwrap_or(i32::MAX) };
         document.extend(operation.fields.clone());
-        let size = bson::serialize_to_vec(&document)
-            .map_err(|error| exception::unexpected_value(error.to_string()))?
-            .len()
-            + operation.namespace.len();
-        if size > max_bytes {
+        let mut size = serialized_size(&document)? + element_overhead(documents.len());
+        if known.is_none() {
+            size +=
+                NAMESPACE_OVERHEAD + operation.namespace.len() + element_overhead(namespaces.len());
+        }
+        if bytes + size > MAX_MESSAGE && documents.is_empty() {
+            // libmongoc counts in the command, not in the bulk write.
             return Err(invalid_command(format!(
-                "unable to send document at index {index}. Sending would exceed maxMessageSizeBytes={MAX_MESSAGE}"
+                "unable to send document at index 0. Sending would exceed maxMessageSizeBytes={MAX_MESSAGE}"
             )));
         }
-        if bytes + size > max_bytes {
+        if bytes + size > MAX_COMMAND && !documents.is_empty() {
             break;
         }
         bytes += size;
@@ -782,8 +841,22 @@ impl Outcome {
 
     /// The exception for a command that failed as a whole.
     pub(super) fn failed(self, thrown: Thrown) -> Thrown {
-        if exception::is_a(&thrown.class, exception::INVALID_ARGUMENT_EXCEPTION) {
-            return thrown;
+        if !exception::is_a(&thrown.class, exception::SERVER_EXCEPTION) {
+            let is_argument = exception::is_a(&thrown.class, exception::INVALID_ARGUMENT_EXCEPTION);
+            if is_argument && self.replies == 0 {
+                return thrown;
+            }
+            let labels = thrown.property("errorLabels").cloned();
+            let message = format!(
+                "Bulk write failed due to previous {}: {}",
+                thrown.class,
+                thrown.message.to_string_lossy()
+            );
+            let mut failed = Thrown::new(exception::BULK_WRITE_COMMAND_EXCEPTION, message, 0);
+            if let Some(labels) = labels {
+                failed = failed.with_property("errorLabels", labels);
+            }
+            return self.exception(failed.append_previous(thrown), Value::Null);
         }
         let reply = thrown
             .property("resultDocument")

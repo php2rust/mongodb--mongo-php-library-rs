@@ -14,7 +14,7 @@ use php2rs_compatibility_tools::value::object::StdClass;
 use php2rs_compatibility_tools::value::{Key, PhpArray, PhpObject, Thrown, Value, ops};
 
 use super::command::object_option;
-use super::error::from_driver_error;
+use super::error::{from_command_error, from_driver_error};
 use super::observer::Observer;
 use super::{ReadConcern, ReadPreference, WriteConcern};
 use crate::bson::{Timestamp, TypeMap, from_php, to_php};
@@ -290,6 +290,7 @@ impl Session {
                 .with_options(driver_options)
                 .run()
                 .map_err(|error| from_driver_error(&error))?;
+            self.observer.count_transaction(session)?;
         }
         if checked.get(&Key::from("readPreference")).is_none() {
             checked.insert("readPreference", ReadPreference::default().object());
@@ -318,14 +319,14 @@ impl Session {
                 session
                     .commit_transaction()
                     .run()
-                    .map_err(|error| from_driver_error(&error))?;
+                    .map_err(|error| from_command_error(&error, "commitTransaction", "admin"))?;
             }
             drop(state);
             Ok(())
         })
     }
 
-    /// `abortTransaction()`.
+    /// `abortTransaction()`. An error of the server is ignored.
     pub fn abort_transaction(&self) -> Result<(), Thrown> {
         self.observer.observe(|| {
             let mut state = self.active("abortTransaction")?;
@@ -343,18 +344,18 @@ impl Session {
             }
             state.transaction_options = None;
             if let Some(session) = state.session.as_mut() {
-                session
-                    .abort_transaction()
-                    .run()
-                    .map_err(|error| from_driver_error(&error))?;
+                drop(session.abort_transaction().run());
             }
             drop(state);
             Ok(())
         })
     }
 
-    /// `endSession()`.
+    /// `endSession()`: a transaction that has not ended is aborted.
     pub fn end_session(&self) {
+        if self.is_in_transaction() {
+            drop(self.abort_transaction());
+        }
         if let Ok(mut state) = self.state() {
             state.session = None;
         }

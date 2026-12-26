@@ -142,7 +142,7 @@ impl FindAndModify {
     /// `null`.
     pub fn execute(&self, manager: &Manager) -> Result<Value, Thrown> {
         check_write_concern_in_transaction(&self.options)?;
-        let cursor = manager.execute_command(
+        let cursor = manager.execute_write_command(
             &self.database_name,
             &Command::new(&Value::Array(self.command()?), &PhpArray::new())?,
             &write_execute_options(&self.options),

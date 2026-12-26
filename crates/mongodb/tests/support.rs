@@ -8,7 +8,7 @@
 use std::fmt::Debug;
 #[expect(clippy::disallowed_types, reason = "the driver shares the subscriber")]
 use std::sync::Arc;
-use std::sync::{Mutex, MutexGuard, PoisonError};
+use std::sync::{Mutex, MutexGuard};
 use std::{env, slice};
 
 use php2rs_compatibility_tools::value::compare::loose_equals;
@@ -29,7 +29,7 @@ use php2rs_mongodb_mongodb::operation::{
     CreateCollection, CreateIndexes, DatabaseCommand, DropCollection, DropDatabase, InsertOne,
     ListCollectionNames, ListIndexes,
 };
-use php2rs_mongodb_mongodb::{Collection, Database, exception};
+use php2rs_mongodb_mongodb::{Client, Collection, Database, exception};
 
 use crate::fixtures::{TestObject, test_document_codec};
 
@@ -1032,7 +1032,7 @@ pub fn filter_documents() -> Vec<(Value, Value)> {
 /// time.
 pub fn fail_point_lock() -> MutexGuard<'static, ()> {
     static LOCK: Mutex<()> = Mutex::new(());
-    LOCK.lock().unwrap_or_else(PoisonError::into_inner)
+    LOCK.lock().unwrap_or_else(|poisoned| poisoned.into_inner())
 }
 
 impl Functional {
@@ -1059,6 +1059,19 @@ impl Functional {
             "admin",
             &j("{'configureFailPoint': 'failCommand', 'mode': 'off'}"),
         );
+    }
+}
+
+impl Functional {
+    /// `createTestClient()`: a client that the fail points of this fixture
+    /// apply to.
+    pub fn client(&self, uri_options: &PhpArray) -> Client {
+        let options = with(
+            uri_options,
+            "appName",
+            Value::from(app_name(&self.collection)),
+        );
+        Client::new(uri().as_deref(), &options, &PhpArray::new()).unwrap()
     }
 }
 

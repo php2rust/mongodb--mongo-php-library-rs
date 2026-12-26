@@ -5,7 +5,7 @@
 use php2rs_compatibility_tools::value::{PhpArray, Thrown, Value};
 use php2rs_ext_mongodb::driver::Manager;
 
-use super::{Check, command_result, pick, run_command};
+use super::{Check, command_result, pick, run_raw_command};
 
 /// `MongoDB\Operation\Explainable`: an operation that `explain` accepts.
 pub trait Explainable {
@@ -84,7 +84,7 @@ impl Explain {
         for (key, value) in &pick(&self.options, &["comment", "verbosity"]) {
             command.insert(key.clone(), value.clone());
         }
-        let cursor = run_command(
+        let cursor = run_raw_command(
             manager,
             &self.database_name,
             command,

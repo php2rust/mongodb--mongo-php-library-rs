@@ -37,6 +37,18 @@ impl Write {
         }
     }
 
+    /// Whether it changes more than one document.
+    pub fn is_multi(&self) -> bool {
+        match self {
+            Self::Insert(_) => false,
+            Self::Update(write) => write.get_bool("multi").unwrap_or(false),
+            Self::Delete(write) => !matches!(
+                write.get("limit"),
+                Some(bson::Bson::Int32(1) | bson::Bson::Int64(1))
+            ),
+        }
+    }
+
     /// The size of the document in a message.
     pub fn size(&self) -> usize {
         bson::serialize_to_vec(self.document()).map_or(0, |bytes| bytes.len())

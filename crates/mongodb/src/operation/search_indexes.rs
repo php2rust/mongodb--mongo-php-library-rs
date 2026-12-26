@@ -11,7 +11,7 @@ use php2rs_ext_mongodb::driver::{Cursor, Manager};
 use php2rs_ext_mongodb::exception::{COMMAND_EXCEPTION, is_a};
 
 use super::{
-    Aggregate, first_result, intersect, option, pick, result_property, run_command, to_object,
+    Aggregate, first_result, intersect, option, pick, result_property, run_raw_command, to_object,
 };
 use crate::exception;
 use crate::functions::is_document;
@@ -31,7 +31,7 @@ fn run(
     for (key, value) in &pick(options, &["comment"]) {
         command.insert(key.clone(), value.clone());
     }
-    run_command(manager, database_name, command, &PhpArray::new()).map_err(|thrown| {
+    run_raw_command(manager, database_name, command, &PhpArray::new()).map_err(|thrown| {
         if exception::is_search_not_supported_error(&thrown) {
             exception::search_not_supported(thrown)
         } else {

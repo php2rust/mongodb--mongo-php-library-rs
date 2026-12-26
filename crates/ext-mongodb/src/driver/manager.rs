@@ -4,6 +4,8 @@
 
 #[expect(clippy::disallowed_types, reason = "the driver's type of a predicate")]
 use std::sync::Arc;
+use std::thread;
+use std::time::Duration;
 
 use mongodb::ServerType;
 use mongodb::bson::{self, Bson};
@@ -12,17 +14,18 @@ use mongodb::options::{
     Acknowledgment, ClientOptions, DriverInfo, ReadConcernLevel, SelectionCriteria,
 };
 use mongodb::sync::{Client, ClientSession};
+use php2rs_compatibility_tools::value::random::random_int;
 use php2rs_compatibility_tools::value::{
     Key, Object, PhpArray, PhpObject, Thrown, Value, numeric, ops,
 };
 
 use super::bulk_write::Write;
-use super::bulk_write_command::Outcome;
+use super::bulk_write_command::{MAX_COMMAND, Outcome, element_overhead};
 use super::command::object_option;
 use super::cursor::{CursorSession, GetMore, cursor_reply};
-use super::error::{from_driver_error, with_labels};
+use super::error::{from_command_error, from_driver_error, is_network_error, with_labels};
 use super::monitoring::{Subscriber, host_and_port};
-use super::observer::{Observer, address_name};
+use super::observer::{Observer, Operation, address_name};
 use super::{
     BulkWrite, BulkWriteCommand, BulkWriteCommandResult, ClientEncryption, Command, Cursor, Query,
     ReadConcern, ReadPreference, ServerApi, Session, WValue, WriteConcern, WriteConcernError,
@@ -41,24 +44,13 @@ const CURSOR_COMMANDS: [&str; 5] = [
     "listSearchIndexes",
 ];
 
-/// The commands that read and that run once more after some errors.
-const RETRYABLE_READS: [&str; 6] = [
-    "aggregate",
-    "count",
-    "distinct",
-    "find",
-    "listCollections",
-    "listIndexes",
-];
-
 /// The server errors of a read that can run once more.
 const RETRYABLE_READ_CODES: [i32; 13] = [
     6, 7, 89, 91, 134, 189, 262, 9001, 10107, 11600, 11602, 13435, 13436,
 ];
 
-/// The largest number of writes and the largest size of a write command.
+/// The largest number of writes in a write command.
 const MAX_WRITE_BATCH: usize = 100_000;
-const MAX_MESSAGE_BYTES: usize = 48_000_000 - 16_384;
 
 /// `MongoDB\Driver\Manager`: a connection pool for a connection string.
 ///
@@ -73,6 +65,8 @@ pub struct Manager {
     address: String,
     uri: String,
     retry_reads: bool,
+    retry_writes: bool,
+    max_adaptive_retries: u32,
     write_concern: WriteConcern,
     read_concern: ReadConcern,
     read_preference: ReadPreference,
@@ -82,12 +76,71 @@ pub struct Manager {
 /// consistency.
 const CAUSAL_READS: [&str; 4] = ["aggregate", "count", "distinct", "find"];
 
+/// The label of an error after which a write can run once more.
+const RETRYABLE_WRITE_ERROR: &str = "RetryableWriteError";
+
 /// The sizes of a cursor's batches.
 #[derive(Clone, Copy)]
 struct Batches {
     size: i64,
     limit: i64,
     max_await_time_ms: Option<i64>,
+    /// The operation of the next batches.
+    operation: Operation,
+}
+
+/// Which method runs a command: it decides which concerns of the manager
+/// the command gets, and whether it runs once more after some errors.
+#[derive(Clone, Copy, Default, PartialEq, Eq)]
+enum CommandKind {
+    /// `executeCommand()`.
+    #[default]
+    Raw,
+    /// `executeReadCommand()`.
+    Read,
+    /// `executeWriteCommand()`.
+    Write,
+    /// `executeReadWriteCommand()`.
+    ReadWrite,
+}
+
+/// Whether a command runs once more after some errors.
+#[derive(Clone, Copy, Default, PartialEq, Eq)]
+enum Retry {
+    #[default]
+    Never,
+    /// A read, after a network error or an error of a server that changes
+    /// its state.
+    Read,
+    /// A write of single documents, after an error with the label
+    /// `RetryableWriteError`. A number makes sure that the server does it
+    /// only once.
+    Write,
+}
+
+/// A command that runs in a database.
+struct Run<'a> {
+    database: &'a str,
+    command: bson::Document,
+    kind: CommandKind,
+    retry: Retry,
+    in_transaction: bool,
+}
+
+impl<'a> Run<'a> {
+    const fn once(database: &'a str, command: bson::Document) -> Self {
+        Self {
+            database,
+            command,
+            kind: CommandKind::Raw,
+            retry: Retry::Never,
+            in_transaction: false,
+        }
+    }
+
+    fn name(&self) -> &str {
+        self.command.keys().next().map_or("", String::as_str)
+    }
 }
 
 /// The execute options: a session, and the concerns of the operation.
@@ -97,6 +150,8 @@ struct ExecuteOptions<'a> {
     read_preference: Option<&'a ReadPreference>,
     write_concern: Option<&'a WriteConcern>,
     read_concern: Option<&'a ReadConcern>,
+    retry: Retry,
+    kind: CommandKind,
 }
 
 impl<'a> ExecuteOptions<'a> {
@@ -106,7 +161,36 @@ impl<'a> ExecuteOptions<'a> {
             read_preference: object_option(options, "readPreference", ReadPreference::CLASS)?,
             write_concern: object_option(options, "writeConcern", WriteConcern::CLASS)?,
             read_concern: object_option(options, "readConcern", ReadConcern::CLASS)?,
+            ..Self::default()
         })
+    }
+
+    /// Whether a write concern error is thrown. The methods that are not
+    /// for writes leave it in the reply.
+    fn throws_write_concern_error(&self) -> bool {
+        matches!(self.kind, CommandKind::Write | CommandKind::ReadWrite)
+    }
+
+    fn in_transaction(&self) -> bool {
+        self.session.is_some_and(Session::is_in_transaction)
+    }
+
+    /// Takes the manager's read preference if there is no other. A
+    /// transaction has its own.
+    fn inherit_read_preference(&mut self, manager: &'a Manager) -> Result<(), Thrown> {
+        if self.read_preference.is_some() {
+            return Ok(());
+        }
+        if !self.in_transaction() {
+            self.read_preference = Some(&manager.read_preference);
+        } else if manager.read_preference.mode() != ReadPreference::PRIMARY {
+            return Err(Thrown::new(
+                exception::RUNTIME_EXCEPTION,
+                "Read preference in a transaction must be primary",
+                53,
+            ));
+        }
+        Ok(())
     }
 
     fn criteria(&self) -> Result<Option<SelectionCriteria>, Thrown> {
@@ -116,7 +200,7 @@ impl<'a> ExecuteOptions<'a> {
         else {
             return Ok(None);
         };
-        if self.session.is_some_and(Session::is_in_transaction) {
+        if self.in_transaction() {
             return Err(Thrown::new(
                 exception::RUNTIME_EXCEPTION,
                 "Read preference in a transaction must be primary",
@@ -160,9 +244,13 @@ fn at_address(address: &str) -> SelectionCriteria {
 fn is_retryable_read(error: &Error) -> bool {
     match &*error.kind {
         ErrorKind::Command(command) => RETRYABLE_READ_CODES.contains(&command.code),
-        ErrorKind::Io(_) | ErrorKind::ConnectionPoolCleared { .. } => true,
-        _ => false,
+        _ => is_network_error(error),
     }
+}
+
+/// Whether an overloaded server refused the command.
+fn is_overloaded(error: &Error) -> bool {
+    error.contains_label("SystemOverloadedError") && error.contains_label("RetryableError")
 }
 
 /// The session object of the execute options, kept for cursors.
@@ -353,6 +441,8 @@ impl Manager {
             _ => ReadPreference::default(),
         };
         let retry_reads = options.retry_reads.unwrap_or(true);
+        let retry_writes = options.retry_writes.unwrap_or(true);
+        let max_adaptive_retries = options.max_adaptive_retries.unwrap_or(2);
         options.driver_info = driver.or(options.driver_info);
         options.server_api = server_api.map(ServerApi::to_driver);
         let observer = Observer::default();
@@ -365,6 +455,8 @@ impl Manager {
             address,
             uri: uri.to_owned(),
             retry_reads,
+            retry_writes,
+            max_adaptive_retries,
             write_concern,
             read_concern,
             read_preference,
@@ -462,6 +554,17 @@ impl Manager {
         self.observer.is_same(&other.observer)
     }
 
+    /// Whether the manager is of a server (`Server::manager()`) that is a
+    /// secondary.
+    pub fn is_secondary(&self) -> Result<bool, Thrown> {
+        let Some(address) = &self.pinned else {
+            return Ok(false);
+        };
+        Ok(self.observer.servers()?.iter().any(|server| {
+            server.address == *address && server.server_type == ServerType::RsSecondary
+        }))
+    }
+
     /// `startSession($options)`.
     pub fn start_session(&self, options: &PhpArray) -> Result<Session, Thrown> {
         Session::start(&self.client, self.observer.clone(), options)
@@ -540,15 +643,7 @@ impl Manager {
         command: bson::Document,
         criteria: Option<SelectionCriteria>,
     ) -> Result<bson::Document, Thrown> {
-        self.retry(&command, |command| {
-            self.client
-                .database(database)
-                .run_command(command)
-                .optional(self.criteria(criteria.clone()), |action, criteria| {
-                    action.selection_criteria(criteria)
-                })
-                .run()
-        })
+        self.run_with_retry(Run::once(database, command), criteria, None)
     }
 
     /// Runs `command` in `session`.
@@ -559,39 +654,146 @@ impl Manager {
         criteria: Option<SelectionCriteria>,
         session: &mut ClientSession,
     ) -> Result<bson::Document, Thrown> {
-        self.retry(&command, |command| {
+        self.run_with_retry(Run::once(database, command), criteria, Some(session))
+    }
+
+    /// Runs a command, in `session` if there is one, and once more as its `retry` tells.
+    fn run_with_retry(
+        &self,
+        mut run: Run<'_>,
+        criteria: Option<SelectionCriteria>,
+        mut session: Option<&mut ClientSession>,
+    ) -> Result<bson::Document, Thrown> {
+        if run.retry == Retry::Write
+            && let Some(session) = session.as_deref_mut()
+        {
+            match self.observer.next_transaction_number(session)? {
+                Some(number) => {
+                    run.command.insert("txnNumber", number);
+                }
+                None => run.retry = Retry::Never,
+            }
+        }
+        let database = run.database;
+        self.repeat(&run, |command| {
             self.client
                 .database(database)
                 .run_command(command)
                 .optional(self.criteria(criteria.clone()), |action, criteria| {
                     action.selection_criteria(criteria)
                 })
-                .session(&mut *session)
+                .optional(session.as_deref_mut(), |action, session| {
+                    action.session(session)
+                })
                 .run()
         })
     }
 
-    /// Runs `run` and calls the subscribers. A read runs once more after
-    /// a network error or an error of a server that changes its state.
-    fn retry(
+    /// Sends a command with `send`, once more as its `retry` tells, and
+    /// calls the subscribers.
+    fn repeat(
         &self,
-        command: &bson::Document,
-        mut run: impl FnMut(bson::Document) -> Result<bson::Document, Error>,
+        run: &Run<'_>,
+        mut send: impl FnMut(bson::Document) -> Result<bson::Document, Error>,
     ) -> Result<bson::Document, Thrown> {
-        let retryable = self.retry_reads
-            && !command.contains_key("autocommit")
-            && command
-                .keys()
-                .next()
-                .is_some_and(|name| RETRYABLE_READS.contains(&name.as_str()))
-            && !has_write_stage(command);
         self.observer.observe(|| {
-            match run(command.clone()) {
-                Err(error) if retryable && is_retryable_read(&error) => run(command.clone()),
-                result => result,
-            }
-            .map_err(|error| from_driver_error(&error))
+            let first = self.send_overloaded(run, &mut send);
+            let again = match (&first, run.retry) {
+                (Err(error), Retry::Read) => is_retryable_read(error),
+                (Err(error), Retry::Write) => {
+                    error.contains_label(RETRYABLE_WRITE_ERROR) || is_network_error(error)
+                }
+                (Ok(reply), Retry::Write) => reply_labels(reply)
+                    .iter()
+                    .any(|label| label == RETRYABLE_WRITE_ERROR),
+                _ => false,
+            };
+            let result = if again {
+                match self.send_overloaded(run, &mut send) {
+                    // The first error says more.
+                    Err(error)
+                        if error.contains_label("NoWritesPerformed")
+                            || matches!(&*error.kind, ErrorKind::ServerSelection { .. }) =>
+                    {
+                        first
+                    }
+                    second => second,
+                }
+            } else {
+                first
+            };
+            result.map_err(|error| {
+                let thrown = from_command_error(&error, run.name(), run.database);
+                if run.retry == Retry::Write && is_network_error(&error) {
+                    let labels = error.labels().iter().cloned();
+                    with_labels(thrown, labels.chain([RETRYABLE_WRITE_ERROR.to_owned()]))
+                } else {
+                    thrown
+                }
+            })
         })
+    }
+
+    /// Sends a command again while the server is overloaded.
+    ///
+    /// The Rust driver does that itself if both `retryReads` and
+    /// `retryWrites` are on. libmongoc asks only for the one of the
+    /// command.
+    fn send_overloaded(
+        &self,
+        run: &Run<'_>,
+        send: &mut impl FnMut(bson::Document) -> Result<bson::Document, Error>,
+    ) -> Result<bson::Document, Error> {
+        let retries = match run.kind {
+            CommandKind::Raw => 0,
+            // A new command would not start the transaction again.
+            _ if run.in_transaction => 0,
+            _ if self.retry_reads == self.retry_writes => 0,
+            CommandKind::Read if !self.retry_reads => 0,
+            CommandKind::Write | CommandKind::ReadWrite if !self.retry_writes => 0,
+            _ => self.max_adaptive_retries,
+        };
+        for attempt in 1..=retries {
+            match send(run.command.clone()) {
+                Err(error) if is_overloaded(&error) => thread::sleep(overload_backoff(attempt)),
+                result => return result,
+            }
+        }
+        send(run.command.clone())
+    }
+
+    /// How a command runs once more.
+    fn retry_of(&self, command: &bson::Document, options: &ExecuteOptions<'_>) -> Retry {
+        let name = command.keys().next().map_or("", String::as_str);
+        match options.kind {
+            _ if options.in_transaction() => Retry::Never,
+            CommandKind::Read if self.retry_reads => Retry::Read,
+            CommandKind::Write | CommandKind::ReadWrite
+                if name.eq_ignore_ascii_case("findAndModify") =>
+            {
+                self.retry_of_write(options)
+            }
+            _ => Retry::Never,
+        }
+    }
+
+    /// How a write of single documents runs once more.
+    fn retry_of_write(&self, options: &ExecuteOptions<'_>) -> Retry {
+        let concern = options.write_concern.unwrap_or(&self.write_concern);
+        if self.retry_writes && concern.is_acknowledged() && !options.in_transaction() {
+            Retry::Write
+        } else {
+            Retry::Never
+        }
+    }
+
+    /// A session for one operation.
+    fn implicit_session(&self) -> Result<ClientSession, Thrown> {
+        self.client
+            .start_session()
+            .causal_consistency(false)
+            .run()
+            .map_err(|error| from_driver_error(&error))
     }
 
     /// Runs `command` on `database`, in the session if one is given.
@@ -602,11 +804,21 @@ impl Manager {
         options: &ExecuteOptions<'_>,
     ) -> Result<bson::Document, Thrown> {
         let criteria = options.criteria()?;
-        let Some(session) = options.session else {
-            return self.run_plain(database, command, criteria);
+        let run = Run {
+            database,
+            command,
+            kind: options.kind,
+            retry: options.retry,
+            in_transaction: options.in_transaction(),
         };
-        let reply =
-            session.with(|session| self.run_in_session(database, command, criteria, session))?;
+        let Some(session) = options.session else {
+            if run.retry != Retry::Write {
+                return self.run_with_retry(run, criteria, None);
+            }
+            let mut session = self.implicit_session()?;
+            return self.run_with_retry(run, criteria, Some(&mut session));
+        };
+        let reply = session.with(|session| self.run_with_retry(run, criteria, Some(session)))?;
         session.record_reply(&reply);
         Ok(reply)
     }
@@ -623,7 +835,9 @@ impl Manager {
     ) -> Result<Cursor, Thrown> {
         let (reply, cursor) =
             self.open_cursor(database, command, batches, options, session_object)?;
-        check_write_concern_error(&reply)?;
+        if options.throws_write_concern_error() {
+            check_write_concern_error(&reply)?;
+        }
         Ok(cursor)
     }
 
@@ -638,24 +852,26 @@ impl Manager {
     ) -> Result<(bson::Document, Cursor), Thrown> {
         let comment = command.get("comment").cloned();
         let criteria = options.criteria()?;
+        let run = Run {
+            database,
+            command,
+            kind: options.kind,
+            retry: options.retry,
+            in_transaction: options.in_transaction(),
+        };
         let (reply, session, address) =
             if let (Some(session), Some(object)) = (options.session, session_object) {
                 let (reply, address) = session.with(|session| {
                     self.observer.watch_session(session.id())?;
-                    let reply = self.run_in_session(database, command, criteria, session);
+                    let reply = self.run_with_retry(run, criteria, Some(session));
                     Ok((reply?, self.observer.session_address(session.id())?))
                 })?;
                 session.record_reply(&reply);
                 (reply, CursorSession::Given(object), address)
             } else {
-                let mut session = self
-                    .client
-                    .start_session()
-                    .causal_consistency(false)
-                    .run()
-                    .map_err(|error| from_driver_error(&error))?;
+                let mut session = self.implicit_session()?;
                 self.observer.watch_session(session.id())?;
-                let reply = self.run_in_session(database, command, criteria, &mut session);
+                let reply = self.run_with_retry(run, criteria, Some(&mut session));
                 let address = self.observer.session_address(session.id())?;
                 (reply?, CursorSession::Own(Box::new(session)), address)
             };
@@ -689,6 +905,7 @@ impl Manager {
             limit: batches.limit,
             max_await_time_ms: batches.max_await_time_ms,
             comment,
+            operation: batches.operation,
         });
         Ok((reply, Cursor::new(documents, id, more, Some(server))))
     }
@@ -717,8 +934,76 @@ impl Manager {
         command: &Command,
         options: &PhpArray,
     ) -> Result<Cursor, Thrown> {
-        let parsed = ExecuteOptions::parse(options)?;
+        self.execute(CommandKind::Raw, database, command, options)
+    }
+
+    /// `executeReadCommand($db, $command, $options)`: with the manager's
+    /// read preference and read concern where `options` has none. It runs
+    /// once more after some errors (`retryReads`).
+    pub fn execute_read_command(
+        &self,
+        database: &str,
+        command: &Command,
+        options: &PhpArray,
+    ) -> Result<Cursor, Thrown> {
+        self.execute(CommandKind::Read, database, command, options)
+    }
+
+    /// `executeWriteCommand($db, $command, $options)`: with the manager's
+    /// write concern where `options` has none. `findAndModify` runs once
+    /// more after some errors (`retryWrites`).
+    pub fn execute_write_command(
+        &self,
+        database: &str,
+        command: &Command,
+        options: &PhpArray,
+    ) -> Result<Cursor, Thrown> {
+        self.execute(CommandKind::Write, database, command, options)
+    }
+
+    /// `executeReadWriteCommand($db, $command, $options)`: with the
+    /// manager's read concern and write concern where `options` has none.
+    pub fn execute_read_write_command(
+        &self,
+        database: &str,
+        command: &Command,
+        options: &PhpArray,
+    ) -> Result<Cursor, Thrown> {
+        self.execute(CommandKind::ReadWrite, database, command, options)
+    }
+
+    fn execute(
+        &self,
+        kind: CommandKind,
+        database: &str,
+        command: &Command,
+        options: &PhpArray,
+    ) -> Result<Cursor, Thrown> {
+        let mut parsed = ExecuteOptions::parse(options)?;
+        parsed.kind = kind;
+        match kind {
+            CommandKind::Read => {
+                parsed.write_concern = None;
+                parsed.inherit_read_preference(self)?;
+            }
+            CommandKind::Write => {
+                parsed.read_concern = None;
+                parsed.read_preference = None;
+            }
+            CommandKind::ReadWrite => parsed.read_preference = None,
+            CommandKind::Raw => {}
+        }
         parsed.check_write_concern()?;
+        if !parsed.in_transaction() {
+            if matches!(kind, CommandKind::Read | CommandKind::ReadWrite) {
+                parsed.read_concern = parsed.read_concern.or(Some(&self.read_concern));
+            }
+            if matches!(kind, CommandKind::Write | CommandKind::ReadWrite) {
+                parsed.write_concern = parsed
+                    .write_concern
+                    .or(Some(&self.write_concern).filter(|concern| !concern.is_default()));
+            }
+        }
         let mut document = command.document().clone();
         if document.is_empty() {
             return Err(Thrown::new(
@@ -734,6 +1019,7 @@ impl Manager {
             document.insert("readConcern", concern.to_document());
         }
         Self::add_cluster_time(&mut document, &parsed);
+        parsed.retry = self.retry_of(&document, &parsed);
         let name = document.keys().next().cloned().unwrap_or_default();
         if CURSOR_COMMANDS.contains(&name.as_str()) {
             let batches = Batches {
@@ -742,6 +1028,7 @@ impl Manager {
                     .map_or(0, |cursor| reply_int(cursor, "batchSize")),
                 limit: 0,
                 max_await_time_ms: command.max_await_time_ms(),
+                operation: Operation::NONE,
             };
             return self.run_cursor(
                 database,
@@ -752,7 +1039,9 @@ impl Manager {
             );
         }
         let reply = self.run(database, document, &parsed)?;
-        check_write_concern_error(&reply)?;
+        if parsed.throws_write_concern_error() {
+            check_write_concern_error(&reply)?;
+        }
         let server = self
             .observer
             .last_address()?
@@ -769,16 +1058,28 @@ impl Manager {
         options: &PhpArray,
     ) -> Result<Cursor, Thrown> {
         let (database, collection) = split_namespace(namespace)?;
-        let parsed = ExecuteOptions::parse(options)?;
+        let mut parsed = ExecuteOptions::parse(options)?;
+        parsed.inherit_read_preference(self)?;
         let mut command = query.command(collection);
+        if !self.read_concern.is_default()
+            && !parsed.in_transaction()
+            && !command.contains_key("readConcern")
+        {
+            command.insert("readConcern", self.read_concern.to_document());
+        }
+        parsed.kind = CommandKind::Read;
+        parsed.retry = self.retry_of(&command, &parsed);
         Self::add_cluster_time(&mut command, &parsed);
+        let operation = Operation::next();
         let batches = Batches {
             size: query.batch_size(),
             limit: query.limit(),
             max_await_time_ms: query.max_await_time_ms(),
+            operation,
         };
+        let session = session_object(options);
         let cursor =
-            self.run_cursor(database, command, batches, &parsed, session_object(options))?;
+            operation.run(|| self.run_cursor(database, command, batches, &parsed, session))?;
         cursor.prime()?;
         Ok(cursor)
     }
@@ -803,9 +1104,9 @@ impl Manager {
                 22,
             ));
         }
-        let parsed = ExecuteOptions::parse(options)?;
+        let mut parsed = ExecuteOptions::parse(options)?;
         parsed.check_write_concern()?;
-        let in_transaction = parsed.session.is_some_and(Session::is_in_transaction);
+        let in_transaction = parsed.in_transaction();
         let write_concern = parsed.write_concern.unwrap_or(&self.write_concern);
         let acknowledged = write_concern.is_acknowledged();
         if !acknowledged
@@ -819,6 +1120,7 @@ impl Manager {
                 22,
             ));
         }
+        parsed.kind = CommandKind::Write;
         let mut result = WriteResult {
             acknowledged,
             ..WriteResult::default()
@@ -850,7 +1152,13 @@ impl Manager {
             if let Some(let_) = bulk.let_.as_ref().filter(|_| kind != "insert") {
                 command.insert("let", let_.clone());
             }
-            let reply = match self.run(database, command, &parsed) {
+            parsed.retry = if bulk.writes[start..end].iter().any(Write::is_multi) {
+                Retry::Never
+            } else {
+                self.retry_of_write(&parsed)
+            };
+            let run = Operation::NONE.run(|| self.run(database, command, &parsed));
+            let reply = match run {
                 Ok(reply) => reply,
                 Err(thrown) => return Err(command_failed(thrown, result)),
             };
@@ -885,8 +1193,8 @@ impl Manager {
         bulk: &BulkWriteCommand,
         options: &PhpArray,
     ) -> Result<BulkWriteCommandResult, Thrown> {
-        let parsed = ExecuteOptions::parse(options)?;
-        let in_transaction = parsed.session.is_some_and(Session::is_in_transaction);
+        let mut parsed = ExecuteOptions::parse(options)?;
+        let in_transaction = parsed.in_transaction();
         if in_transaction && parsed.write_concern.is_some() {
             return Err(Thrown::new(
                 exception::INVALID_ARGUMENT_EXCEPTION,
@@ -896,10 +1204,21 @@ impl Manager {
         }
         parsed.check_write_concern()?;
         let write_concern = parsed.write_concern.unwrap_or(&self.write_concern);
-        let batches = bulk.start(write_concern.is_acknowledged(), MAX_MESSAGE_BYTES)?;
+        parsed.kind = CommandKind::Write;
+        let batches = bulk.start(write_concern.is_acknowledged())?;
         let mut outcome = Outcome::new(bulk, write_concern.is_acknowledged())?;
-        for batch in &batches {
-            let mut command = batch.command.clone();
+        let operation = Operation::next();
+        for batch in batches {
+            let batch = match batch {
+                Ok(batch) => batch,
+                Err(thrown) => return Err(outcome.failed(thrown)),
+            };
+            let mut command = batch.command;
+            parsed.retry = if is_multi_command(&command) {
+                Retry::Never
+            } else {
+                self.retry_of_write(&parsed)
+            };
             if !write_concern.is_default() && !in_transaction {
                 command.insert("writeConcern", write_concern.to_document());
             }
@@ -907,14 +1226,11 @@ impl Manager {
                 size: 0,
                 limit: 0,
                 max_await_time_ms: None,
+                operation: Operation::NONE,
             };
-            let run = self.open_cursor(
-                "admin",
-                command,
-                no_limits,
-                &parsed,
-                session_object(options),
-            );
+            let session = session_object(options);
+            let run =
+                operation.run(|| self.open_cursor("admin", command, no_limits, &parsed, session));
             let (reply, cursor) = match run {
                 Ok(opened) => opened,
                 Err(thrown) => return Err(outcome.failed(thrown)),
@@ -943,31 +1259,44 @@ impl Manager {
     }
 }
 
+/// How long to wait before the retry number `attempt` of a command that an
+/// overloaded server refused.
+fn overload_backoff(attempt: u32) -> Duration {
+    const LARGEST: i64 = 1 << 32;
+    #[expect(clippy::cast_precision_loss, reason = "at most 2^32")]
+    let jitter = random_int(0, LARGEST).unwrap_or(LARGEST) as f64 / LARGEST as f64;
+    let longest = Duration::from_millis(100)
+        .saturating_mul(2_u32.saturating_pow(attempt))
+        .min(Duration::from_secs(10));
+    longest.mul_f64(jitter)
+}
+
 /// The end of the write command that starts at `start`: writes of one
 /// kind, in the limits of a command.
 fn batch_end(writes: &[Write], start: usize) -> usize {
     let kind = writes[start].kind();
-    let mut bytes = 0_usize;
+    // For the other fields of the command.
+    let mut bytes = 1000_usize;
     writes[start..]
         .iter()
         .take(MAX_WRITE_BATCH)
         .enumerate()
         .take_while(|(index, write)| {
-            bytes = bytes.saturating_add(write.size());
-            write.kind() == kind && (*index == 0 || bytes <= MAX_MESSAGE_BYTES)
+            bytes = bytes.saturating_add(write.size() + element_overhead(*index));
+            write.kind() == kind && (*index == 0 || bytes <= MAX_COMMAND)
         })
         .last()
         .map_or(start + 1, |(index, _)| start + index + 1)
 }
 
-/// Whether an `aggregate` command writes (`$merge` or `$out`).
-fn has_write_stage(command: &bson::Document) -> bool {
-    command
-        .get_array("pipeline")
-        .ok()
-        .and_then(|pipeline| pipeline.last())
-        .and_then(Bson::as_document)
-        .is_some_and(|stage| stage.contains_key("$merge") || stage.contains_key("$out"))
+/// Whether a `bulkWrite` command has an operation on many documents.
+fn is_multi_command(command: &bson::Document) -> bool {
+    command.get_array("ops").is_ok_and(|operations| {
+        operations
+            .iter()
+            .filter_map(Bson::as_document)
+            .any(|operation| operation.get_bool("multi").unwrap_or(false))
+    })
 }
 
 /// The labels of a reply.
@@ -1026,7 +1355,7 @@ fn command_failed(thrown: Thrown, result: WriteResult) -> Thrown {
                 thrown.class,
                 thrown.message.to_string_lossy()
             ),
-            thrown.code,
+            0,
         )
         .append_previous(thrown)
     };

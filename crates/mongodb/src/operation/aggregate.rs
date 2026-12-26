@@ -4,7 +4,7 @@
 
 use php2rs_compatibility_tools::value::object::StdClass;
 use php2rs_compatibility_tools::value::{Key, PhpArray, Thrown, Value};
-use php2rs_ext_mongodb::driver::{Command, Manager};
+use php2rs_ext_mongodb::driver::{Command, Manager, ReadPreference};
 
 use super::{
     Check, check_read_concern_in_transaction, check_write_concern_in_transaction, pick,
@@ -12,7 +12,9 @@ use super::{
     unset_if_false,
 };
 use crate::exception;
-use crate::functions::{is_last_pipeline_operator_write, is_pipeline, option};
+use crate::functions::{
+    extract_read_preference_from_options, is_last_pipeline_operator_write, is_pipeline, option,
+};
 use crate::model::ResultCursor;
 
 /// `MongoDB\Operation\Aggregate`.
@@ -22,6 +24,7 @@ pub struct Aggregate {
     collection_name: Option<String>,
     pipeline: PhpArray,
     options: PhpArray,
+    is_write: bool,
 }
 
 impl Aggregate {
@@ -60,7 +63,8 @@ impl Aggregate {
         unset_default_read_concern(&mut options);
         unset_default_write_concern(&mut options);
         let explain = option(&options, "explain").is_some_and(Value::is_truthy);
-        if is_last_pipeline_operator_write(pipeline)? && !explain {
+        let is_write = is_last_pipeline_operator_write(pipeline)? && !explain;
+        if is_write {
             options.remove(&Key::from("batchSize"));
         } else {
             options.remove(&Key::from("writeConcern"));
@@ -70,6 +74,7 @@ impl Aggregate {
             collection_name: collection_name.map(str::to_owned),
             pipeline: pipeline.clone(),
             options,
+            is_write,
         })
     }
 
@@ -128,22 +133,28 @@ impl Aggregate {
             &Value::Array(self.command()),
             &pick(&self.options, &["maxAwaitTimeMS"]),
         )?;
-        let cursor = manager
-            .execute_command(
-                &self.database_name,
-                &command,
-                &pick(
-                    &self.options,
-                    &["readConcern", "readPreference", "session", "writeConcern"],
-                ),
-            )
-            .map_err(|thrown| {
-                if exception::is_search_not_supported_error(&thrown) {
-                    exception::search_not_supported(thrown)
-                } else {
-                    thrown
-                }
-            })?;
+        let options = pick(
+            &self.options,
+            &["readConcern", "readPreference", "session", "writeConcern"],
+        );
+        let result = if !self.is_write {
+            manager.execute_read_command(&self.database_name, &command, &options)
+        } else if manager.is_secondary()?
+            || extract_read_preference_from_options(&options)
+                .is_some_and(|preference| preference.mode() != ReadPreference::PRIMARY)
+        {
+            // `executeReadWriteCommand()` ignores the read preference.
+            manager.execute_command(&self.database_name, &command, &options)
+        } else {
+            manager.execute_read_write_command(&self.database_name, &command, &options)
+        };
+        let cursor = result.map_err(|thrown| {
+            if exception::is_search_not_supported_error(&thrown) {
+                exception::search_not_supported(thrown)
+            } else {
+                thrown
+            }
+        })?;
         result_cursor(cursor, &self.options)
     }
 

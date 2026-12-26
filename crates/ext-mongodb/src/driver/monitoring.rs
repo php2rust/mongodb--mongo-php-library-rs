@@ -27,7 +27,7 @@ use mongodb::event::command::{
 };
 use php2rs_compatibility_tools::value::{Thrown, Value};
 
-use super::error::from_driver_error;
+use super::error::from_command_error;
 use crate::bson::{ObjectId, TypeMap, to_php};
 use crate::exception;
 
@@ -55,12 +55,16 @@ pub type Subscriber = Arc<dyn CommandSubscriber>;
 
 /// `MongoDB\Driver\Monitoring\CommandStartedEvent`.
 #[derive(Debug, Clone)]
-pub struct CommandStartedEvent(DriverStarted);
+pub struct CommandStartedEvent {
+    event: DriverStarted,
+    operation: i64,
+}
 
 /// `MongoDB\Driver\Monitoring\CommandSucceededEvent`.
 #[derive(Debug, Clone)]
 pub struct CommandSucceededEvent {
     event: DriverSucceeded,
+    operation: i64,
     database: String,
 }
 
@@ -68,6 +72,7 @@ pub struct CommandSucceededEvent {
 #[derive(Debug, Clone)]
 pub struct CommandFailedEvent {
     event: DriverFailed,
+    operation: i64,
     database: String,
 }
 
@@ -106,10 +111,12 @@ macro_rules! common_accessors {
                 $event.request_id.to_string()
             }
 
-            /// `getOperationId()`: the Rust driver has no operation
-            /// numbers, so this is the number of the request.
+            /// `getOperationId()`: the commands of one operation have the
+            /// same number. As in PHP, it is 0 for the commands of
+            /// `executeBulkWrite()`, and for the next batches of a cursor
+            /// that a command opened.
             pub fn operation_id(&self) -> String {
-                self.request_id()
+                self.operation.to_string()
             }
 
             /// `getHost()`.
@@ -138,14 +145,14 @@ macro_rules! common_accessors {
     };
 }
 
-common_accessors!(CommandStartedEvent, |this| this.0, this.0.db);
+common_accessors!(CommandStartedEvent, |this| this.event, this.event.db);
 common_accessors!(CommandSucceededEvent, |this| this.event, this.database);
 common_accessors!(CommandFailedEvent, |this| this.event, this.database);
 
 impl CommandStartedEvent {
     /// `getCommand()`: the command document.
     pub fn command(&self) -> Result<Value, Thrown> {
-        to_php(&self.0.command, &TypeMap::default())
+        to_php(&self.event.command, &TypeMap::default())
     }
 }
 
@@ -164,7 +171,11 @@ impl CommandSucceededEvent {
 impl CommandFailedEvent {
     /// `getError()`: the exception of the command.
     pub fn error(&self) -> Thrown {
-        from_driver_error(&self.event.failure)
+        from_command_error(
+            &self.event.failure,
+            &self.event.command_name,
+            &self.database,
+        )
     }
 
     /// `getReply()`: the server's reply, empty without one.
@@ -325,7 +336,11 @@ pub fn all_subscribers(own: &Subscribers) -> Subscribers {
 }
 
 /// Calls `subscribers` for `events`; the first exception ends the calls.
-pub fn dispatch(events: Vec<CommandEvent>, subscribers: &Subscribers) -> Result<(), Thrown> {
+pub fn dispatch(
+    events: Vec<CommandEvent>,
+    operation: i64,
+    subscribers: &Subscribers,
+) -> Result<(), Thrown> {
     // The Rust driver gives the database only when a command starts.
     let mut databases: Vec<(i32, String)> = Vec::new();
     let database = |databases: &[(i32, String)], id: i32| {
@@ -338,21 +353,29 @@ pub fn dispatch(events: Vec<CommandEvent>, subscribers: &Subscribers) -> Result<
         match event {
             CommandEvent::Started(event) => {
                 databases.push((event.request_id, event.db.clone()));
-                let event = CommandStartedEvent(event);
+                let event = CommandStartedEvent { event, operation };
                 for subscriber in &subscribers.0 {
                     subscriber.command_started(&event)?;
                 }
             }
             CommandEvent::Succeeded(event) => {
                 let database = database(&databases, event.request_id);
-                let event = CommandSucceededEvent { event, database };
+                let event = CommandSucceededEvent {
+                    event,
+                    operation,
+                    database,
+                };
                 for subscriber in &subscribers.0 {
                     subscriber.command_succeeded(&event)?;
                 }
             }
             CommandEvent::Failed(event) => {
                 let database = database(&databases, event.request_id);
-                let event = CommandFailedEvent { event, database };
+                let event = CommandFailedEvent {
+                    event,
+                    operation,
+                    database,
+                };
                 for subscriber in &subscribers.0 {
                     subscriber.command_failed(&event)?;
                 }

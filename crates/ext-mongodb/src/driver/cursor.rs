@@ -12,6 +12,7 @@ use mongodb::sync::ClientSession;
 use php2rs_compatibility_tools::value::iteration::PhpIterator;
 use php2rs_compatibility_tools::value::{Object, PhpArray, PhpObject, Thrown, Value};
 
+use super::observer::Operation;
 use super::{Manager, Server, Session};
 use crate::bson::{Int64, TypeMap, to_php};
 use crate::exception;
@@ -40,6 +41,8 @@ pub struct GetMore {
     pub limit: i64,
     pub max_await_time_ms: Option<i64>,
     pub comment: Option<Bson>,
+    /// The operation of the next batches.
+    pub operation: Operation,
 }
 
 impl GetMore {
@@ -176,7 +179,7 @@ impl State {
         if let Some(comment) = &more.comment {
             command.insert("comment", comment.clone());
         }
-        let reply = more.run(command)?;
+        let reply = more.operation.run(|| more.run(command))?;
         let (id, documents) = cursor_reply(&reply, "nextBatch")
             .ok_or_else(|| exception::unexpected_value("The getMore reply has no cursor"))?;
         self.id = id;

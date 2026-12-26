@@ -7,7 +7,7 @@ use php2rs_compatibility_tools::value::{Key, PhpArray, Thrown, Value};
 use php2rs_ext_mongodb::bson::{TypeMap, TypeMapEntry};
 use php2rs_ext_mongodb::driver::Manager;
 
-use super::{Check, first_result, pick, run_command, to_object};
+use super::{Check, first_result, pick, run_read_command, to_object};
 use crate::exception;
 use crate::functions::option;
 use crate::model::DatabaseInfo;
@@ -44,7 +44,7 @@ impl ListDatabasesCommand {
         ) {
             command.insert(key.clone(), value.clone());
         }
-        let cursor = run_command(
+        let cursor = run_read_command(
             manager,
             "admin",
             command,
