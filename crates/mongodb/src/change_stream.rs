@@ -142,6 +142,11 @@ impl ChangeStream {
         &self.iterator
     }
 
+    /// Whether the change stream can resume: until its cursor is closed.
+    pub const fn is_resumable(&self) -> bool {
+        self.resume_callable.is_some()
+    }
+
     fn is_resumable_error(&self, thrown: &Thrown) -> Result<bool, Thrown> {
         if exception::is_a(&thrown.class, CONNECTION_EXCEPTION) {
             return Ok(true);

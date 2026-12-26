@@ -89,6 +89,8 @@ struct State {
     advanced: bool,
     /// Whether the last batch is used, or a getMore command failed.
     done: bool,
+    /// The error of a getMore command: each later move gives it again.
+    failure: Option<Thrown>,
 }
 
 impl fmt::Debug for State {
@@ -123,6 +125,9 @@ impl State {
     /// Moves to the next document, with one getMore command at most.
     fn advance(&mut self) -> Result<(), Thrown> {
         self.document = None;
+        if let Some(failure) = &self.failure {
+            return Err(failure.clone());
+        }
         if self.done {
             return Err(Thrown::new(
                 exception::RUNTIME_EXCEPTION,
@@ -134,6 +139,7 @@ impl State {
         if self.document.is_none() && self.id != 0 {
             if let Err(thrown) = self.get_more() {
                 self.done = true;
+                self.failure = Some(thrown.clone());
                 return Err(thrown);
             }
             self.document = self.batch.pop_front();
@@ -215,7 +221,6 @@ impl Drop for State {
     /// Tells the server to close a cursor that still has batches.
     fn drop(&mut self) {
         if self.id != 0
-            && !self.done
             && let Some(more) = &self.more
         {
             let command =
@@ -262,6 +267,7 @@ impl Cursor {
                 index: 0,
                 advanced: false,
                 done: false,
+                failure: None,
             })),
         }
     }

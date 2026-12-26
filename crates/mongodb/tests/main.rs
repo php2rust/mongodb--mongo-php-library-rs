@@ -14,6 +14,7 @@
 
 mod builder;
 mod client_test;
+mod fixtures;
 mod model {
     mod bson_array_test;
     mod bson_document_test;
@@ -26,6 +27,8 @@ mod model {
 }
 mod operation {
     mod aggregate_test;
+    mod bulk_write_functional_test;
+    mod bulk_write_test;
     mod count_documents_functional_test;
     mod count_documents_test;
     mod count_functional_test;
@@ -68,5 +71,6 @@ mod operation {
     mod update_many_test;
     mod update_one_test;
     mod update_test;
+    mod watch_functional_test;
 }
 mod support;

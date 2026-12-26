@@ -6,17 +6,26 @@
 //! Upstream: mongodb/mongodb tests/TestCase.php tests/FunctionalTestCase.php
 
 use std::fmt::Debug;
+#[expect(clippy::disallowed_types, reason = "the driver shares the subscriber")]
+use std::sync::Arc;
+use std::sync::{Mutex, MutexGuard, PoisonError};
 use std::{env, slice};
 
 use php2rs_compatibility_tools::value::compare::loose_equals;
-use php2rs_compatibility_tools::value::object::StdClass;
-use php2rs_compatibility_tools::value::{PhpArray, Thrown, Value, json, php_array};
+use php2rs_compatibility_tools::value::object::{StdClass, to_array};
+use php2rs_compatibility_tools::value::{Key, PhpArray, Thrown, Value, json, php_array};
 use php2rs_ext_mongodb::bson::{Document, PackedArray};
+use php2rs_ext_mongodb::driver::monitoring::{
+    CommandFailedEvent, CommandStartedEvent, CommandSubscriber, CommandSucceededEvent, Subscriber,
+    add_subscriber, remove_subscriber,
+};
 use php2rs_ext_mongodb::driver::{BulkWrite, Manager, ReadConcern, ReadPreference, WriteConcern};
 use php2rs_ext_mongodb::exception as driver_exception;
+use php2rs_mongodb_mongodb::codec::{Encoder, EncoderObject};
 use php2rs_mongodb_mongodb::model::{BsonArray, BsonDocument, IndexInfo};
 use php2rs_mongodb_mongodb::operation::{
-    CreateIndexes, DropCollection, DropDatabase, InsertOne, ListCollectionNames, ListIndexes,
+    CreateCollection, CreateIndexes, DatabaseCommand, DropCollection, DropDatabase, InsertOne,
+    ListCollectionNames, ListIndexes,
 };
 use php2rs_mongodb_mongodb::{Collection, exception};
 
@@ -132,10 +141,25 @@ pub fn invalid_object_values(include_null: bool) -> Vec<Value> {
     )
 }
 
-/// `getInvalidDocumentCodecValues()`, but the codec stub: this port has no
-/// codecs.
+/// `getInvalidDocumentCodecValues()`: the last one is a codec that is not a
+/// document codec.
 pub fn invalid_document_codec_values() -> Vec<Value> {
-    invalid_object_values(false)
+    let mut values = invalid_object_values(false);
+    values.push(EncoderObject::new("Codec", NoEncoder).object());
+    values
+}
+
+/// `$this->createStub(Encoder::class)`.
+pub struct NoEncoder;
+
+impl Encoder for NoEncoder {
+    fn can_encode(&self, _value: &Value) -> bool {
+        false
+    }
+
+    fn encode(&self, value: &Value) -> Result<Value, Thrown> {
+        Ok(value.clone())
+    }
 }
 
 /// `getInvalidHintValues()`.
@@ -538,10 +562,13 @@ pub fn functional(test: &str) -> Option<Functional> {
 /// `functional()` in the database `database`: the tests that drop their
 /// database have one each, as the tests run in parallel.
 pub fn functional_in(database: &str, test: &str) -> Option<Functional> {
-    let Some(manager) = manager() else {
+    let Some(uri) = uri() else {
         skipped(test);
         return None;
     };
+    let name = collection_name(test);
+    let manager = Manager::new(Some(&uri), &php_array!["appName" => app_name(&name)])
+        .expect("MONGODB_URI is a connection string");
     let fixture = Functional {
         manager,
         database: database.to_owned(),
@@ -763,5 +790,297 @@ impl Functional {
                 .any(|name| name == collection),
             "collection {collection}"
         );
+    }
+}
+
+/// A PHP value from JSON with single quotes: objects are arrays, and the
+/// string `?N` is the value `values[N]`.
+#[track_caller]
+pub fn jv(text: &str, values: &[Value]) -> Value {
+    let json = text.replace('\'', "\"");
+    let decoded = json::decode_assoc(json.as_bytes(), 512, false).expect("the JSON of a test");
+    substitute(&decoded, values)
+}
+
+/// [`jv`] without values.
+#[track_caller]
+pub fn j(text: &str) -> Value {
+    jv(text, &[])
+}
+
+/// [`j`] for an array argument, such as options.
+#[track_caller]
+pub fn ja(text: &str) -> PhpArray {
+    jav(text, &[])
+}
+
+/// [`jv`] for an array argument.
+#[track_caller]
+pub fn jav(text: &str, values: &[Value]) -> PhpArray {
+    match jv(text, values) {
+        Value::Array(array) => array,
+        other => panic!("{other:?} is not an array"),
+    }
+}
+
+/// [`j`] with `stdClass` objects.
+#[track_caller]
+pub fn jo(text: &str) -> Value {
+    json::decode_object(text.replace('\'', "\"").as_bytes(), 512, false)
+        .expect("the JSON of a test")
+}
+
+fn substitute(value: &Value, values: &[Value]) -> Value {
+    match value {
+        Value::Array(array) => Value::Array(
+            array
+                .iter()
+                .map(|(key, value)| (key.clone(), substitute(value, values)))
+                .collect(),
+        ),
+        Value::String(text) => text
+            .to_str()
+            .and_then(|text| text.strip_prefix('?')?.parse::<usize>().ok())
+            .map_or_else(|| value.clone(), |index| values[index].clone()),
+        other => other.clone(),
+    }
+}
+
+/// `$object->a->b[0]`: the property or the element at the end of `path`.
+pub fn get(value: &Value, path: &str) -> Option<Value> {
+    path.split('.').try_fold(value.clone(), |value, name| {
+        let key = name.parse().map_or_else(|_| Key::from(name), Key::Int);
+        match &value {
+            Value::Array(array) => array.get(&key).cloned(),
+            Value::Object(object) => object
+                .property(name.as_bytes())
+                .or_else(|| object.offset_get(&key.to_value())?.ok()),
+            _ => None,
+        }
+    })
+}
+
+/// The events of one command.
+pub struct ObservedCommand {
+    pub started: CommandStartedEvent,
+    pub succeeded: Option<CommandSucceededEvent>,
+    pub failed: Option<CommandFailedEvent>,
+}
+
+impl ObservedCommand {
+    /// `$event['started']->getCommand()`.
+    pub fn command(&self) -> Value {
+        self.started.command().unwrap()
+    }
+
+    /// The value at `path` in the command.
+    pub fn at(&self, path: &str) -> Option<Value> {
+        get(&self.command(), path)
+    }
+}
+
+/// `CommandObserver`.
+#[derive(Default)]
+struct CommandObserver(Mutex<Vec<ObservedCommand>>);
+
+impl CommandSubscriber for CommandObserver {
+    fn command_started(&self, event: &CommandStartedEvent) -> Result<(), Thrown> {
+        self.0.lock().unwrap().push(ObservedCommand {
+            started: event.clone(),
+            succeeded: None,
+            failed: None,
+        });
+        Ok(())
+    }
+
+    fn command_succeeded(&self, event: &CommandSucceededEvent) -> Result<(), Thrown> {
+        for command in &mut *self.0.lock().unwrap() {
+            if command.started.request_id() == event.request_id() {
+                command.succeeded = Some(event.clone());
+            }
+        }
+        Ok(())
+    }
+
+    fn command_failed(&self, event: &CommandFailedEvent) -> Result<(), Thrown> {
+        for command in &mut *self.0.lock().unwrap() {
+            if command.started.request_id() == event.request_id() {
+                command.failed = Some(event.clone());
+            }
+        }
+        Ok(())
+    }
+}
+
+/// `(new CommandObserver())->observe($execution)`: the commands that
+/// `execution` ran.
+#[expect(clippy::disallowed_types, reason = "the driver shares the subscriber")]
+pub fn observe(execution: impl FnOnce()) -> Vec<ObservedCommand> {
+    let observer = Arc::new(CommandObserver::default());
+    let subscriber: Subscriber = observer.clone();
+    add_subscriber(subscriber.clone());
+    execution();
+    remove_subscriber(&subscriber);
+    std::mem::take(&mut *observer.0.lock().unwrap())
+}
+
+impl Functional {
+    /// `$this->createSession()` as an option.
+    pub fn session(&self) -> Value {
+        Value::new_object(self.manager.start_session(&PhpArray::new()).unwrap())
+    }
+
+    /// The version of the server: `[major, minor]`.
+    pub fn server_version(&self) -> (i64, i64) {
+        let info = self.command("admin", &j("{'buildInfo': 1}"));
+        let Some(Value::Array(version)) = get(&info, "versionArray") else {
+            panic!("no versionArray")
+        };
+        let part = |index| match version.get(&Key::Int(index)) {
+            Some(Value::Int(part)) => *part,
+            _ => panic!("no version"),
+        };
+        (part(0), part(1))
+    }
+
+    /// `skipIfServerVersion('<', ...)`: prints a notice and is `true` when
+    /// the server is older.
+    pub fn is_older_than(&self, major: i64, minor: i64) -> bool {
+        let older = self.server_version() < (major, minor);
+        if older {
+            eprintln!("skipped: the server is older than {major}.{minor}");
+        }
+        older
+    }
+
+    /// The first document of a command's reply.
+    #[track_caller]
+    pub fn command(&self, database: &str, command: &Value) -> Value {
+        DatabaseCommand::new(database, command, &PhpArray::new())
+            .unwrap()
+            .execute(&self.manager)
+            .unwrap()
+            .to_array()
+            .unwrap()
+            .remove(0)
+    }
+
+    /// `$this->createCollection($databaseName, $collectionName, $options)`
+    /// with a majority write concern.
+    pub fn create_collection(&self, options: &PhpArray) {
+        let mut options = options.clone();
+        for (key, value) in &Self::majority() {
+            options.insert(key.clone(), value.clone());
+        }
+        CreateCollection::new(&self.database, &self.collection, &options)
+            .unwrap()
+            .execute(&self.manager)
+            .unwrap();
+    }
+
+    /// `assertCollectionCount($namespace, $count)`.
+    #[track_caller]
+    pub fn assert_collection_count(&self, count: i64) {
+        let command = php_array!["count" => self.collection.as_str()];
+        let reply = self.command(&self.database, &Value::Array(command));
+        assert_equals(&Value::Int(count), &get(&reply, "n").unwrap());
+    }
+
+    /// Inserts `documents` with the driver.
+    pub fn insert(&self, documents: &[Value]) {
+        let mut bulk = BulkWrite::new(&PhpArray::new()).unwrap();
+        for document in documents {
+            bulk.insert(document).unwrap();
+        }
+        self.manager
+            .execute_bulk_write(&self.namespace(), &bulk, &PhpArray::new())
+            .unwrap();
+    }
+}
+
+/// `$this->assertTrue($value)` for an option in a command.
+#[track_caller]
+pub fn assert_is_true(value: Option<Value>) {
+    assert!(matches!(value, Some(Value::Bool(true))), "{value:?}");
+}
+
+/// `provideFilterDocuments()`: the filters and the document of each.
+pub fn filter_documents() -> Vec<(Value, Value)> {
+    let text = "{'x': 1}";
+    [
+        j(text),
+        jo(text),
+        bson_document(ja(text)),
+        document(ja(text)),
+    ]
+    .into_iter()
+    .map(|filter| (filter, jo(text)))
+    .collect()
+}
+
+/// Fail points belong to the server: the tests that use them run one at a
+/// time.
+pub fn fail_point_lock() -> MutexGuard<'static, ()> {
+    static LOCK: Mutex<()> = Mutex::new(());
+    LOCK.lock().unwrap_or_else(PoisonError::into_inner)
+}
+
+impl Functional {
+    /// `configureFailPoint()` of `failCommand`, for the commands of this
+    /// fixture's manager: `mode`, and `data` with `failCommands`.
+    #[track_caller]
+    pub fn fail_command(&self, mode: &Value, data: &PhpArray) {
+        let mut data = data.clone();
+        data.insert("appName", Value::from(app_name(&self.collection)));
+        self.command(
+            "admin",
+            &jv(
+                "{'configureFailPoint': 'failCommand', 'mode': '?0', 'data': '?1'}",
+                &[mode.clone(), Value::Array(data)],
+            ),
+        );
+    }
+}
+
+impl Functional {
+    /// `disableFailPoints()`.
+    pub fn disable_fail_point(&self) {
+        self.command(
+            "admin",
+            &j("{'configureFailPoint': 'failCommand', 'mode': 'off'}"),
+        );
+    }
+}
+
+/// The application name of a test's manager: at most 128 bytes.
+fn app_name(collection: &str) -> &str {
+    collection.get(..100).unwrap_or(collection)
+}
+
+/// `assertMatchesDocument()`: `actual` has the fields of `expected`, and
+/// can have more.
+#[track_caller]
+pub fn assert_matches_document(expected: &Value, actual: &Value) {
+    assert!(
+        matches_document(expected, actual),
+        "expected {expected:?}\n  actual {actual:?}"
+    );
+}
+
+fn matches_document(expected: &Value, actual: &Value) -> bool {
+    let fields = |value: &Value| match value {
+        Value::Array(_) => Some(to_array(value)),
+        Value::Object(object) => (object.instance_of("ArrayObject")
+            || object.class() == "stdClass")
+            .then(|| to_array(value)),
+        _ => None,
+    };
+    match (fields(expected), fields(actual)) {
+        (Some(expected), Some(actual)) => expected.iter().all(|(key, value)| {
+            actual
+                .get(key)
+                .is_some_and(|actual| matches_document(value, actual))
+        }),
+        _ => loose_equals(expected, actual),
     }
 }

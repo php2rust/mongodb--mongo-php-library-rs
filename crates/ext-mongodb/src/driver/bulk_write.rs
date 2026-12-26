@@ -89,6 +89,39 @@ fn first_key(document: &bson::Document) -> Option<&str> {
     document.keys().next().map(String::as_str)
 }
 
+/// The BSON document of an update: a list is one with the keys 0, 1, ...
+fn update_document(update: &Value) -> Result<bson::Document, Thrown> {
+    Ok(match from_php_value(update)? {
+        Bson::Document(document) => document,
+        Bson::Array(values) => values
+            .into_iter()
+            .enumerate()
+            .map(|(index, value)| (index.to_string(), value))
+            .collect(),
+        _ => from_php(update)?,
+    })
+}
+
+/// The array of a document with the keys 0, 1, ... whose values are
+/// documents that start with a `$` key: a pipeline. Another document stays
+/// as it is.
+fn into_pipeline(document: bson::Document) -> Bson {
+    let is_stage = |value: &Bson| {
+        matches!(value, Bson::Document(stage)
+            if first_key(stage).is_some_and(|key| key.starts_with('$')))
+    };
+    let is_pipeline = !document.is_empty()
+        && document
+            .iter()
+            .enumerate()
+            .all(|(index, (key, value))| *key == index.to_string() && is_stage(value));
+    if is_pipeline {
+        Bson::Array(document.into_iter().map(|(_, value)| value).collect())
+    } else {
+        Bson::Document(document)
+    }
+}
+
 impl BulkWrite {
     /// The class name.
     pub const CLASS: &'static str = "MongoDB\\Driver\\BulkWrite";
@@ -137,15 +170,7 @@ impl BulkWrite {
         let filter = from_php(filter)?;
         let multi = truthy_option(options, "multi").unwrap_or(false);
         let upsert = truthy_option(options, "upsert");
-        let update_bson = match update {
-            Value::Array(array) if array.is_list() && !array.is_empty() => {
-                Bson::Array(match from_php_value(update)? {
-                    Bson::Array(stages) => stages,
-                    _ => Vec::new(),
-                })
-            }
-            _ => Bson::Document(from_php(update)?),
-        };
+        let update_bson = into_pipeline(update_document(update)?);
         if let Bson::Document(document) = &update_bson {
             if first_key(document).is_some_and(|key| key.starts_with('$')) {
                 if let Some(key) = document.keys().find(|key| !key.starts_with('$')) {
