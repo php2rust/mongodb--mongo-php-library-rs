@@ -1,4 +1,4 @@
-//! Upstream: mongodb/mongodb tests/Operation/ListDatabasesFunctionalTest.php
+//! Upstream: mongodb/mongodb tests/Operation/ListDatabasesFunctionalTest.php tests/Command/ListDatabasesTest.php
 
 use php2rs_compatibility_tools::value::{PhpArray, php_array};
 use php2rs_mongodb_mongodb::operation::ListDatabases;
@@ -64,5 +64,19 @@ fn testListDatabases() {
         databases
             .iter()
             .any(|database| database.name() == fixture.database)
+    );
+}
+
+/// `nameOnly` belongs to the command: each of the two operations sets it.
+#[test]
+fn testConstructorOptionTypeChecks() {
+    option_type_checks(
+        vec![
+            ("authorizedDatabases", invalid_boolean_values(false)),
+            ("filter", invalid_document_values(false)),
+            ("maxTimeMS", invalid_integer_values(false)),
+            ("session", invalid_session_values(false)),
+        ],
+        ListDatabases::new,
     );
 }

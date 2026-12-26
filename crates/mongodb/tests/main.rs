@@ -28,6 +28,7 @@ mod documentation_examples_test;
 mod exception {
     mod exceptions_test;
 }
+mod examples_test;
 mod fixtures;
 mod functions_test;
 mod gridfs {
@@ -120,5 +121,7 @@ mod operation {
 mod psr_log_adapter_test;
 mod spec {
     mod crud_prose_test;
+    mod primary_step_down_spec_test;
+    mod retry_prose_test;
 }
 mod support;

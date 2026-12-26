@@ -51,6 +51,13 @@ impl<'a> WithTransaction<'a> {
         }
     }
 
+    /// Sets the generator of the random part of each wait, from 0 to 1 (a
+    /// private property upstream, which its tests set with reflection).
+    #[doc(hidden)]
+    pub fn set_jitter_generator(&mut self, generator: impl Fn() -> f64 + 'static) {
+        self.jitter_generator = Some(Box::new(generator));
+    }
+
     /// `execute($session)`: commits the transaction, unless the callback
     /// ended it.
     pub fn execute(&mut self, session: &Session) -> Result<(), Thrown> {
@@ -175,7 +182,7 @@ mod tests {
     #[test]
     fn testComputeBackoffMS() {
         let mut operation = operation();
-        operation.jitter_generator = Some(Box::new(|| 1.0));
+        operation.set_jitter_generator(|| 1.0);
         for (expected, attempt) in [
             (7, 1),
             (11, 2),

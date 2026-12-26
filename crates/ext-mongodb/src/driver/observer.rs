@@ -11,7 +11,7 @@
     reason = "the Rust driver's event handlers and the copies of one manager share the state"
 )]
 
-use std::cell::Cell;
+use std::cell::{Cell, RefCell};
 use std::collections::HashMap;
 use std::sync::atomic::{AtomicBool, AtomicI64, Ordering};
 use std::sync::{Arc, Mutex, MutexGuard};
@@ -250,17 +250,58 @@ impl Observer {
 
     /// Runs `operation`, then calls the subscribers for its events. An
     /// exception of a subscriber replaces the operation's result.
-    pub fn observe<T>(&self, operation: impl FnOnce() -> Result<T, Thrown>) -> Result<T, Thrown> {
-        let operation_number = OPERATION.get().unwrap_or_else(|| Operation::next().0);
+    ///
+    /// An operation of several commands calls [`Delivery::now()`] between
+    /// them.
+    pub fn observe<T>(
+        &self,
+        operation: impl FnOnce(&Delivery<'_>) -> Result<T, Thrown>,
+    ) -> Result<T, Thrown> {
         let subscribers = all_subscribers(&*lock(&self.0.subscribers)?);
+        let delivery = Delivery {
+            observer: self,
+            operation: OPERATION.get().unwrap_or_else(|| Operation::next().0),
+            subscribers: &subscribers,
+            thrown: RefCell::new(None),
+        };
         if subscribers.is_empty() {
-            return operation();
+            return operation(&delivery);
         }
         self.0.enabled.store(true, Ordering::Release);
-        let result = operation();
+        let result = operation(&delivery);
+        delivery.now();
         self.0.enabled.store(false, Ordering::Release);
-        let events = std::mem::take(&mut *lock(&self.0.events)?);
-        dispatch(events, operation_number, &subscribers)?;
-        result
+        match delivery.thrown.into_inner() {
+            Some(thrown) => Err(thrown),
+            None => result,
+        }
+    }
+}
+
+/// Gives the events of a running operation to the subscribers.
+pub struct Delivery<'a> {
+    observer: &'a Observer,
+    operation: i64,
+    subscribers: &'a Subscribers,
+    /// The exception of a subscriber, which ends the calls.
+    thrown: RefCell<Option<Thrown>>,
+}
+
+impl Delivery<'_> {
+    /// Calls the subscribers for the events until now. They can run other
+    /// commands, whose events do not belong to this operation.
+    pub fn now(&self) {
+        if self.subscribers.is_empty() || self.thrown.borrow().is_some() {
+            return;
+        }
+        let state = &self.observer.0;
+        state.enabled.store(false, Ordering::Release);
+        let delivered = lock(&state.events)
+            .map(|mut events| std::mem::take(&mut *events))
+            .and_then(|events| dispatch(events, self.operation, self.subscribers));
+        state.enabled.store(true, Ordering::Release);
+        if let Err(thrown) = delivered {
+            self.thrown.replace(Some(thrown));
+        }
     }
 }

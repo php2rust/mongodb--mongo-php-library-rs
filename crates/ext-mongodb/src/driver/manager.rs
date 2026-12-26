@@ -25,7 +25,7 @@ use super::command::object_option;
 use super::cursor::{CursorSession, GetMore, cursor_reply};
 use super::error::{from_command_error, from_driver_error, is_network_error, with_labels};
 use super::monitoring::{Subscriber, host_and_port};
-use super::observer::{Observer, Operation, address_name};
+use super::observer::{Delivery, Observer, Operation, address_name};
 use super::{
     BulkWrite, BulkWriteCommand, BulkWriteCommandResult, ClientEncryption, Command, Cursor, Query,
     ReadConcern, ReadPreference, ServerApi, Session, WValue, WriteConcern, WriteConcernError,
@@ -306,6 +306,26 @@ fn with_uri_options(uri: &str, uri_options: &PhpArray) -> String {
     uri
 }
 
+/// The connection string without `serverSelectionTryOnce`, which the Rust
+/// driver does not know: it always looks for a server until the time is
+/// over, as with `false`.
+fn without_try_once(uri: &str) -> String {
+    let Some((hosts, query)) = uri.split_once('?') else {
+        return uri.to_owned();
+    };
+    let query: Vec<&str> = query
+        .split('&')
+        .filter(|option| {
+            let name = option.split('=').next().unwrap_or_default();
+            !name.eq_ignore_ascii_case("serverSelectionTryOnce")
+        })
+        .collect();
+    if query.is_empty() {
+        return hosts.to_owned();
+    }
+    format!("{hosts}?{}", query.join("&"))
+}
+
 /// A byte as two upper-case hex digits.
 fn hex_byte(byte: u8) -> String {
     format!("{byte:02X}")
@@ -391,7 +411,7 @@ impl Manager {
                 break;
             }
         }
-        let full_uri = with_uri_options(uri, uri_options);
+        let full_uri = without_try_once(&with_uri_options(uri, uri_options));
         let mut options = ClientOptions::parse(full_uri.as_str())
             .run()
             .map_err(|error| {
@@ -696,8 +716,8 @@ impl Manager {
         run: &Run<'_>,
         mut send: impl FnMut(bson::Document) -> Result<bson::Document, Error>,
     ) -> Result<bson::Document, Thrown> {
-        self.observer.observe(|| {
-            let first = self.send_overloaded(run, &mut send);
+        self.observer.observe(|delivery| {
+            let first = self.send_overloaded(run, delivery, &mut send);
             let again = match (&first, run.retry) {
                 (Err(error), Retry::Read) => is_retryable_read(error),
                 (Err(error), Retry::Write) => {
@@ -709,7 +729,8 @@ impl Manager {
                 _ => false,
             };
             let result = if again {
-                match self.send_overloaded(run, &mut send) {
+                delivery.now();
+                match self.send_overloaded(run, delivery, &mut send) {
                     // The first error says more.
                     Err(error)
                         if error.contains_label("NoWritesPerformed")
@@ -742,6 +763,7 @@ impl Manager {
     fn send_overloaded(
         &self,
         run: &Run<'_>,
+        delivery: &Delivery<'_>,
         send: &mut impl FnMut(bson::Document) -> Result<bson::Document, Error>,
     ) -> Result<bson::Document, Error> {
         let retries = match run.kind {
@@ -755,7 +777,10 @@ impl Manager {
         };
         for attempt in 1..=retries {
             match send(run.command.clone()) {
-                Err(error) if is_overloaded(&error) => thread::sleep(overload_backoff(attempt)),
+                Err(error) if is_overloaded(&error) => {
+                    delivery.now();
+                    thread::sleep(overload_backoff(attempt));
+                }
                 result => return result,
             }
         }

@@ -23,6 +23,23 @@ fn set_up(test: &str) -> Option<(Client, Functional)> {
 }
 
 #[test]
+fn testGetManager() {
+    let Some((client, fixture)) = set_up("testGetManager") else {
+        return;
+    };
+    // The manager runs commands on the server of the client.
+    let cursor = client
+        .manager()
+        .execute_command(
+            &fixture.database,
+            &Command::new(&j("{'ping': 1}"), &PhpArray::new()).unwrap(),
+            &PhpArray::new(),
+        )
+        .unwrap();
+    assert_eq!(1, cursor.to_array().unwrap().len());
+}
+
+#[test]
 fn testDropDatabase() {
     let Some((client, fixture)) = set_up("testDropDatabase") else {
         return;

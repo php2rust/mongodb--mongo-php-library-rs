@@ -1,4 +1,4 @@
-//! Upstream: mongodb/mongodb tests/Operation/ListCollectionsFunctionalTest.php
+//! Upstream: mongodb/mongodb tests/Operation/ListCollectionsFunctionalTest.php tests/Command/ListCollectionsTest.php
 
 use php2rs_compatibility_tools::value::{Key, PhpArray, Value, php_array};
 use php2rs_mongodb_mongodb::model::CollectionInfo;
@@ -93,5 +93,18 @@ fn testAuthorizedCollectionsOption() {
             ListCollections::new(&f.database, options)?.execute(&f.manager)?;
             Ok(())
         },
+    );
+}
+
+#[test]
+fn testConstructorOptionTypeChecks() {
+    option_type_checks(
+        vec![
+            ("authorizedCollections", invalid_boolean_values(false)),
+            ("filter", invalid_document_values(false)),
+            ("maxTimeMS", invalid_integer_values(false)),
+            ("session", invalid_session_values(false)),
+        ],
+        |options| ListCollections::new("db", options),
     );
 }

@@ -89,14 +89,15 @@ fn decode_document(
     match entry {
         Some(TypeMapEntry::Array) => Ok(Value::Array(fields)),
         Some(TypeMapEntry::Object) => Ok(StdClass::object(fields)),
-        Some(TypeMapEntry::Class(_, factory)) => unserialize(factory(), fields),
-        Some(TypeMapEntry::Bson) => Ok(Value::Null),
-        None => {
-            if let Some(object) = persistable(document) {
-                return unserialize(object, fields);
-            }
-            Ok(StdClass::object(fields))
+        // The class in the document goes before the one of the type map.
+        Some(TypeMapEntry::Class(_, factory)) => {
+            unserialize(persistable(document).unwrap_or_else(|| factory()), fields)
         }
+        Some(TypeMapEntry::Bson) => Ok(Value::Null),
+        None => match persistable(document) {
+            Some(object) => unserialize(object, fields),
+            None => Ok(StdClass::object(fields)),
+        },
     }
 }
 

@@ -3,6 +3,8 @@
 //! Upstream: none
 
 use std::fmt;
+#[expect(clippy::disallowed_types, reason = "the clones are one session")]
+use std::sync::Arc;
 use std::sync::{Mutex, MutexGuard};
 use std::time::Duration;
 
@@ -51,10 +53,11 @@ impl fmt::Debug for State {
 }
 
 /// `MongoDB\Driver\Session`: a client session, which can run a
-/// transaction.
-#[derive(Debug)]
+/// transaction. A clone is the same session.
+#[derive(Debug, Clone)]
+#[expect(clippy::disallowed_types, reason = "the clones are one session")]
 pub struct Session {
-    state: Mutex<State>,
+    state: Arc<Mutex<State>>,
     observer: Observer,
     causal_consistency: bool,
     default_options: PhpArray,
@@ -180,12 +183,12 @@ impl Session {
             .run()
             .map_err(|error| from_driver_error(&error))?;
         Ok(Self {
-            state: Mutex::new(State {
+            state: Arc::new(Mutex::new(State {
                 session: Some(session),
                 transaction: TransactionState::None,
                 transaction_options: None,
                 operation_time: None,
-            }),
+            })),
             observer,
             causal_consistency,
             default_options,
@@ -303,7 +306,7 @@ impl Session {
 
     /// `commitTransaction()`.
     pub fn commit_transaction(&self) -> Result<(), Thrown> {
-        self.observer.observe(|| {
+        self.observer.observe(|_| {
             let mut state = self.active("commitTransaction")?;
             match state.transaction {
                 TransactionState::None => return Err(invalid_state("No transaction started")),
@@ -328,7 +331,7 @@ impl Session {
 
     /// `abortTransaction()`. An error of the server is ignored.
     pub fn abort_transaction(&self) -> Result<(), Thrown> {
-        self.observer.observe(|| {
+        self.observer.observe(|_| {
             let mut state = self.active("abortTransaction")?;
             match state.transaction {
                 TransactionState::None => return Err(invalid_state("No transaction started")),
