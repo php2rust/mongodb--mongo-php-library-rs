@@ -10,4 +10,5 @@
 )]
 
 mod driver_test;
+mod extended_json_test;
 mod retry_test;

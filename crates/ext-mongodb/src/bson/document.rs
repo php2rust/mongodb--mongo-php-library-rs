@@ -9,7 +9,7 @@ use php2rs_compatibility_tools::value::{
 };
 
 use super::type_map::{TypeMap, TypeMapEntry};
-use super::{decode, encode, json};
+use super::{decode, encode, json, json_reader};
 use crate::exception;
 
 /// The type map `get()` and iteration use: nested documents and arrays
@@ -60,6 +60,12 @@ impl Document {
             ));
         }
         Ok(Self(document))
+    }
+
+    /// `Document::fromJSON($json)`: extended JSON. Where the text has a key
+    /// twice, the last value stays.
+    pub fn from_json(json: &[u8]) -> Result<Self, Thrown> {
+        json_reader::document(json).map(Self)
     }
 
     /// `(string) $document`: the BSON data.
@@ -201,6 +207,11 @@ impl PackedArray {
             .map(encode::from_php_value)
             .collect::<Result<Vec<_>, _>>()
             .map(Self)
+    }
+
+    /// `PackedArray::fromJSON($json)`.
+    pub fn from_json(json: &[u8]) -> Result<Self, Thrown> {
+        json_reader::array(json).map(Self)
     }
 
     /// An array of the driver's type.
