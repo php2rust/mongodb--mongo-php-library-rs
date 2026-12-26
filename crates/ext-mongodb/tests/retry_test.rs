@@ -300,9 +300,6 @@ fn commands_that_fail() {
             continue;
         }
         options.insert("appName", Value::from(DATABASE));
-        // The Rust driver waits for the next answer of the server after an
-        // error such as 91.
-        options.insert("heartbeatFrequencyMS", Value::Int(500));
         let manager = Manager::new(Some(&uri), &options).unwrap();
         run_command(&manager, "admin", php_array!["ping" => 1_i64]).unwrap();
         let recorder = Arc::new(Recorder::default());

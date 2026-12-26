@@ -19,28 +19,41 @@ they are not intended to be installed in an existing PHP application as
 package substitutes. Supported behavior is limited to each project's
 documented scope.
 
-An unofficial Rust port of [mongodb/mongodb](https://github.com/mongodb/mongo-php-library) 2.6.0, the MongoDB PHP library (`MongoDB\Client`, `Database`, `Collection` and their operations), limited to the parts that [doctrine/mongodb-odm](https://github.com/php2rust/doctrine--mongodb-odm-rs) and zenstruck/foundry use. PHP's ext-mongodb, which the library runs on, is not rewritten: its role is played by the official Rust driver ([`mongodb`](https://crates.io/crates/mongodb)) and [`bson`](https://crates.io/crates/bson) crates. The upstream revision is pinned in `parity/packages.tsv`; `parity/classes/` lists every upstream file and whether it is ported.
+An unofficial Rust port of [mongodb/mongodb](https://github.com/mongodb/mongo-php-library) 2.6.0, the MongoDB PHP library (`MongoDB\Client`, `Database`, `Collection` and their operations): the client, databases, collections and their operations, the aggregation builder, codecs, change streams, GridFS and bulk writes. [doctrine/mongodb-odm](https://github.com/php2rust/doctrine--mongodb-odm-rs) uses it. PHP's ext-mongodb, which the library runs on, is not rewritten: its role is played by the official Rust driver ([`mongodb`](https://crates.io/crates/mongodb)) and [`bson`](https://crates.io/crates/bson) crates, and `crates/ext-mongodb` gives their results the form of PHP. The upstream revision is pinned in `parity/packages.tsv`; `parity/classes/` lists every upstream file and whether it is ported.
 
 ## Status
 
 | Package | Tests | Ported | n/a | Pending |
 |---|---:|---:|---:|---:|
-| mongodb/mongodb | 1636 | 214 | 1 | 1421 |
-| **Total** | 1636 | 214 | 1 | 1421 |
+| mongodb/mongodb | 1636 | 1540 | 96 | 0 |
+| **Total** | 1636 | 1540 | 96 | 0 |
 
-## Differences from upstream
+The 96 tests that are `n/a` need libmongocrypt (58), a sharded cluster, MongoDB
+Atlas or an old server, or test something that Rust does not permit. Each one has
+its reason in `parity/mongodb/mongodb.tsv`.
 
-- Operations run on a `Manager` (`execute(&manager)`), which selects the
-  server when a command runs; there is no `Server` object.
-- `listIndexes()`, `listCollections()`, `listDatabases()` and their
-  `*Names()` variants return a `Vec`, not a `CachingIterator`.
-- Codecs, the aggregation builder (`builderEncoder`), automatic encryption,
-  GridFS, change streams, search indexes and command monitoring are not
-  ported: a non-null `codec` or `builderEncoder` option fails its type
-  check, and a non-empty `autoEncryption` option throws
-  `InvalidArgumentException`.
-- PHP's `TypeError` for `array|object` parameters is thrown as a `Thrown`
-  of class `TypeError` with PHP's message.
+| Crate | Version | Port of |
+|---|---|---|
+| `php2rs-mongodb-mongodb` | 0.1.0+2.6.0 | mongodb/mongodb 2.6.0 |
+| `php2rs-ext-mongodb` | 0.1.0+2.6.0 | the classes of ext-mongodb 2.6.0 that the library uses |
+
+`old-names/` has the crates with the names from before; they only forward to these.
+
+## Differences from PHP
+
+[docs/differences.md](docs/differences.md) is the list.
+
+## Use
+
+```rust
+let none = PhpArray::new();
+let client = Client::new(Some("mongodb://127.0.0.1/"), &none, &none)?;
+let collection = client.get_collection("test", "users", &none)?;
+let document = Value::Array(php_array!["name" => "alcaeus"]);
+collection.insert_one(&document, &none)?;
+```
+
+`crates/mongodb/examples/` has the examples of upstream.
 
 ## Checks
 
@@ -58,14 +71,20 @@ even after a failure; the failures are listed at the end.
 
 The tests that need a server, as upstream's functional tests do, read
 `MONGODB_URI` (upstream's variable) and are skipped without it. To run them,
-start a MongoDB container on a Docker network and point `MONGODB_URI` at it:
+start a MongoDB container and point `MONGODB_URI` at it:
 
 ```sh
-docker network create mongo-test
-docker run -d --rm --name mongo-test --network mongo-test mongo:7.0
-# run the checks in a container on the same network, with
-# MONGODB_URI=mongodb://mongo-test:27017/
-docker rm -f mongo-test && docker network rm mongo-test
+docker run -d --rm --name mongo-test --network host mongo:7.0 \
+  --replSet rs0 --bind_ip 127.0.0.1 --setParameter enableTestCommands=1
+docker exec mongo-test mongosh --quiet --eval \
+  "rs.initiate({_id: 'rs0', members: [{_id: 0, host: '127.0.0.1:27017'}]})"
+export MONGODB_URI='mongodb://127.0.0.1:27017/?replicaSet=rs0'
+python scripts/port_check.py
+docker rm -f mongo-test
 ```
+
+The tests need a replica set (transactions, change streams) and
+`enableTestCommands` (fail points). `scripts/fetch-upstream.sh` gets MongoDB's
+shared test files; without them, the tests in `tests/unified` do nothing.
 
 Not affiliated with or endorsed by MongoDB, Inc. See LICENSE and LICENSE-UPSTREAM for copyright and license notices (Apache License 2.0, as upstream).
