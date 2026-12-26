@@ -24,7 +24,7 @@ use mongodb::event::command::CommandEvent;
 use mongodb::event::sdam::SdamEvent;
 use mongodb::options::{ClientOptions, ServerAddress, WriteConcern};
 use mongodb::sync::ClientSession;
-use mongodb::{ServerType, TopologyType};
+use mongodb::{ServerInfo, ServerType, TopologyType};
 use php2rs_compatibility_tools::value::Thrown;
 
 use super::error::{from_driver_error, is_network_error};
@@ -80,7 +80,8 @@ struct State {
     /// for, and that server.
     session_addresses: Mutex<HashMap<Vec<u8>, Option<String>>>,
     servers: Mutex<Vec<KnownServer>>,
-    /// Whether the client uses one server directly.
+    /// Whether each read preference selects the same server: the client
+    /// uses one server directly, or the replica set has only a primary.
     single: AtomicBool,
     /// The number of the last transaction of each session. The Rust driver
     /// counts too, but does not tell.
@@ -161,7 +162,10 @@ impl Observer {
             && let Ok(mut servers) = self.0.servers.lock()
         {
             let description = &changed.new_description;
-            let single = description.topology_type() == TopologyType::Single;
+            let mut all = description.servers().into_values();
+            let is_primary = |info: ServerInfo<'_>| info.server_type() == ServerType::RsPrimary;
+            let single = description.topology_type() == TopologyType::Single
+                || all.next().is_some_and(is_primary) && all.next().is_none();
             self.0.single.store(single, Ordering::Release);
             *servers = description
                 .servers()
@@ -184,7 +188,7 @@ impl Observer {
         lock(&self.0.servers).map(|servers| servers.clone())
     }
 
-    /// Whether the client uses one server directly.
+    /// Whether each read preference selects the same server.
     pub fn is_single(&self) -> bool {
         self.0.single.load(Ordering::Acquire)
     }

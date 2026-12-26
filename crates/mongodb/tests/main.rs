@@ -7,11 +7,12 @@
     clippy::absolute_paths,
     clippy::approx_constant,
     clippy::disallowed_names,
+    clippy::doc_markdown,
     clippy::expect_used,
     clippy::unwrap_used,
     clippy::wildcard_imports,
     non_snake_case,
-    reason = "test code: PHPUnit's test names and values (3.14, foo), full paths of items that one test uses, and a panic is a test failure"
+    reason = "test code: PHPUnit's test names and values (3.14, foo), file names with underscores, full paths of items that one test uses, and a panic is a test failure"
 )]
 
 mod builder;
