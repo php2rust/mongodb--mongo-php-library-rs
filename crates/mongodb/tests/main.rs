@@ -34,6 +34,7 @@ mod gridfs {
     mod bucket_functional_test;
     mod fixture;
     mod readable_stream_functional_test;
+    mod recorded_test;
     mod stream_wrapper_functional_test;
     mod writable_stream_functional_test;
 }
