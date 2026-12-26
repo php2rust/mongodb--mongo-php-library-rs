@@ -8,7 +8,7 @@ port where there is one.
 Review: the ported code and tests compared with the PHP source on 2026-12-26. The tests ran
 on MongoDB 7.0 and 8.0, and MongoDB's shared test files (the unified test format) too. The
 recorded data in `crates/*/tests/data` comes from PHP 8.4.27 with ext-mongodb 2.6.0.
-Not yet approved by the owner.
+Approved by the owner on 2026-12-26.
 
 In this list, "libmongoc" is the C library in the PHP extension, and "the Rust driver" is the
 official crate `mongodb` 3.11.
