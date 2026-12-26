@@ -1,6 +1,8 @@
 //! A subscriber that shows each command of a client.
 //!
-//! Upstream: mongodb/mongodb examples/command_logger.php
+//! After `examples/command_logger.php` of mongodb/mongodb.
+//!
+//! Upstream: none
 
 use std::env;
 #[expect(clippy::disallowed_types, reason = "the driver shares the subscriber")]

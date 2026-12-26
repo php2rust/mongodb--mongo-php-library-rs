@@ -439,7 +439,10 @@ fn aggregates(test: &str, pipeline: &str) {
         let cursor = collection
             .aggregate(&ja(pipeline), &PhpArray::new())
             .unwrap();
-        assert!(cursor.to_array().unwrap().is_empty());
+        assert_eq!(
+            cursor.to_array().unwrap(),
+            [] as [php2rs_compatibility_tools::value::Value; 0]
+        );
     }
 }
 
@@ -696,7 +699,7 @@ fn testCausalConsistency() {
     writer
         .update_one(
             &j("{'sku': '111', 'end': {'$exists': false}}"),
-            &jv("{'$set': {'end': '?0'}}", &[date.clone()]),
+            &jv("{'$set': {'end': '?0'}}", std::slice::from_ref(&date)),
             &in_first,
         )
         .unwrap();

@@ -356,7 +356,10 @@ fn fields(value: &Value) -> Result<Vec<(Key, Value)>, Thrown> {
         return entries?
             .map(|entry| {
                 let (key, value) = entry?;
-                Ok((Key::from_value(&key).unwrap_or(Key::from("")), value))
+                Ok((
+                    Key::from_value(&key).unwrap_or_else(|| Key::from("")),
+                    value,
+                ))
             })
             .collect();
     }

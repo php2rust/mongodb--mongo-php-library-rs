@@ -8,6 +8,7 @@
     reason = "a PHP object: each holder adds writes to the same command"
 )]
 
+use std::mem;
 use std::sync::{Arc, Mutex, MutexGuard};
 
 use mongodb::bson::{self, Bson};
@@ -71,6 +72,7 @@ struct State {
 
 /// `MongoDB\Driver\BulkWriteCommand`: a clone is the same PHP object.
 #[derive(Debug, Clone)]
+#[expect(clippy::struct_excessive_bools, reason = "the options are independent")]
 pub struct BulkWriteCommand {
     ordered: bool,
     verbose: bool,
@@ -186,13 +188,10 @@ impl BulkWriteCommand {
     /// generated (and put last) when it has none.
     pub fn insert_one(&self, namespace: &str, document: &Value) -> Result<Value, Thrown> {
         let mut document = from_php(document)?;
-        let id = if let Some(id) = document.get("_id") {
-            id.clone()
-        } else {
-            let id = Bson::ObjectId(ObjectId::generate().oid());
-            document.insert("_id", id.clone());
-            id
-        };
+        let id = document
+            .entry("_id".to_owned())
+            .or_insert_with(|| Bson::ObjectId(ObjectId::generate().oid()))
+            .clone();
         self.add(Operation {
             kind: Kind::Insert,
             namespace: namespace.to_owned(),
@@ -360,6 +359,10 @@ impl BulkWriteCommand {
     ///
     /// The commands before a write that is too large still run, so its
     /// exception is the last item.
+    #[expect(
+        clippy::significant_drop_tightening,
+        reason = "the batches borrow the operations"
+    )]
     pub(super) fn start(&self, acknowledged: bool) -> Result<Vec<Result<Batch, Thrown>>, Thrown> {
         let mut state = self.state()?;
         if state.executed {
@@ -671,6 +674,7 @@ impl PhpObject for BulkWriteCommandResult {
 }
 
 /// What the commands of a bulk write did.
+#[expect(clippy::struct_excessive_bools, reason = "the options are independent")]
 pub(super) struct Outcome {
     ordered: bool,
     verbose: bool,
@@ -801,11 +805,11 @@ impl Outcome {
 
     /// The result, with the documents of a verbose bulk write.
     fn result(&mut self) -> BulkWriteCommandResult {
-        let mut result = std::mem::take(&mut self.result);
+        let mut result = mem::take(&mut self.result);
         if self.verbose {
-            result.inserts = Some(Document::from_document(std::mem::take(&mut self.inserts)));
-            result.updates = Some(Document::from_document(std::mem::take(&mut self.updates)));
-            result.deletes = Some(Document::from_document(std::mem::take(&mut self.deletes)));
+            result.inserts = Some(Document::from_document(mem::take(&mut self.inserts)));
+            result.updates = Some(Document::from_document(mem::take(&mut self.updates)));
+            result.deletes = Some(Document::from_document(mem::take(&mut self.deletes)));
         }
         result
     }
@@ -860,7 +864,7 @@ impl Outcome {
         }
         let reply = thrown
             .property("resultDocument")
-            .and_then(|reply| Document::from_php(&reply).ok())
+            .and_then(|reply| Document::from_php(reply).ok())
             .map_or(Value::Null, Document::object);
         let labels = thrown.property("errorLabels").cloned();
         let mut failed = Thrown::new(

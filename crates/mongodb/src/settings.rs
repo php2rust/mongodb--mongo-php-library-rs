@@ -43,7 +43,7 @@ pub struct Settings {
 }
 
 /// The default `builderEncoder` option.
-pub(crate) fn default_builder_encoder() -> Value {
+pub fn default_builder_encoder() -> Value {
     EncoderObject::new("MongoDB\\Builder\\BuilderEncoder", BuilderEncoder::new()).object()
 }
 
@@ -279,7 +279,7 @@ impl Settings {
 /// The manager or the pinned manager of the server that runs an
 /// aggregation. `select_server()` costs a command, so it is used only
 /// where the choice of the server depends on it.
-pub(crate) fn aggregate_manager(
+pub fn aggregate_manager(
     manager: &Manager,
     has_write_stage: bool,
     options: &mut PhpArray,

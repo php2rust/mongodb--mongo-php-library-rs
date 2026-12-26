@@ -266,7 +266,7 @@ fn corrupt(test: &str, change: impl FnOnce(&Collection, &Value), message: &str) 
         return;
     };
     let id = bucket.upload("filename", "foobar");
-    let filter = jv("{'files_id': '?0', 'n': 0}", &[id.clone()]);
+    let filter = jv("{'files_id': '?0', 'n': 0}", std::slice::from_ref(&id));
     change(&bucket.chunks, &filter);
     let stream = bucket.open_download_stream(&id).unwrap();
     expect_exception_message(
@@ -998,7 +998,7 @@ fn index(bucket: &GridFs, collection: &str, name: &str) -> Option<bool> {
         .unwrap()
         .iter()
         .find(|index| index.name() == name)
-        .map(|index| index.is_unique())
+        .map(php2rs_mongodb_mongodb::model::IndexInfo::is_unique)
 }
 
 const FILES_INDEX: &str = "filename_1_uploadDate_1";

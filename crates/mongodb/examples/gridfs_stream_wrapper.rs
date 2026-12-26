@@ -2,7 +2,9 @@
 //! alias, and `gridfs://<alias>/<filename>` is the file. The alias belongs
 //! to the thread.
 //!
-//! Upstream: mongodb/mongodb examples/gridfs_stream_wrapper.php
+//! After `examples/gridfs_stream_wrapper.php` of mongodb/mongodb.
+//!
+//! Upstream: none
 
 use std::env;
 

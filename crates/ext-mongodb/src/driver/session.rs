@@ -61,6 +61,8 @@ pub struct Session {
     observer: Observer,
     causal_consistency: bool,
     default_options: PhpArray,
+    /// The concerns and the read preference of the manager.
+    inherited: PhpArray,
 }
 
 /// The error of a transaction method in the wrong state.
@@ -127,11 +129,9 @@ fn driver_transaction_options(options: &PhpArray) -> Result<TransactionOptions, 
     {
         transaction.read_concern = concern.level().map(|level| driver_level(level).into());
     }
-    if let Some(preference) =
-        object_option::<ReadPreference>(options, "readPreference", ReadPreference::CLASS)?
-    {
-        transaction.selection_criteria = Some(preference.criteria());
-    }
+    // libmongoc refuses another read preference for reads only, the Rust
+    // driver for each command. `ExecuteOptions` checks the reads.
+    transaction.selection_criteria = Some(ReadPreference::default().criteria());
     if let Some(concern) =
         object_option::<WriteConcern>(options, "writeConcern", WriteConcern::CLASS)?
     {
@@ -154,6 +154,7 @@ impl Session {
     pub(crate) fn start(
         client: &Client,
         observer: Observer,
+        inherited: PhpArray,
         options: &PhpArray,
     ) -> Result<Self, Thrown> {
         let causal = flag(options, "causalConsistency");
@@ -182,16 +183,19 @@ impl Session {
             .with_options(session_options)
             .run()
             .map_err(|error| from_driver_error(&error))?;
+        #[expect(clippy::disallowed_types, reason = "the clones are one session")]
+        let state = Arc::new(Mutex::new(State {
+            session: Some(session),
+            transaction: TransactionState::None,
+            transaction_options: None,
+            operation_time: None,
+        }));
         Ok(Self {
-            state: Arc::new(Mutex::new(State {
-                session: Some(session),
-                transaction: TransactionState::None,
-                transaction_options: None,
-                operation_time: None,
-            })),
+            state,
             observer,
             causal_consistency,
             default_options,
+            inherited,
         })
     }
 
@@ -271,13 +275,33 @@ impl Session {
             .and_then(|state| state.transaction_options.clone())
     }
 
+    /// Whether the transaction in progress reads only from the primary
+    /// server.
+    pub(crate) fn transaction_reads_primary(&self) -> bool {
+        let options = self.transaction_options().unwrap_or_default();
+        object_option::<ReadPreference>(&options, "readPreference", ReadPreference::CLASS)
+            .ok()
+            .flatten()
+            .is_none_or(|preference| preference.mode() == ReadPreference::PRIMARY)
+    }
+
     /// `startTransaction($options)`.
     pub fn start_transaction(&self, options: &PhpArray) -> Result<(), Thrown> {
         let mut state = self.active("startTransaction")?;
-        let mut checked = checked_transaction_options(options)?;
-        for (name, value) in &self.default_options {
-            if checked.get(name).is_none() {
-                checked.insert(name.clone(), value.clone());
+        let own = checked_transaction_options(options)?;
+        let mut checked = PhpArray::new();
+        for name in [
+            "maxCommitTimeMS",
+            "readConcern",
+            "readPreference",
+            "writeConcern",
+        ] {
+            let name = Key::from(name);
+            if let Some(value) = [&own, &self.default_options, &self.inherited]
+                .into_iter()
+                .find_map(|options| options.get(&name))
+            {
+                checked.insert(name, value.clone());
             }
         }
         if matches!(
@@ -294,9 +318,6 @@ impl Session {
                 .run()
                 .map_err(|error| from_driver_error(&error))?;
             self.observer.count_transaction(session)?;
-        }
-        if checked.get(&Key::from("readPreference")).is_none() {
-            checked.insert("readPreference", ReadPreference::default().object());
         }
         state.transaction = TransactionState::Starting;
         state.transaction_options = Some(checked);
@@ -319,10 +340,10 @@ impl Session {
             }
             state.transaction_options = None;
             if let Some(session) = state.session.as_mut() {
-                session
-                    .commit_transaction()
-                    .run()
-                    .map_err(|error| from_command_error(&error, "commitTransaction", "admin"))?;
+                session.commit_transaction().run().map_err(|error| {
+                    self.observer.note_error(session, &error);
+                    from_command_error(&error, "commitTransaction", "admin")
+                })?;
             }
             drop(state);
             Ok(())
@@ -346,8 +367,10 @@ impl Session {
                 _ => state.transaction = TransactionState::Aborted,
             }
             state.transaction_options = None;
-            if let Some(session) = state.session.as_mut() {
-                drop(session.abort_transaction().run());
+            if let Some(session) = state.session.as_mut()
+                && let Err(error) = session.abort_transaction().run()
+            {
+                self.observer.note_error(session, &error);
             }
             drop(state);
             Ok(())
@@ -362,6 +385,14 @@ impl Session {
         if let Ok(mut state) = self.state() {
             state.session = None;
         }
+    }
+
+    /// `isDirty()`: a command of the session had a network error.
+    pub fn is_dirty(&self) -> bool {
+        self.state().is_ok_and(|state| {
+            let session = state.session.as_ref();
+            session.is_some_and(|session| self.observer.is_dirty(session))
+        })
     }
 
     /// `getTransactionState()`.
@@ -469,9 +500,11 @@ impl PhpObject for Session {
             "getlogicalsessionid" => self.logical_session_id(),
             "getclustertime" => self.cluster_time(),
             "getoperationtime" => self.operation_time(),
-            "advanceclustertime" => self
-                .advance_cluster_time(first.unwrap_or(&StdClass::object(PhpArray::new())))
-                .map(|()| Value::Null),
+            "advanceclustertime" => {
+                let none = StdClass::object(PhpArray::new());
+                self.advance_cluster_time(first.unwrap_or(&none))
+                    .map(|()| Value::Null)
+            }
             "advanceoperationtime" => self
                 .advance_operation_time(first.unwrap_or(&Value::Null))
                 .map(|()| Value::Null),
@@ -489,7 +522,7 @@ impl PhpObject for Session {
                 Ok(Value::Null)
             }
             "getserver" => Ok(Value::Null),
-            "isdirty" => Ok(Value::Bool(false)),
+            "isdirty" => Ok(Value::Bool(self.is_dirty())),
             _ => return None,
         })
     }

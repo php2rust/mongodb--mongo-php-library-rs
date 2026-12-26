@@ -12,12 +12,13 @@
 )]
 
 use std::cell::{Cell, RefCell};
-use std::collections::HashMap;
+use std::collections::{HashMap, HashSet};
+use std::mem;
 use std::sync::atomic::{AtomicBool, AtomicI64, Ordering};
 use std::sync::{Arc, Mutex, MutexGuard};
 
 use mongodb::bson::{self, Bson};
-use mongodb::error::ErrorKind;
+use mongodb::error::{Error, ErrorKind};
 use mongodb::event::EventHandler;
 use mongodb::event::command::CommandEvent;
 use mongodb::event::sdam::SdamEvent;
@@ -26,8 +27,8 @@ use mongodb::sync::ClientSession;
 use mongodb::{ServerType, TopologyType};
 use php2rs_compatibility_tools::value::Thrown;
 
-use super::error::from_driver_error;
-use super::monitoring::{Subscriber, Subscribers, all_subscribers, dispatch};
+use super::error::{from_driver_error, is_network_error};
+use super::monitoring::{Replies, Subscriber, Subscribers, all_subscribers, dispatch};
 use crate::exception;
 
 /// The number of the next operation.
@@ -79,9 +80,14 @@ struct State {
     /// for, and that server.
     session_addresses: Mutex<HashMap<Vec<u8>, Option<String>>>,
     servers: Mutex<Vec<KnownServer>>,
+    /// Whether the client uses one server directly.
+    single: AtomicBool,
     /// The number of the last transaction of each session. The Rust driver
     /// counts too, but does not tell.
     transaction_numbers: Mutex<HashMap<Vec<u8>, i64>>,
+    /// The sessions with a network error. The Rust driver marks them too,
+    /// but does not tell.
+    dirty_sessions: Mutex<HashSet<Vec<u8>>>,
 }
 
 /// The state that the event handlers fill.
@@ -155,6 +161,8 @@ impl Observer {
             && let Ok(mut servers) = self.0.servers.lock()
         {
             let description = &changed.new_description;
+            let single = description.topology_type() == TopologyType::Single;
+            self.0.single.store(single, Ordering::Release);
             *servers = description
                 .servers()
                 .into_iter()
@@ -174,6 +182,11 @@ impl Observer {
     /// The servers that answered.
     pub fn servers(&self) -> Result<Vec<KnownServer>, Thrown> {
         lock(&self.0.servers).map(|servers| servers.clone())
+    }
+
+    /// Whether the client uses one server directly.
+    pub fn is_single(&self) -> bool {
+        self.0.single.load(Ordering::Acquire)
     }
 
     /// The server of the last command.
@@ -199,13 +212,34 @@ impl Observer {
         lock(&self.0.session_addresses).map(|mut sessions| sessions.remove(&key).flatten())
     }
 
+    /// Marks `session` as dirty if `error`, of its command, is a network
+    /// error.
+    pub fn note_error(&self, session: &ClientSession, error: &Error) {
+        if is_network_error(error)
+            && let Some(key) = session_key(session.id())
+            && let Ok(mut dirty) = self.0.dirty_sessions.lock()
+        {
+            dirty.insert(key);
+        }
+    }
+
+    /// Whether a command of `session` had a network error.
+    pub fn is_dirty(&self, session: &ClientSession) -> bool {
+        session_key(session.id()).is_some_and(|key| {
+            let dirty = self.0.dirty_sessions.lock();
+            dirty.is_ok_and(|dirty| dirty.contains(&key))
+        })
+    }
+
     /// Counts a transaction that `session` started.
     pub fn count_transaction(&self, session: &ClientSession) -> Result<i64, Thrown> {
         let key = session_key(session.id()).unwrap_or_default();
         let mut numbers = lock(&self.0.transaction_numbers)?;
         let number = numbers.entry(key).or_default();
         *number += 1;
-        Ok(*number)
+        let number = *number;
+        drop(numbers);
+        Ok(number)
     }
 
     /// The transaction number for a write that can run twice, or `None` if
@@ -262,6 +296,7 @@ impl Observer {
             observer: self,
             operation: OPERATION.get().unwrap_or_else(|| Operation::next().0),
             subscribers: &subscribers,
+            replies: Cell::new(Replies::Used),
             thrown: RefCell::new(None),
         };
         if subscribers.is_empty() {
@@ -271,10 +306,10 @@ impl Observer {
         let result = operation(&delivery);
         delivery.now();
         self.0.enabled.store(false, Ordering::Release);
-        match delivery.thrown.into_inner() {
-            Some(thrown) => Err(thrown),
-            None => result,
-        }
+        delivery
+            .thrown
+            .into_inner()
+            .map_or(result, |thrown| Err(thrown))
     }
 }
 
@@ -283,11 +318,18 @@ pub struct Delivery<'a> {
     observer: &'a Observer,
     operation: i64,
     subscribers: &'a Subscribers,
+    replies: Cell<Replies>,
     /// The exception of a subscriber, which ends the calls.
     thrown: RefCell<Option<Thrown>>,
 }
 
 impl Delivery<'_> {
+    /// Shows the commands of this operation as libmongoc sends commands
+    /// that the server does not acknowledge.
+    pub fn ignore_replies(&self) {
+        self.replies.set(Replies::Ignored);
+    }
+
     /// Calls the subscribers for the events until now. They can run other
     /// commands, whose events do not belong to this operation.
     pub fn now(&self) {
@@ -297,8 +339,10 @@ impl Delivery<'_> {
         let state = &self.observer.0;
         state.enabled.store(false, Ordering::Release);
         let delivered = lock(&state.events)
-            .map(|mut events| std::mem::take(&mut *events))
-            .and_then(|events| dispatch(events, self.operation, self.subscribers));
+            .map(|mut events| mem::take(&mut *events))
+            .and_then(|events| {
+                dispatch(events, self.operation, self.replies.get(), self.subscribers)
+            });
         state.enabled.store(true, Ordering::Release);
         if let Err(thrown) = delivered {
             self.thrown.replace(Some(thrown));

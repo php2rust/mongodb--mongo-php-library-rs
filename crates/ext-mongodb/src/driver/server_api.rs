@@ -2,7 +2,7 @@
 //!
 //! Upstream: none
 
-use mongodb::options::ServerApiVersion;
+use mongodb::options::{ServerApi as DriverServerApi, ServerApiVersion};
 use php2rs_compatibility_tools::value::object::StdClass;
 use php2rs_compatibility_tools::value::{PhpArray, PhpObject, Thrown, Value};
 
@@ -41,8 +41,8 @@ impl ServerApi {
     }
 
     /// The option of the driver.
-    pub(crate) fn to_driver(self) -> mongodb::options::ServerApi {
-        let mut api = mongodb::options::ServerApi::builder()
+    pub(crate) fn to_driver(self) -> DriverServerApi {
+        let mut api = DriverServerApi::builder()
             .version(ServerApiVersion::V1)
             .build();
         api.strict = self.strict;

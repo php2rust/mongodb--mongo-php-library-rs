@@ -1010,6 +1010,10 @@ impl Functional {
 
 /// `$this->assertTrue($value)` for an option in a command.
 #[track_caller]
+#[expect(
+    clippy::needless_pass_by_value,
+    reason = "a call gives a temporary value"
+)]
 pub fn assert_is_true(value: Option<Value>) {
     assert!(matches!(value, Some(Value::Bool(true))), "{value:?}");
 }
@@ -1032,7 +1036,12 @@ pub fn filter_documents() -> Vec<(Value, Value)> {
 /// time.
 pub fn fail_point_lock() -> MutexGuard<'static, ()> {
     static LOCK: Mutex<()> = Mutex::new(());
-    LOCK.lock().unwrap_or_else(|poisoned| poisoned.into_inner())
+    let lock = LOCK.lock();
+    #[expect(
+        clippy::disallowed_methods,
+        reason = "a failed test leaves nothing in the lock"
+    )]
+    lock.unwrap_or_else(std::sync::PoisonError::into_inner)
 }
 
 impl Functional {

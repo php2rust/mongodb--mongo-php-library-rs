@@ -74,6 +74,7 @@ impl CodecCursor {
     }
 
     /// `setTypeMap($typemap)`: not supported, with a PHP warning.
+    #[expect(clippy::unused_self, reason = "the signature of the PHP method")]
     pub fn set_type_map(&self, _type_map: &PhpArray) -> Result<(), Thrown> {
         trigger(
             ErrorLevel::UserWarning,

@@ -12,7 +12,7 @@ fn testArrayValueFieldMatch() -> Result<(), Thrown> {
         stage::search(
             search::r#in(
                 "accounts",
-                php_array![371138, 371139, 371140],
+                php_array![371_138, 371_139, 371_140],
                 Optional::Undefined,
                 Optional::Undefined,
             )?,
@@ -88,9 +88,9 @@ fn testSingleValueFieldMatch() -> Result<(), Thrown> {
             search::r#in(
                 "birthdate",
                 php_array![
-                    utc_date_time(226117231000),
-                    utc_date_time(226022400000),
-                    utc_date_time(231803855000),
+                    utc_date_time(226_117_231_000),
+                    utc_date_time(226_022_400_000),
+                    utc_date_time(231_803_855_000),
                 ],
                 Optional::Undefined,
                 Optional::Undefined,

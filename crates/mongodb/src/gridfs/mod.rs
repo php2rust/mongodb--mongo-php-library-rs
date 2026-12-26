@@ -1,4 +1,4 @@
-//! GridFS (`MongoDB\GridFS\*`): files of any size in two collections, read
+//! `GridFS` (`MongoDB\GridFS\*`): files of any size in two collections, read
 //! and written through PHP streams.
 //!
 //! [`Bucket`] is the public API. [`CollectionWrapper`], [`ReadableStream`]

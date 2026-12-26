@@ -14,8 +14,8 @@ fn testCountResults() -> Result<(), Thrown> {
         stage::search(
             search::near(
                 "released",
-                utc_date_time(1314835200000),
-                7776000000,
+                utc_date_time(1_314_835_200_000),
+                7_776_000_000,
                 Optional::Undefined,
             )?,
             Optional::Undefined,
@@ -44,9 +44,9 @@ fn testDateSearchAndSort() -> Result<(), Thrown> {
         stage::search(
             search::range(
                 "released",
-                utc_date_time(1262304000000),
+                utc_date_time(1_262_304_000_000),
                 Optional::Undefined,
-                utc_date_time(1420070400000),
+                utc_date_time(1_420_070_400_000),
                 Optional::Undefined,
                 Optional::Undefined,
                 Optional::Undefined,
@@ -75,8 +75,8 @@ fn testExample() -> Result<(), Thrown> {
         stage::search(
             search::near(
                 "released",
-                utc_date_time(1314835200000),
-                7776000000,
+                utc_date_time(1_314_835_200_000),
+                7_776_000_000,
                 Optional::Undefined,
             )?,
             Optional::Undefined,

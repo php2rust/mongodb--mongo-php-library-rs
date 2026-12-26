@@ -45,6 +45,10 @@ pub fn reply_batch(reply: &Value, name: &str) -> Option<Batch> {
 }
 
 /// Calls `operation` with a global subscriber.
+#[expect(
+    clippy::needless_pass_by_value,
+    reason = "a call gives a new subscriber"
+)]
 pub fn with_subscriber<T>(
     subscriber: Subscriber,
     operation: impl FnOnce() -> Result<T, Thrown>,
@@ -104,6 +108,7 @@ impl CommandSubscriber for BatchSubscriber {
 
 /// `MongoDB\Model\ChangeStreamIterator`.
 #[derive(Debug)]
+#[expect(clippy::struct_excessive_bools, reason = "the fields of the PHP class")]
 pub struct ChangeStreamIterator {
     cursor: Cursor,
     server: Option<Server>,
@@ -188,6 +193,10 @@ impl ChangeStreamIterator {
     }
 
     /// `next()`: at the end of a batch, one `getMore` command.
+    #[expect(
+        clippy::should_implement_trait,
+        reason = "the PHP method, which gives no item"
+    )]
     pub fn next(&mut self) -> Result<(), Thrown> {
         let get_more = self.is_at_end_of_batch()?;
         self.item = None;

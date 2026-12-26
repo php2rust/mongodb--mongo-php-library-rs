@@ -24,8 +24,8 @@ fn testDensifyTimeSeriesData() -> Result<(), Thrown> {
             "step" => 1,
             "unit" => TimeUnit::Hour,
             "bounds" => php_array![
-                utc_date_time(1621296000000),
-                utc_date_time(1621324800000),
+                utc_date_time(1_621_296_000_000),
+                utc_date_time(1_621_324_800_000),
             ],
         ]),
         Optional::Undefined,

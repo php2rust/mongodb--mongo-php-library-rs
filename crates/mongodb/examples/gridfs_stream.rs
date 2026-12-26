@@ -1,6 +1,8 @@
 //! `GridFS` files as streams.
 //!
-//! Upstream: mongodb/mongodb examples/gridfs_stream.php
+//! After `examples/gridfs_stream.php` of mongodb/mongodb.
+//!
+//! Upstream: none
 
 use std::env;
 

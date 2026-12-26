@@ -147,9 +147,9 @@ fn on_stream(
         "seek" => Value::Int(fseek(stream, int(&arguments[0]), int(&arguments[1]))?),
         "tell" => or_false(ftell(stream)?),
         "eof" => Value::Bool(feof(stream)?),
-        "stat" => match fstat(stream)? {
-            None => Value::Bool(false),
-            Some(mut stat) => {
+        "stat" => fstat(stream)?.map_or_else(
+            || Value::Bool(false),
+            |mut stat| {
                 for key in [
                     Key::Int(9),
                     Key::Int(10),
@@ -160,8 +160,8 @@ fn on_stream(
                     stat.insert(key, Value::Bool(is_set));
                 }
                 Value::Array(stat)
-            }
-        },
+            },
+        ),
         "close" => Value::Bool(fclose(stream)?),
         "contents" => bytes(stream_get_contents(
             stream,

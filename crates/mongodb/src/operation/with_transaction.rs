@@ -165,11 +165,7 @@ fn is_time_limit_exceeded(start: Instant, wait: Duration) -> bool {
 /// Upstream: mongodb/mongodb tests/Operation/WithTransactionTest.php. Its
 /// tests use reflection for private members.
 #[cfg(test)]
-#[expect(
-    clippy::unwrap_used,
-    non_snake_case,
-    reason = "test code: PHPUnit's test names"
-)]
+#[expect(non_snake_case, reason = "test code: PHPUnit's test names")]
 mod tests {
     use std::collections::HashSet;
 

@@ -8,7 +8,7 @@ use crate::builder::support::{assert_same_update, utc_date_time};
 
 #[test]
 fn testUseMaxToCompareDates() -> Result<(), Thrown> {
-    let update = update::max(php_array!["dateExpired" => utc_date_time(1380499200000)])?;
+    let update = update::max(php_array!["dateExpired" => utc_date_time(1_380_499_200_000)])?;
     assert_same_update("update", "MaxUseMaxToCompareDates", &update)
 }
 

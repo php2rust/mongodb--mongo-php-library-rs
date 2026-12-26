@@ -23,5 +23,10 @@ psr-log = { workspace = true }
 name = "main"
 path = "tests/main.rs"
 
+# Not in `main`: its fail points and `killAllSessions` disturb other tests.
+[[test]]
+name = "unified"
+path = "tests/unified/main.rs"
+
 [lints]
 workspace = true

@@ -12,11 +12,12 @@ use mongodb::bson::{self, Bson};
 use mongodb::error::{Error, ErrorKind};
 use mongodb::options::{
     Acknowledgment, ClientOptions, DriverInfo, ReadConcernLevel, SelectionCriteria,
+    ServerMonitoringMode,
 };
 use mongodb::sync::{Client, ClientSession};
 use php2rs_compatibility_tools::value::random::random_int;
 use php2rs_compatibility_tools::value::{
-    Key, Object, PhpArray, PhpObject, Thrown, Value, numeric, ops,
+    Key, Object, PhpArray, PhpObject, Thrown, Value, numeric, ops, php_array,
 };
 
 use super::bulk_write::Write;
@@ -24,7 +25,7 @@ use super::bulk_write_command::{MAX_COMMAND, Outcome, element_overhead};
 use super::command::object_option;
 use super::cursor::{CursorSession, GetMore, cursor_reply};
 use super::error::{from_command_error, from_driver_error, is_network_error, with_labels};
-use super::monitoring::{Subscriber, host_and_port};
+use super::monitoring::{Subscriber, host_and_port, unacknowledged_reply};
 use super::observer::{Delivery, Observer, Operation, address_name};
 use super::{
     BulkWrite, BulkWriteCommand, BulkWriteCommandResult, ClientEncryption, Command, Cursor, Query,
@@ -57,6 +58,7 @@ const MAX_WRITE_BATCH: usize = 100_000;
 /// Servers are selected when an operation runs, as with libmongoc, so a
 /// server that cannot be reached fails the first operation.
 #[derive(Debug, Clone)]
+#[expect(clippy::struct_excessive_bools, reason = "the options are independent")]
 pub struct Manager {
     client: Client,
     observer: Observer,
@@ -119,12 +121,18 @@ enum Retry {
 }
 
 /// A command that runs in a database.
+#[expect(
+    clippy::struct_excessive_bools,
+    reason = "independent facts of the command"
+)]
 struct Run<'a> {
     database: &'a str,
     command: bson::Document,
     kind: CommandKind,
     retry: Retry,
     in_transaction: bool,
+    /// Whether the server's answer counts.
+    acknowledged: bool,
 }
 
 impl<'a> Run<'a> {
@@ -135,6 +143,7 @@ impl<'a> Run<'a> {
             kind: CommandKind::Raw,
             retry: Retry::Never,
             in_transaction: false,
+            acknowledged: true,
         }
     }
 
@@ -167,7 +176,7 @@ impl<'a> ExecuteOptions<'a> {
 
     /// Whether a write concern error is thrown. The methods that are not
     /// for writes leave it in the reply.
-    fn throws_write_concern_error(&self) -> bool {
+    const fn throws_write_concern_error(&self) -> bool {
         matches!(self.kind, CommandKind::Write | CommandKind::ReadWrite)
     }
 
@@ -177,50 +186,55 @@ impl<'a> ExecuteOptions<'a> {
 
     /// Takes the manager's read preference if there is no other. A
     /// transaction has its own.
-    fn inherit_read_preference(&mut self, manager: &'a Manager) -> Result<(), Thrown> {
-        if self.read_preference.is_some() {
-            return Ok(());
-        }
+    fn inherit_read_preference(&mut self, manager: &'a Manager) {
         if !self.in_transaction() {
-            self.read_preference = Some(&manager.read_preference);
-        } else if manager.read_preference.mode() != ReadPreference::PRIMARY {
-            return Err(Thrown::new(
-                exception::RUNTIME_EXCEPTION,
-                "Read preference in a transaction must be primary",
-                53,
-            ));
+            self.read_preference = self.read_preference.or(Some(&manager.read_preference));
         }
-        Ok(())
     }
 
     fn criteria(&self) -> Result<Option<SelectionCriteria>, Thrown> {
-        let Some(preference) = self
+        let preference = self
             .read_preference
-            .filter(|preference| preference.mode() != ReadPreference::PRIMARY)
-        else {
-            return Ok(None);
+            .filter(|preference| preference.mode() != ReadPreference::PRIMARY);
+        let Some(session) = self.session.filter(|session| session.is_in_transaction()) else {
+            return Ok(preference.map(ReadPreference::criteria));
         };
-        if self.in_transaction() {
-            return Err(Thrown::new(
+        let refused = |code| {
+            Err(Thrown::new(
                 exception::RUNTIME_EXCEPTION,
                 "Read preference in a transaction must be primary",
-                16,
-            ));
+                code,
+            ))
+        };
+        if preference.is_some() {
+            return refused(16);
         }
-        Ok(Some(preference.criteria()))
+        if matches!(self.kind, CommandKind::Raw | CommandKind::Read)
+            && !session.transaction_reads_primary()
+        {
+            return refused(53);
+        }
+        Ok(None)
     }
 
-    /// The checks of a write concern with a session.
-    fn check_write_concern(&self) -> Result<(), Thrown> {
-        let (Some(session), Some(concern)) = (self.session, self.write_concern) else {
+    /// Whether the server acknowledges the command.
+    fn is_acknowledged(&self) -> bool {
+        self.write_concern.is_none_or(WriteConcern::is_acknowledged)
+    }
+
+    /// The checks of a write concern with a session. `inherited` is the
+    /// one of the manager, which counts if there is no option.
+    fn check_write_concern(&self, inherited: Option<&WriteConcern>) -> Result<(), Thrown> {
+        let Some(session) = self.session else {
             return Ok(());
         };
-        if !concern.is_acknowledged() {
+        let concern = self.write_concern.or(inherited);
+        if concern.is_some_and(|concern| !concern.is_acknowledged()) {
             return Err(exception::invalid_argument(
                 "Cannot combine \"session\" option with an unacknowledged write concern",
             ));
         }
-        if session.is_in_transaction() {
+        if self.write_concern.is_some() && session.is_in_transaction() {
             return Err(Thrown::new(
                 exception::INVALID_ARGUMENT_EXCEPTION,
                 "Cannot set write concern after starting transaction",
@@ -463,6 +477,19 @@ impl Manager {
         let retry_reads = options.retry_reads.unwrap_or(true);
         let retry_writes = options.retry_writes.unwrap_or(true);
         let max_adaptive_retries = options.max_adaptive_retries.unwrap_or(2);
+        // The Rust driver looks for a replica set behind a single host.
+        if options.direct_connection.is_none()
+            && options.hosts.len() == 1
+            && options.repl_set_name.is_none()
+            && options.load_balanced != Some(true)
+            && !uri.starts_with("mongodb+srv://")
+        {
+            options.direct_connection = Some(true);
+        }
+        // Without background threads, libmongoc has no streaming monitor. A
+        // streaming one sees the recovery of a server only at its next answer,
+        // after up to 10 seconds.
+        options.server_monitoring_mode = Some(ServerMonitoringMode::Poll);
         options.driver_info = driver.or(options.driver_info);
         options.server_api = server_api.map(ServerApi::to_driver);
         let observer = Observer::default();
@@ -528,6 +555,7 @@ impl Manager {
 
     /// `createClientEncryption($options)`: always an error, as with an
     /// extension that was compiled without libmongocrypt.
+    #[expect(clippy::unused_self, reason = "the signature of the PHP method")]
     pub fn create_client_encryption(
         &self,
         _options: &PhpArray,
@@ -587,7 +615,14 @@ impl Manager {
 
     /// `startSession($options)`.
     pub fn start_session(&self, options: &PhpArray) -> Result<Session, Thrown> {
-        Session::start(&self.client, self.observer.clone(), options)
+        let mut inherited = php_array!["readPreference" => self.read_preference.clone().object()];
+        if !self.read_concern.is_default() {
+            inherited.insert("readConcern", self.read_concern.clone().object());
+        }
+        if !self.write_concern.is_default() {
+            inherited.insert("writeConcern", self.write_concern.clone().object());
+        }
+        Session::start(&self.client, self.observer.clone(), inherited, options)
     }
 
     /// `getServers()`: the servers that the manager knows. It knows none
@@ -653,7 +688,11 @@ impl Manager {
 
     /// The criteria of a command: the given ones, or the pinned server.
     fn criteria(&self, criteria: Option<SelectionCriteria>) -> Option<SelectionCriteria> {
-        self.pinned.as_deref().map(at_address).or(criteria)
+        match &self.pinned {
+            // The driver sends no read preference with a pinned server.
+            Some(address) if !self.observer.is_single() => Some(at_address(address)),
+            _ => criteria,
+        }
     }
 
     /// Runs `command` in no session of the caller.
@@ -678,6 +717,10 @@ impl Manager {
     }
 
     /// Runs a command, in `session` if there is one, and once more as its `retry` tells.
+    #[expect(
+        clippy::needless_pass_by_value,
+        reason = "each call makes its criteria"
+    )]
     fn run_with_retry(
         &self,
         mut run: Run<'_>,
@@ -696,7 +739,8 @@ impl Manager {
         }
         let database = run.database;
         self.repeat(&run, |command| {
-            self.client
+            let result = self
+                .client
                 .database(database)
                 .run_command(command)
                 .optional(self.criteria(criteria.clone()), |action, criteria| {
@@ -705,7 +749,11 @@ impl Manager {
                 .optional(session.as_deref_mut(), |action, session| {
                     action.session(session)
                 })
-                .run()
+                .run();
+            if let (Err(error), Some(session)) = (&result, session.as_deref()) {
+                self.observer.note_error(session, error);
+            }
+            result
         })
     }
 
@@ -717,6 +765,15 @@ impl Manager {
         mut send: impl FnMut(bson::Document) -> Result<bson::Document, Error>,
     ) -> Result<bson::Document, Thrown> {
         self.observer.observe(|delivery| {
+            if !run.acknowledged {
+                delivery.ignore_replies();
+                return match send(run.command.clone()) {
+                    Err(error) if error.server_response().is_none() => {
+                        Err(from_command_error(&error, run.name(), run.database))
+                    }
+                    _ => Ok(unacknowledged_reply()),
+                };
+            }
             let first = self.send_overloaded(run, delivery, &mut send);
             let again = match (&first, run.retry) {
                 (Err(error), Retry::Read) => is_retryable_read(error),
@@ -835,6 +892,7 @@ impl Manager {
             kind: options.kind,
             retry: options.retry,
             in_transaction: options.in_transaction(),
+            acknowledged: options.is_acknowledged(),
         };
         let Some(session) = options.session else {
             if run.retry != Retry::Write {
@@ -883,6 +941,7 @@ impl Manager {
             kind: options.kind,
             retry: options.retry,
             in_transaction: options.in_transaction(),
+            acknowledged: options.is_acknowledged(),
         };
         let (reply, session, address) =
             if let (Some(session), Some(object)) = (options.session, session_object) {
@@ -1009,7 +1068,7 @@ impl Manager {
         match kind {
             CommandKind::Read => {
                 parsed.write_concern = None;
-                parsed.inherit_read_preference(self)?;
+                parsed.inherit_read_preference(self);
             }
             CommandKind::Write => {
                 parsed.read_concern = None;
@@ -1018,15 +1077,16 @@ impl Manager {
             CommandKind::ReadWrite => parsed.read_preference = None,
             CommandKind::Raw => {}
         }
-        parsed.check_write_concern()?;
+        let is_write = matches!(kind, CommandKind::Write | CommandKind::ReadWrite);
+        parsed.check_write_concern(is_write.then_some(&self.write_concern))?;
         if !parsed.in_transaction() {
             if matches!(kind, CommandKind::Read | CommandKind::ReadWrite) {
                 parsed.read_concern = parsed.read_concern.or(Some(&self.read_concern));
             }
-            if matches!(kind, CommandKind::Write | CommandKind::ReadWrite) {
+            if is_write {
                 parsed.write_concern = parsed
                     .write_concern
-                    .or(Some(&self.write_concern).filter(|concern| !concern.is_default()));
+                    .or_else(|| Some(&self.write_concern).filter(|concern| !concern.is_default()));
             }
         }
         let mut document = command.document().clone();
@@ -1084,7 +1144,7 @@ impl Manager {
     ) -> Result<Cursor, Thrown> {
         let (database, collection) = split_namespace(namespace)?;
         let mut parsed = ExecuteOptions::parse(options)?;
-        parsed.inherit_read_preference(self)?;
+        parsed.inherit_read_preference(self);
         let mut command = query.command(collection);
         if !self.read_concern.is_default()
             && !parsed.in_transaction()
@@ -1130,7 +1190,7 @@ impl Manager {
             ));
         }
         let mut parsed = ExecuteOptions::parse(options)?;
-        parsed.check_write_concern()?;
+        parsed.check_write_concern(Some(&self.write_concern))?;
         let in_transaction = parsed.in_transaction();
         let write_concern = parsed.write_concern.unwrap_or(&self.write_concern);
         let acknowledged = write_concern.is_acknowledged();
@@ -1145,9 +1205,11 @@ impl Manager {
                 22,
             ));
         }
+        parsed.write_concern = (!in_transaction).then_some(write_concern);
         parsed.kind = CommandKind::Write;
         let mut result = WriteResult {
             acknowledged,
+            write_concern: write_concern.clone(),
             ..WriteResult::default()
         };
         let mut start = 0;
@@ -1227,8 +1289,9 @@ impl Manager {
                 22,
             ));
         }
-        parsed.check_write_concern()?;
+        parsed.check_write_concern(Some(&self.write_concern))?;
         let write_concern = parsed.write_concern.unwrap_or(&self.write_concern);
+        parsed.write_concern = (!in_transaction).then_some(write_concern);
         parsed.kind = CommandKind::Write;
         let batches = bulk.start(write_concern.is_acknowledged())?;
         let mut outcome = Outcome::new(bulk, write_concern.is_acknowledged())?;
@@ -1352,7 +1415,7 @@ fn check_write_concern_error(reply: &bson::Document) -> Result<(), Thrown> {
 
 /// The `BulkWriteException` of a write command that failed as a whole:
 /// with the server's message, or after the exception of another error.
-fn command_failed(thrown: Thrown, result: WriteResult) -> Thrown {
+fn command_failed(thrown: Thrown, mut result: WriteResult) -> Thrown {
     let labels: Vec<String> = match thrown.property("errorLabels") {
         Some(Value::Array(labels)) => labels
             .values()
@@ -1365,6 +1428,9 @@ fn command_failed(thrown: Thrown, result: WriteResult) -> Thrown {
     if !server && exception::is_a(&thrown.class, exception::INVALID_ARGUMENT_EXCEPTION) {
         return thrown;
     }
+    result
+        .error_replies
+        .extend(thrown.property("resultDocument").cloned());
     let result = Value::new_object(result);
     let failed = if server {
         Thrown::new(
@@ -1516,6 +1582,7 @@ impl PhpObject for Manager {
 /// `MongoDB\Driver\Server`: a server of the topology. The operations run
 /// on the server through [`Server::manager()`].
 #[derive(Debug, Clone)]
+#[expect(clippy::struct_field_names, reason = "the name in PHP and in MongoDB")]
 pub struct Server {
     manager: Manager,
     address: String,

@@ -20,6 +20,7 @@ use php2rs_ext_mongodb::driver::{Manager, ReadPreference};
 use php2rs_ext_mongodb::exception::RUNTIME_EXCEPTION;
 
 use super::{Aggregate, Check, codec, intersect};
+use crate::codec::DocumentCodecObject;
 use crate::functions::{option, select_server};
 use crate::model::ChangeStreamIterator;
 use crate::model::change_stream_iterator::{reply_batch, with_subscriber};
@@ -102,7 +103,7 @@ pub struct Watch {
     pipeline: PhpArray,
     aggregate_options: PhpArray,
     change_stream_options: PhpArray,
-    codec: Option<crate::codec::DocumentCodecObject>,
+    codec: Option<DocumentCodecObject>,
     has_resumed: bool,
     reply: Arc<ReplySubscriber>,
 }
@@ -275,9 +276,12 @@ impl Watch {
         }
         if let Some(token) = resume_token {
             self.change_stream_options.insert(resume_option, token);
-        } else if let Some(time) = self.reply.state()?.operation_time.clone() {
-            self.change_stream_options
-                .insert("startAtOperationTime", time);
+        } else {
+            let time = self.reply.state()?.operation_time.clone();
+            if let Some(time) = time {
+                self.change_stream_options
+                    .insert("startAtOperationTime", time);
+            }
         }
         self.change_stream_iterator(server.manager())
     }
@@ -298,7 +302,7 @@ fn check_options(options: &PhpArray) -> Result<(), Thrown> {
         ));
     }
     check.string("fullDocumentBeforeChange")?;
-    if let Some(Value::Null) = options.get(&Key::from("readPreference")) {
+    if matches!(options.get(&Key::from("readPreference")), Some(Value::Null)) {
         return Err(exception::invalid_type(
             "\"readPreference\" option",
             &Value::Null,

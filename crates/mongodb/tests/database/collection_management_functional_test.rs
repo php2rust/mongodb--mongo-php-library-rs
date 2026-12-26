@@ -121,5 +121,5 @@ fn testListCollectionNamesWithFilter() {
         .database()
         .list_collection_names(&name_filter(&fixture))
         .unwrap();
-    assert_eq!([fixture.collection.clone()], names.as_slice());
+    assert_eq!([fixture.collection], names.as_slice());
 }

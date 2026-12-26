@@ -115,20 +115,21 @@ impl ChangeStream {
     }
 
     /// `next()`: resumes the change stream after an error that passes.
+    #[expect(
+        clippy::should_implement_trait,
+        reason = "the PHP method, which gives no item"
+    )]
     pub fn next(&mut self) -> Result<(), Thrown> {
         let result = self
             .iterator
             .next()
-            .and_then(|()| self.on_iteration(self.has_advanced));
+            .map(|()| self.on_iteration(self.has_advanced));
         result.or_else(|thrown| self.resume_or_throw(thrown))
     }
 
     /// `rewind()`.
     pub fn rewind(&mut self) -> Result<(), Thrown> {
-        let result = self
-            .iterator
-            .rewind()
-            .and_then(|()| self.on_iteration(false));
+        let result = self.iterator.rewind().map(|()| self.on_iteration(false));
         result.or_else(|thrown| self.resume_or_throw(thrown))
     }
 
@@ -166,7 +167,7 @@ impl ChangeStream {
     }
 
     /// `onIteration()`: a closed cursor cannot resume.
-    fn on_iteration(&mut self, increment_key: bool) -> Result<(), Thrown> {
+    fn on_iteration(&mut self, increment_key: bool) {
         if self.iterator.inner().id_number() == 0 {
             self.resume_callable = None;
         }
@@ -176,7 +177,6 @@ impl ChangeStream {
             }
             self.has_advanced = true;
         }
-        Ok(())
     }
 
     fn resume(&mut self) -> Result<(), Thrown> {
@@ -189,7 +189,8 @@ impl ChangeStream {
         self.iterator = resume(token, self.has_advanced)?;
         self.iterator.rewind()?;
         self.set_codec_type_map()?;
-        self.on_iteration(self.has_advanced)
+        self.on_iteration(self.has_advanced);
+        Ok(())
     }
 
     fn resume_or_throw(&mut self, thrown: Thrown) -> Result<(), Thrown> {

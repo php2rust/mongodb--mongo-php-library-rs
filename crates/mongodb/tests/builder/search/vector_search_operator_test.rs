@@ -12,7 +12,7 @@ fn testANNBasic() -> Result<(), Thrown> {
         stage::search(
             search::vector_search(
                 "plot_embedding",
-                php_array![-0.0016261312, -0.028070757, -0.011342932],
+                php_array![-0.001_626_131_2, -0.028_070_757, -0.011_342_932],
                 10,
                 Optional::Undefined,
                 150,
@@ -47,7 +47,7 @@ fn testANNFilter() -> Result<(), Thrown> {
         stage::search(
             search::vector_search(
                 "plot_embedding",
-                php_array![0.02421053, -0.022372592, -0.006231137],
+                php_array![0.024_210_53, -0.022_372_592, -0.006_231_137],
                 10,
                 Optional::Undefined,
                 150,
@@ -91,7 +91,7 @@ fn testANNWithoutNumCandidates() -> Result<(), Thrown> {
         stage::search(
             search::vector_search(
                 "plot_embedding",
-                php_array![-0.0016261312, -0.028070757, -0.011342932],
+                php_array![-0.001_626_131_2, -0.028_070_757, -0.011_342_932],
                 10,
                 Optional::Undefined,
                 Optional::Undefined,
@@ -126,7 +126,7 @@ fn testENN() -> Result<(), Thrown> {
         stage::search(
             search::vector_search(
                 "plot_embedding",
-                php_array![-0.006954097, -0.009932499, -0.001311474],
+                php_array![-0.006_954_097, -0.009_932_499, -0.001_311_474],
                 10,
                 true,
                 Optional::Undefined,

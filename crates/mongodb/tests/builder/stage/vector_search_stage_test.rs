@@ -13,7 +13,7 @@ fn testANNBasic() -> Result<(), Thrown> {
             "vector_index",
             10,
             "plot_embedding",
-            php_array![-0.0016261312, -0.028070757, -0.011342932],
+            php_array![-0.001_626_131_2, -0.028_070_757, -0.011_342_932],
             Optional::Undefined,
             Optional::Undefined,
             150,
@@ -40,7 +40,7 @@ fn testANNFilter() -> Result<(), Thrown> {
             "vector_index",
             10,
             "plot_embedding",
-            php_array![0.02421053, -0.022372592, -0.006231137],
+            php_array![0.024_210_53, -0.022_372_592, -0.006_231_137],
             Optional::Undefined,
             query::and(php_array![query::query(
                 php_array!["year" => query::lt(1975)?]
@@ -70,7 +70,7 @@ fn testANNWithoutNumCandidates() -> Result<(), Thrown> {
             "vector_index",
             10,
             "plot_embedding",
-            php_array![-0.0016261312, -0.028070757, -0.011342932],
+            php_array![-0.001_626_131_2, -0.028_070_757, -0.011_342_932],
             Optional::Undefined,
             Optional::Undefined,
             Optional::Undefined,
@@ -155,7 +155,7 @@ fn testENN() -> Result<(), Thrown> {
             "vector_index",
             10,
             "plot_embedding",
-            php_array![-0.006954097, -0.009932499, -0.001311474],
+            php_array![-0.006_954_097, -0.009_932_499, -0.001_311_474],
             true,
             Optional::Undefined,
             Optional::Undefined,
@@ -183,12 +183,12 @@ fn testNestedField() -> Result<(), Thrown> {
             5,
             "reviews.comments_embedding",
             php_array![
-                0.010745884850621223,
-                -0.035673413425683975,
-                -0.09298479557037354
+                0.010_745_884_850_621_223,
+                -0.035_673_413_425_683_975,
+                -0.092_984_795_570_373_54
             ],
             Optional::Undefined,
-            query::query(php_array!["reviews.date" => query::gte(date_time(946684800))?])?,
+            query::query(php_array!["reviews.date" => query::gte(date_time(946_684_800))?])?,
             100,
             Optional::Undefined,
             php_array!["scoreMode" => "avg"],
@@ -222,9 +222,9 @@ fn testStoredSource() -> Result<(), Thrown> {
             10,
             "plot_embedding",
             php_array![
-                -0.03994801267981529,
-                -0.016522614285349846,
-                -0.008775344118475914
+                -0.039_948_012_679_815_29,
+                -0.016_522_614_285_349_846,
+                -0.008_775_344_118_475_914
             ],
             Optional::Undefined,
             query::and(php_array![

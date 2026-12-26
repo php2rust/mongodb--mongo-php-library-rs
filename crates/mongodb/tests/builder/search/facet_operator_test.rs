@@ -16,8 +16,8 @@ fn testFacet() -> Result<(), Thrown> {
                 ]),
                 search::near(
                     "released",
-                    utc_date_time(930787200000),
-                    7776000000,
+                    utc_date_time(930_787_200_000),
+                    7_776_000_000,
                     Optional::Undefined,
                 )?,
             )?,

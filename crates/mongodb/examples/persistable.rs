@@ -1,7 +1,9 @@
 //! Objects that become documents, and documents that become objects of the
 //! same class.
 //!
-//! Upstream: mongodb/mongodb examples/persistable.php
+//! After `examples/persistable.php` of mongodb/mongodb.
+//!
+//! Upstream: none
 
 use std::env;
 #[expect(clippy::disallowed_types, reason = "a factory is shared")]
@@ -36,11 +38,11 @@ impl Persistable {
         }
     }
 
-    fn entry(name: &str, emails: impl IntoIterator<Item = Self>) -> Result<Self, Thrown> {
+    fn entry(name: &str, emails: impl IntoIterator<Item = Self>) -> Self {
         let emails = PhpArray::list(emails.into_iter().map(Value::new_object));
         let id = ObjectId::generate().object();
         let fields = php_array!["_id" => id, "name" => name, "emails" => emails];
-        Ok(Self::new(Self::ENTRY, fields))
+        Self::new(Self::ENTRY, fields)
     }
 
     fn email(kind: &str, address: &str) -> Self {
@@ -51,8 +53,7 @@ impl Persistable {
     }
 
     fn fields(&self) -> PhpArray {
-        let fields = self.fields.lock();
-        fields.unwrap_or_else(|error| error.into_inner()).clone()
+        self.fields.lock().map_or_default(|fields| fields.clone())
     }
 
     /// The field `name` as text.
@@ -108,7 +109,7 @@ pub fn run(print: fn(&str)) -> Result<(), Thrown> {
             Persistable::email("work", "alcaeus@example.com"),
             Persistable::email("private", "secret@example.com"),
         ],
-    )?;
+    );
     collection.insert_one(&Value::new_object(entry), &none)?;
 
     let found = collection.find_one(&none.clone().into(), &none)?;

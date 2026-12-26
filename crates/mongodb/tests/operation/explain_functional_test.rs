@@ -54,6 +54,10 @@ fn explain(fixture: &Functional, operation: &dyn Explainable, verbosity: &str) -
 
 /// `assertExplainResult()`.
 #[track_caller]
+#[expect(
+    clippy::fn_params_excessive_bools,
+    reason = "the arguments of the PHP method"
+)]
 fn assert_explain_result(result: &Value, stats: bool, all_plans: bool) {
     let result = match get(result, "shards") {
         Some(Value::Array(shards)) => shards.values().next().unwrap().clone(),
@@ -362,6 +366,10 @@ fn testFindMaxAwait() {
 }
 
 /// The `bypassDocumentValidation` of the explained update.
+#[expect(
+    clippy::option_option,
+    reason = "no server, or a command without the option"
+)]
 fn bypass_document_validation(test: &str, bypass: bool) -> Option<Option<Value>> {
     let fixture = functional(test)?;
     fixture.create_fixtures(3);

@@ -90,10 +90,10 @@ fn testGeometry() -> Result<(), Thrown> {
                 object(php_array![
                     "type" => "Polygon",
                     "coordinates" => php_array![php_array![
-                        php_array![-161.323242, 22.512557],
-                        php_array![-152.446289, 22.065278],
-                        php_array![-156.09375, 17.811456],
-                        php_array![-161.323242, 22.512557],
+                        php_array![-161.323_242, 22.512_557],
+                        php_array![-152.446_289, 22.065_278],
+                        php_array![-156.09375, 17.811_456],
+                        php_array![-161.323_242, 22.512_557],
                     ]],
                 ]),
                 Optional::Undefined,

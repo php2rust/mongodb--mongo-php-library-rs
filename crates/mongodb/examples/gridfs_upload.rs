@@ -1,6 +1,8 @@
 //! Copies from a stream to `GridFS`, and back.
 //!
-//! Upstream: mongodb/mongodb examples/gridfs_upload.php
+//! After `examples/gridfs_upload.php` of mongodb/mongodb.
+//!
+//! Upstream: none
 
 use std::env;
 

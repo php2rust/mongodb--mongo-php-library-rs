@@ -833,7 +833,7 @@ fn unexpected_in_type(kind: Kind, key: &str, token: &Token) -> Thrown {
     }
 }
 
-fn date_time(milliseconds: i64) -> Bson {
+const fn date_time(milliseconds: i64) -> Bson {
     Bson::DateTime(bson::DateTime::from_millis(milliseconds))
 }
 

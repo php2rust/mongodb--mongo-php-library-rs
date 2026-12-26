@@ -998,8 +998,8 @@ tests/GridFS/WritableStreamFunctionalTest.php	WritableStreamFunctionalTest::test
 tests/LogNonGenuineHostTest.php	LogNonGenuineHostTest::testCosmosUriLogsInfoMessage	ported	crates/mongodb/tests/psr_log_adapter_test.rs::testCosmosUriLogsInfoMessage
 tests/LogNonGenuineHostTest.php	LogNonGenuineHostTest::testDocumentDbUriLogsInfoMessage	ported	crates/mongodb/tests/psr_log_adapter_test.rs::testDocumentDbUriLogsInfoMessage
 tests/LogNonGenuineHostTest.php	LogNonGenuineHostTest::testGenuineUriDoesNotLog	ported	crates/mongodb/tests/psr_log_adapter_test.rs::testGenuineUriDoesNotLog
-tests/Model/AutoEncryptionOptionsTest.php	AutoEncryptionOptionsTest::testFromArray	ported	crates/mongodb/tests/model/driver_options_test.rs::testFromArray
-tests/Model/AutoEncryptionOptionsTest.php	AutoEncryptionOptionsTest::testFromArrayFailsForInvalidOptions	ported	crates/mongodb/tests/model/driver_options_test.rs::testFromArrayFailsForInvalidOptions
+tests/Model/AutoEncryptionOptionsTest.php	AutoEncryptionOptionsTest::testFromArray	ported	crates/mongodb/tests/model/auto_encryption_options_test.rs::testFromArray
+tests/Model/AutoEncryptionOptionsTest.php	AutoEncryptionOptionsTest::testFromArrayFailsForInvalidOptions	ported	crates/mongodb/tests/model/auto_encryption_options_test.rs::testFromArrayFailsForInvalidOptions
 tests/Model/BSONArrayTest.php	BSONArrayTest::testBsonSerializeReindexesKeys	ported	crates/mongodb/tests/model/bson_array_test.rs::testBsonSerializeReindexesKeys
 tests/Model/BSONArrayTest.php	BSONArrayTest::testClone	ported	crates/mongodb/tests/model/bson_array_test.rs::testClone
 tests/Model/BSONArrayTest.php	BSONArrayTest::testCloneRespectsUncloneableObjects	ported	crates/mongodb/tests/model/bson_array_test.rs::testCloneRespectsUncloneableObjects
@@ -1589,49 +1589,49 @@ tests/SpecTests/TransactionsConvenientApi/Prose2_ReturnValueTest.php	Prose2_Retu
 tests/SpecTests/TransactionsConvenientApi/Prose4_RetryBackoffIsEnforcedTest.php	Prose4_RetryBackoffIsEnforcedTest::testBackoffIsEnforced	ported	crates/mongodb/tests/spec/retry_prose_test.rs::testBackoffIsEnforced
 tests/SpecTests/TransactionsSpecTest.php	TransactionsSpecTest::testRunningNonTransactionOperationOnPinnedSessionUnpinsSession	n/a: needs a sharded cluster; upstream skips it on other servers	
 tests/SpecTests/TransactionsSpecTest.php	TransactionsSpecTest::testStartingNewTransactionOnPinnedSessionUnpinsSession	n/a: needs a sharded cluster; upstream skips it on other servers	
-tests/UnifiedSpecTests/Constraint/IsBsonTypeTest.php	IsBsonTypeTest::testAny	pending	
-tests/UnifiedSpecTests/Constraint/IsBsonTypeTest.php	IsBsonTypeTest::testAnyExcludesStream	pending	
-tests/UnifiedSpecTests/Constraint/IsBsonTypeTest.php	IsBsonTypeTest::testAnyOf	pending	
-tests/UnifiedSpecTests/Constraint/IsBsonTypeTest.php	IsBsonTypeTest::testAnyOfWithNumberAlias	pending	
-tests/UnifiedSpecTests/Constraint/IsBsonTypeTest.php	IsBsonTypeTest::testConstraint	pending	
-tests/UnifiedSpecTests/Constraint/IsBsonTypeTest.php	IsBsonTypeTest::testErrorMessage	pending	
-tests/UnifiedSpecTests/Constraint/IsBsonTypeTest.php	IsBsonTypeTest::testTypeArray	pending	
-tests/UnifiedSpecTests/Constraint/IsBsonTypeTest.php	IsBsonTypeTest::testTypeJavascript	pending	
-tests/UnifiedSpecTests/Constraint/IsBsonTypeTest.php	IsBsonTypeTest::testTypeJavascriptWithScope	pending	
-tests/UnifiedSpecTests/Constraint/IsBsonTypeTest.php	IsBsonTypeTest::testTypeObject	pending	
-tests/UnifiedSpecTests/Constraint/MatchesTest.php	MatchesTest::testDoNotAllowExtraRootKeys	pending	
-tests/UnifiedSpecTests/Constraint/MatchesTest.php	MatchesTest::testDoNotAllowOperators	pending	
-tests/UnifiedSpecTests/Constraint/MatchesTest.php	MatchesTest::testErrorMessages	pending	
-tests/UnifiedSpecTests/Constraint/MatchesTest.php	MatchesTest::testMatchesDocument	pending	
-tests/UnifiedSpecTests/Constraint/MatchesTest.php	MatchesTest::testOperatorExists	pending	
-tests/UnifiedSpecTests/Constraint/MatchesTest.php	MatchesTest::testOperatorMatchAsDocument	pending	
-tests/UnifiedSpecTests/Constraint/MatchesTest.php	MatchesTest::testOperatorMatchAsRoot	pending	
-tests/UnifiedSpecTests/Constraint/MatchesTest.php	MatchesTest::testOperatorMatchesEntity	pending	
-tests/UnifiedSpecTests/Constraint/MatchesTest.php	MatchesTest::testOperatorMatchesHexBytes	pending	
-tests/UnifiedSpecTests/Constraint/MatchesTest.php	MatchesTest::testOperatorSessionLsid	pending	
-tests/UnifiedSpecTests/Constraint/MatchesTest.php	MatchesTest::testOperatorSyntaxValidation	pending	
-tests/UnifiedSpecTests/Constraint/MatchesTest.php	MatchesTest::testOperatorType	pending	
-tests/UnifiedSpecTests/Constraint/MatchesTest.php	MatchesTest::testOperatorUnsetOrMatches	pending	
-tests/UnifiedSpecTests/Constraint/MatchesTest.php	MatchesTest::testOperatorUnsetOrMatchesWithNestedOperator	pending	
-tests/UnifiedSpecTests/Constraint/MatchesTest.php	MatchesTest::testStrictNumericComparison	pending	
-tests/UnifiedSpecTests/UnifiedSpecTest.php	UnifiedSpecTest::testCausalConsistency	pending	
-tests/UnifiedSpecTests/UnifiedSpecTest.php	UnifiedSpecTest::testChangeStreams	pending	
+tests/UnifiedSpecTests/Constraint/IsBsonTypeTest.php	IsBsonTypeTest::testAny	ported	crates/mongodb/tests/unified/is_bson_type_test.rs::testAny
+tests/UnifiedSpecTests/Constraint/IsBsonTypeTest.php	IsBsonTypeTest::testAnyExcludesStream	ported	crates/mongodb/tests/unified/is_bson_type_test.rs::testAnyExcludesStream
+tests/UnifiedSpecTests/Constraint/IsBsonTypeTest.php	IsBsonTypeTest::testAnyOf	ported	crates/mongodb/tests/unified/is_bson_type_test.rs::testAnyOf
+tests/UnifiedSpecTests/Constraint/IsBsonTypeTest.php	IsBsonTypeTest::testAnyOfWithNumberAlias	ported	crates/mongodb/tests/unified/is_bson_type_test.rs::testAnyOfWithNumberAlias
+tests/UnifiedSpecTests/Constraint/IsBsonTypeTest.php	IsBsonTypeTest::testConstraint	ported	crates/mongodb/tests/unified/is_bson_type_test.rs::testConstraint
+tests/UnifiedSpecTests/Constraint/IsBsonTypeTest.php	IsBsonTypeTest::testErrorMessage	ported	crates/mongodb/tests/unified/is_bson_type_test.rs::testErrorMessage
+tests/UnifiedSpecTests/Constraint/IsBsonTypeTest.php	IsBsonTypeTest::testTypeArray	ported	crates/mongodb/tests/unified/is_bson_type_test.rs::testTypeArray
+tests/UnifiedSpecTests/Constraint/IsBsonTypeTest.php	IsBsonTypeTest::testTypeJavascript	ported	crates/mongodb/tests/unified/is_bson_type_test.rs::testTypeJavascript
+tests/UnifiedSpecTests/Constraint/IsBsonTypeTest.php	IsBsonTypeTest::testTypeJavascriptWithScope	ported	crates/mongodb/tests/unified/is_bson_type_test.rs::testTypeJavascriptWithScope
+tests/UnifiedSpecTests/Constraint/IsBsonTypeTest.php	IsBsonTypeTest::testTypeObject	ported	crates/mongodb/tests/unified/is_bson_type_test.rs::testTypeObject
+tests/UnifiedSpecTests/Constraint/MatchesTest.php	MatchesTest::testDoNotAllowExtraRootKeys	ported	crates/mongodb/tests/unified/matches_test.rs::testDoNotAllowExtraRootKeys
+tests/UnifiedSpecTests/Constraint/MatchesTest.php	MatchesTest::testDoNotAllowOperators	ported	crates/mongodb/tests/unified/matches_test.rs::testDoNotAllowOperators
+tests/UnifiedSpecTests/Constraint/MatchesTest.php	MatchesTest::testErrorMessages	ported	crates/mongodb/tests/unified/matches_test.rs::testErrorMessages
+tests/UnifiedSpecTests/Constraint/MatchesTest.php	MatchesTest::testMatchesDocument	ported	crates/mongodb/tests/unified/matches_test.rs::testMatchesDocument
+tests/UnifiedSpecTests/Constraint/MatchesTest.php	MatchesTest::testOperatorExists	ported	crates/mongodb/tests/unified/matches_test.rs::testOperatorExists
+tests/UnifiedSpecTests/Constraint/MatchesTest.php	MatchesTest::testOperatorMatchAsDocument	ported	crates/mongodb/tests/unified/matches_test.rs::testOperatorMatchAsDocument
+tests/UnifiedSpecTests/Constraint/MatchesTest.php	MatchesTest::testOperatorMatchAsRoot	ported	crates/mongodb/tests/unified/matches_test.rs::testOperatorMatchAsRoot
+tests/UnifiedSpecTests/Constraint/MatchesTest.php	MatchesTest::testOperatorMatchesEntity	ported	crates/mongodb/tests/unified/matches_test.rs::testOperatorMatchesEntity
+tests/UnifiedSpecTests/Constraint/MatchesTest.php	MatchesTest::testOperatorMatchesHexBytes	ported	crates/mongodb/tests/unified/matches_test.rs::testOperatorMatchesHexBytes
+tests/UnifiedSpecTests/Constraint/MatchesTest.php	MatchesTest::testOperatorSessionLsid	ported	crates/mongodb/tests/unified/matches_test.rs::testOperatorSessionLsid
+tests/UnifiedSpecTests/Constraint/MatchesTest.php	MatchesTest::testOperatorSyntaxValidation	ported	crates/mongodb/tests/unified/matches_test.rs::testOperatorSyntaxValidation
+tests/UnifiedSpecTests/Constraint/MatchesTest.php	MatchesTest::testOperatorType	ported	crates/mongodb/tests/unified/matches_test.rs::testOperatorType
+tests/UnifiedSpecTests/Constraint/MatchesTest.php	MatchesTest::testOperatorUnsetOrMatches	ported	crates/mongodb/tests/unified/matches_test.rs::testOperatorUnsetOrMatches
+tests/UnifiedSpecTests/Constraint/MatchesTest.php	MatchesTest::testOperatorUnsetOrMatchesWithNestedOperator	ported	crates/mongodb/tests/unified/matches_test.rs::testOperatorUnsetOrMatchesWithNestedOperator
+tests/UnifiedSpecTests/Constraint/MatchesTest.php	MatchesTest::testStrictNumericComparison	ported	crates/mongodb/tests/unified/matches_test.rs::testStrictNumericComparison
+tests/UnifiedSpecTests/UnifiedSpecTest.php	UnifiedSpecTest::testCausalConsistency	ported	crates/mongodb/tests/unified/unified_spec_test.rs::testCausalConsistency
+tests/UnifiedSpecTests/UnifiedSpecTest.php	UnifiedSpecTest::testChangeStreams	ported	crates/mongodb/tests/unified/unified_spec_test.rs::testChangeStreams
 tests/UnifiedSpecTests/UnifiedSpecTest.php	UnifiedSpecTest::testClientSideEncryption	n/a: encryption needs libmongocrypt, which this port does not have	
-tests/UnifiedSpecTests/UnifiedSpecTest.php	UnifiedSpecTest::testCollectionManagement	pending	
-tests/UnifiedSpecTests/UnifiedSpecTest.php	UnifiedSpecTest::testCommandMonitoring	pending	
-tests/UnifiedSpecTests/UnifiedSpecTest.php	UnifiedSpecTest::testCrud	pending	
-tests/UnifiedSpecTests/UnifiedSpecTest.php	UnifiedSpecTest::testFailingTests	pending	
-tests/UnifiedSpecTests/UnifiedSpecTest.php	UnifiedSpecTest::testGridFS	pending	
-tests/UnifiedSpecTests/UnifiedSpecTest.php	UnifiedSpecTest::testIndexManagement	pending	
-tests/UnifiedSpecTests/UnifiedSpecTest.php	UnifiedSpecTest::testLoadBalancers	pending	
-tests/UnifiedSpecTests/UnifiedSpecTest.php	UnifiedSpecTest::testPassingTests	pending	
-tests/UnifiedSpecTests/UnifiedSpecTest.php	UnifiedSpecTest::testReadWriteConcern	pending	
-tests/UnifiedSpecTests/UnifiedSpecTest.php	UnifiedSpecTest::testRetryableReads	pending	
-tests/UnifiedSpecTests/UnifiedSpecTest.php	UnifiedSpecTest::testRetryableWrites	pending	
-tests/UnifiedSpecTests/UnifiedSpecTest.php	UnifiedSpecTest::testRunCommand	pending	
-tests/UnifiedSpecTests/UnifiedSpecTest.php	UnifiedSpecTest::testSessions	pending	
-tests/UnifiedSpecTests/UnifiedSpecTest.php	UnifiedSpecTest::testTransactions	pending	
-tests/UnifiedSpecTests/UnifiedSpecTest.php	UnifiedSpecTest::testTransactionsConvenientApi	pending	
-tests/UnifiedSpecTests/UnifiedSpecTest.php	UnifiedSpecTest::testVersionedApi	pending	
-tests/UnifiedSpecTests/UnifiedSpecTest.php	UnifiedSpecTest::testWriteConcernErrors	pending	
-tests/UnifiedSpecTests/UnifiedTestRunnerTest.php	UnifiedTestRunnerTest::testEntityMapObserver	pending	
+tests/UnifiedSpecTests/UnifiedSpecTest.php	UnifiedSpecTest::testCollectionManagement	ported	crates/mongodb/tests/unified/unified_spec_test.rs::testCollectionManagement
+tests/UnifiedSpecTests/UnifiedSpecTest.php	UnifiedSpecTest::testCommandMonitoring	ported	crates/mongodb/tests/unified/unified_spec_test.rs::testCommandMonitoring
+tests/UnifiedSpecTests/UnifiedSpecTest.php	UnifiedSpecTest::testCrud	ported	crates/mongodb/tests/unified/unified_spec_test.rs::testCrud
+tests/UnifiedSpecTests/UnifiedSpecTest.php	UnifiedSpecTest::testFailingTests	ported	crates/mongodb/tests/unified/unified_spec_test.rs::testFailingTests
+tests/UnifiedSpecTests/UnifiedSpecTest.php	UnifiedSpecTest::testGridFS	ported	crates/mongodb/tests/unified/unified_spec_test.rs::testGridFS
+tests/UnifiedSpecTests/UnifiedSpecTest.php	UnifiedSpecTest::testIndexManagement	ported	crates/mongodb/tests/unified/unified_spec_test.rs::testIndexManagement
+tests/UnifiedSpecTests/UnifiedSpecTest.php	UnifiedSpecTest::testLoadBalancers	ported	crates/mongodb/tests/unified/unified_spec_test.rs::testLoadBalancers
+tests/UnifiedSpecTests/UnifiedSpecTest.php	UnifiedSpecTest::testPassingTests	ported	crates/mongodb/tests/unified/unified_spec_test.rs::testPassingTests
+tests/UnifiedSpecTests/UnifiedSpecTest.php	UnifiedSpecTest::testReadWriteConcern	ported	crates/mongodb/tests/unified/unified_spec_test.rs::testReadWriteConcern
+tests/UnifiedSpecTests/UnifiedSpecTest.php	UnifiedSpecTest::testRetryableReads	ported	crates/mongodb/tests/unified/unified_spec_test.rs::testRetryableReads
+tests/UnifiedSpecTests/UnifiedSpecTest.php	UnifiedSpecTest::testRetryableWrites	ported	crates/mongodb/tests/unified/unified_spec_test.rs::testRetryableWrites
+tests/UnifiedSpecTests/UnifiedSpecTest.php	UnifiedSpecTest::testRunCommand	ported	crates/mongodb/tests/unified/unified_spec_test.rs::testRunCommand
+tests/UnifiedSpecTests/UnifiedSpecTest.php	UnifiedSpecTest::testSessions	ported	crates/mongodb/tests/unified/unified_spec_test.rs::testSessions
+tests/UnifiedSpecTests/UnifiedSpecTest.php	UnifiedSpecTest::testTransactions	ported	crates/mongodb/tests/unified/unified_spec_test.rs::testTransactions
+tests/UnifiedSpecTests/UnifiedSpecTest.php	UnifiedSpecTest::testTransactionsConvenientApi	ported	crates/mongodb/tests/unified/unified_spec_test.rs::testTransactionsConvenientApi
+tests/UnifiedSpecTests/UnifiedSpecTest.php	UnifiedSpecTest::testVersionedApi	ported	crates/mongodb/tests/unified/unified_spec_test.rs::testVersionedApi
+tests/UnifiedSpecTests/UnifiedSpecTest.php	UnifiedSpecTest::testWriteConcernErrors	ported	crates/mongodb/tests/unified/unified_spec_test.rs::testWriteConcernErrors
+tests/UnifiedSpecTests/UnifiedTestRunnerTest.php	UnifiedTestRunnerTest::testEntityMapObserver	ported	crates/mongodb/tests/unified/unified_test_runner_test.rs::testEntityMapObserver

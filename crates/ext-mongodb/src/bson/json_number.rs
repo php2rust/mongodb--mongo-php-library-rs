@@ -52,7 +52,9 @@ pub fn double_prefix(text: &str) -> Result<f64, Thrown> {
         hexadecimal
             .chars()
             .map_while(|c| c.to_digit(16))
-            .fold(0.0, |value, digit| value * 16.0 + f64::from(digit))
+            .fold(0.0, |value, digit| {
+                f64::mul_add(value, 16.0, f64::from(digit))
+            })
     } else {
         let Some(value) = decimal(&lower) else {
             return Ok(0.0);

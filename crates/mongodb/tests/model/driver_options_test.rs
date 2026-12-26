@@ -1,8 +1,7 @@
-//! Upstream: mongodb/mongodb tests/Model/DriverOptionsTest.php tests/Model/AutoEncryptionOptionsTest.php
+//! Upstream: mongodb/mongodb tests/Model/DriverOptionsTest.php
 
 use php2rs_compatibility_tools::value::{Key, PhpArray, Value, php_array};
-use php2rs_mongodb_mongodb::Client;
-use php2rs_mongodb_mongodb::model::{AutoEncryptionOptions, DriverOptions};
+use php2rs_mongodb_mongodb::model::DriverOptions;
 
 use crate::support::*;
 
@@ -125,37 +124,6 @@ fn testDriverInfo() {
 
     let (name, version, platform) = info("[]");
     assert_eq!("PHPLIB", name);
-    assert!(!version.is_empty());
+    assert_ne!(version, "");
     assert_eq!(None, platform);
-}
-
-/// `fromArrayProvider()`. `keyVaultClient` takes the manager of a client.
-#[test]
-fn testAutoEncryptionOptionsFromArray() {
-    let client = Client::new(None, &PhpArray::new(), &PhpArray::new()).unwrap();
-    let manager = client.manager().clone().object();
-    let with_manager = php_array!["keyVaultClient" => manager, "kmsProviders" => std_class()];
-    let extra = |foo: Value| {
-        jav(
-            "{'kmsProviders': {'foo': '?0', 'aws': {'foo': 'bar'}}, 'tlsProviders': [{'foo': 'bar'}], 'disableClientPersistence': false}",
-            &[foo],
-        )
-    };
-    for (options, expected) in [
-        (with_manager.clone(), with_manager),
-        (extra(Value::Array(PhpArray::new())), extra(std_class())),
-    ] {
-        let actual = AutoEncryptionOptions::from_array(&options)
-            .unwrap()
-            .to_array();
-        assert_equals(&Value::Array(expected), &Value::Array(actual));
-    }
-}
-
-#[test]
-fn testAutoEncryptionOptionsFromArrayFailsForInvalidOptions() {
-    expect_exception(
-        AutoEncryptionOptions::from_array(&php_array!["keyVaultClient" => std_class()]),
-        INVALID_ARGUMENT,
-    );
 }

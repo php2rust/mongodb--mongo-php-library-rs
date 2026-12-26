@@ -63,8 +63,8 @@ fn testDate() -> Result<(), Thrown> {
         stage::search(
             search::near(
                 "released",
-                utc_date_time(-1713657600000),
-                7776000000,
+                utc_date_time(-1_713_657_600_000),
+                7_776_000_000,
                 Optional::Undefined,
             )?,
             "releaseddate",

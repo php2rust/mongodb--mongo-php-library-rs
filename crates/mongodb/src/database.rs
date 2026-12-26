@@ -63,6 +63,10 @@ impl Database {
     }
 
     /// `aggregate($pipeline, $options)`: a database-level aggregation.
+    #[expect(
+        clippy::needless_pass_by_value,
+        reason = "a call gives a temporary value"
+    )]
     pub fn aggregate(
         &self,
         pipeline: impl PipelineArgument,
@@ -252,6 +256,10 @@ impl Database {
     }
 
     /// `watch($pipeline, $options)`: the changes in the database.
+    #[expect(
+        clippy::needless_pass_by_value,
+        reason = "a call gives a temporary value"
+    )]
     pub fn watch(
         &self,
         pipeline: impl PipelineArgument,

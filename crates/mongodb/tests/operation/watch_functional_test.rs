@@ -26,10 +26,10 @@ fn as_document(value: &Value) -> Option<&Document> {
 fn field(value: &Value, name: &str) -> Result<Value, Thrown> {
     let document = as_document(value).ok_or_else(|| exception::invalid_decodable_value(value))?;
     let field = document.get(name)?;
-    match as_document(&field) {
-        Some(document) => document.to_php(&TypeMap::default()),
-        None => Ok(field),
-    }
+    as_document(&field).map_or_else(
+        || Ok(field.clone()),
+        |document| document.to_php(&TypeMap::default()),
+    )
 }
 
 impl Decoder for EventCodec {
@@ -71,7 +71,7 @@ struct Watching {
     /// `$this->getPrimaryServer()`.
     server: Server,
     /// Fail points belong to the server: one test at a time.
-    _fail_points: Option<MutexGuard<'static, ()>>,
+    fail_points: Option<MutexGuard<'static, ()>>,
 }
 
 fn setup(test: &str) -> Option<Watching> {
@@ -80,14 +80,14 @@ fn setup(test: &str) -> Option<Watching> {
     Some(Watching {
         server: fixture.manager.select_server(None).unwrap(),
         fixture,
-        _fail_points: None,
+        fail_points: None,
     })
 }
 
-fn setup_fail_points(test: &str) -> Option<Watching> {
+fn setupfail_points(test: &str) -> Option<Watching> {
     let guard = fail_point_lock();
     let mut watching = setup(test)?;
-    watching._fail_points = Some(guard);
+    watching.fail_points = Some(guard);
     Some(watching)
 }
 
@@ -96,7 +96,7 @@ fn default_options() -> PhpArray {
 }
 
 impl Watching {
-    fn manager(&self) -> &Manager {
+    const fn manager(&self) -> &Manager {
         &self.fixture.manager
     }
 
@@ -234,7 +234,7 @@ fn testGetResumeTokenWithPostBatchResumeToken() {
 
 #[test]
 fn testResumeBeforeReceivingAnyResultsIncludesPostBatchResumeToken() {
-    let Some(test) = setup_fail_points("testResumeBeforeReceivingAnyResults") else {
+    let Some(test) = setupfail_points("testResumeBeforeReceivingAnyResults") else {
         return;
     };
     let operation = test.operation("[]", &PhpArray::new());
@@ -324,7 +324,7 @@ fn testNoChangeAfterResumeBeforeInsert() {
 
 #[test]
 fn testResumeMultipleTimesInSuccession() {
-    let Some(test) = setup_fail_points("testResumeMultipleTimesInSuccession") else {
+    let Some(test) = setupfail_points("testResumeMultipleTimesInSuccession") else {
         return;
     };
     let mut stream = test.watch(&PhpArray::new());
@@ -363,7 +363,7 @@ fn testResumeMultipleTimesInSuccession() {
 
 #[test]
 fn testKey() {
-    let Some(test) = setup_fail_points("testKey") else {
+    let Some(test) = setupfail_points("testKey") else {
         return;
     };
     let mut stream = test.watch(&PhpArray::new());
@@ -492,7 +492,7 @@ fn testRewindExtractsResumeTokenAndNextResumes() {
         assert!(!stream.valid());
         advance(&mut stream);
         let token = get(&current(&stream), id).unwrap();
-        let mut options = options.clone();
+        let mut options = options;
         options.insert("resumeAfter", token.clone());
         let mut stream = test.watch(&options);
         assert_token(&token, &stream);
@@ -524,7 +524,7 @@ fn assert_start_option(test: &str, name: &str) {
         test.insert("{'_id': 2, 'x': 'bar'}");
         advance(&mut stream);
         let token = get(&current(&stream), id).unwrap();
-        let mut options = options.clone();
+        let mut options = options;
         options.insert(name, token.clone());
         let mut stream = test.watch(&options);
         assert_token(&token, &stream);
@@ -625,7 +625,7 @@ fn testResumeTokenNotFoundDoesNotAdvanceKey() {
 
 #[test]
 fn testSessionPersistsAfterResume() {
-    let Some(test) = setup_fail_points("testSessionPersistsAfterResume") else {
+    let Some(test) = setupfail_points("testSessionPersistsAfterResume") else {
         return;
     };
     let operation = test.operation("[]", &PhpArray::new());
@@ -658,7 +658,7 @@ fn testSessionFreed() {
 
 #[test]
 fn testResumeRepeatsOriginalPipelineAndOptions() {
-    let Some(test) = setup_fail_points("testResumeRepeatsOriginalPipeline") else {
+    let Some(test) = setupfail_points("testResumeRepeatsOriginalPipeline") else {
         return;
     };
     let operation = test.operation("[]", &PhpArray::new());
@@ -704,7 +704,7 @@ fn testResumeRepeatsOriginalPipelineAndOptions() {
 
 #[test]
 fn testErrorDuringAggregateCommandDoesNotCauseResume() {
-    let Some(test) = setup_fail_points("testErrorDuringAggregateCommand") else {
+    let Some(test) = setupfail_points("testErrorDuringAggregateCommand") else {
         return;
     };
     let operation = test.operation("[]", &PhpArray::new());
@@ -726,12 +726,15 @@ fn testErrorDuringAggregateCommandDoesNotCauseResume() {
 
 #[test]
 fn testOriginalReadPreferenceIsPreservedOnResume() {
-    let Some(test) = setup_fail_points("testOriginalReadPreference") else {
+    let Some(test) = setupfail_points("testOriginalReadPreference") else {
         return;
     };
     let preference = ReadPreference::new(ReadPreference::SECONDARY).unwrap();
     let servers = test.manager().servers().unwrap();
-    if !servers.iter().any(|server| server.is_secondary()) {
+    if !servers
+        .iter()
+        .any(php2rs_ext_mongodb::driver::Server::is_secondary)
+    {
         eprintln!("skipped: Secondary is not available");
         return;
     }
@@ -770,7 +773,7 @@ fn testResumeTokenBehaviour() {
             let stream = test.watch(&options);
             assert_equals(&token, stream.resume_token().unwrap());
         }
-        let mut options = options.clone();
+        let mut options = options;
         options.insert("startAtOperationTime", operation_time);
         assert!(test.watch(&options).resume_token().is_none());
     }
@@ -791,7 +794,7 @@ fn resume_stage(test: &Watching, stream: &mut ChangeStream) -> Value {
 
 #[test]
 fn testResumingChangeStreamWithoutPreviousResultsIncludesStartAfterOption() {
-    let Some(test) = setup_fail_points("testResumingWithoutPreviousResults") else {
+    let Some(test) = setupfail_points("testResumingWithoutPreviousResults") else {
         return;
     };
     let mut stream = test.watch(&PhpArray::new());
@@ -807,7 +810,7 @@ fn testResumingChangeStreamWithoutPreviousResultsIncludesStartAfterOption() {
 
 #[test]
 fn testResumingChangeStreamWithPreviousResultsIncludesResumeAfterOption() {
-    let Some(test) = setup_fail_points("testResumingWithPreviousResults") else {
+    let Some(test) = setupfail_points("testResumingWithPreviousResults") else {
         return;
     };
     let mut stream = test.watch(&PhpArray::new());
@@ -827,7 +830,7 @@ fn testResumingChangeStreamWithPreviousResultsIncludesResumeAfterOption() {
 /// connection.
 #[test]
 fn testNextResumesAfterConnectionException() {
-    let Some(test) = setup_fail_points("testNextResumesAfterConnection") else {
+    let Some(test) = setupfail_points("testNextResumesAfterConnection") else {
         return;
     };
     let mut stream = test.watch(&PhpArray::new());

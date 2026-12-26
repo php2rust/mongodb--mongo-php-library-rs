@@ -29,7 +29,7 @@ fn testUsingExprWithConditionalStatements() -> Result<(), Thrown> {
         expression::multiply(php_array![expression::number_field_path("price")?, 0.75])?,
     )?;
     let pipeline = Pipeline::new(&php_array![stage::r#match(php_array![query::expr(
-        expression::lt(discounted_price.clone(), 5)?
+        expression::lt(discounted_price, 5)?
     )?])?])?;
     assert_same_pipeline("query", "ExprUsingExprWithConditionalStatements", &pipeline)
 }

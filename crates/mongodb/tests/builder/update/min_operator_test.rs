@@ -8,7 +8,7 @@ use crate::builder::support::{assert_same_update, utc_date_time};
 
 #[test]
 fn testUseMinToCompareDates() -> Result<(), Thrown> {
-    let update = update::min(php_array!["dateEntered" => utc_date_time(1380067200000)])?;
+    let update = update::min(php_array!["dateEntered" => utc_date_time(1_380_067_200_000)])?;
     assert_same_update("update", "MinUseMinToCompareDates", &update)
 }
 

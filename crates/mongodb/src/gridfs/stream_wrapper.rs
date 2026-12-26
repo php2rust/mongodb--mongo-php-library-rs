@@ -90,14 +90,16 @@ impl StreamWrapper {
 
     /// Runs `f` on the opened stream.
     fn with<T>(&self, f: impl FnOnce(&mut Stream) -> Result<T, Thrown>) -> Result<T, Thrown> {
-        match &mut *self.stream()? {
-            Some(stream) => f(stream),
-            None => Err(Thrown::new(
-                "AssertionError",
-                "assert($this->stream !== null)",
-                1,
-            )),
-        }
+        (*self.stream()?).as_mut().map_or_else(
+            || {
+                Err(Thrown::new(
+                    "AssertionError",
+                    "assert($this->stream !== null)",
+                    1,
+                ))
+            },
+            f,
+        )
     }
 
     /// `getFile()`: the raw file document.
@@ -217,11 +219,11 @@ pub(super) fn path_part(path: &[u8], index: usize) -> &[u8] {
         .unwrap_or_default()
 }
 
-pub(super) fn is_read_mode(mode: &[u8]) -> bool {
+pub(super) const fn is_read_mode(mode: &[u8]) -> bool {
     matches!(mode, b"r" | b"rb")
 }
 
-pub(super) fn is_write_mode(mode: &[u8]) -> bool {
+pub(super) const fn is_write_mode(mode: &[u8]) -> bool {
     matches!(mode, b"w" | b"wb")
 }
 

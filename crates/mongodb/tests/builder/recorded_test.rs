@@ -28,7 +28,7 @@ fn text(value: &Value) -> String {
     }
 }
 
-fn array(value: &Value) -> &PhpArray {
+const fn array(value: &Value) -> &PhpArray {
     value.as_array().expect("an array")
 }
 
@@ -149,13 +149,15 @@ fn recorded_operators() {
         let case = array(case);
         let class = text(field(case, "class").expect("a class"));
         let actual = result(&class, field(case, "arguments").expect("arguments"));
-        let expected = match field(case, "json") {
-            Some(json) => Ok(decode(&text(json))),
-            None => Err((
-                text(field(case, "exception").expect("an exception")),
-                text(field(case, "message").expect("a message")),
-            )),
-        };
+        let expected = field(case, "json").map_or_else(
+            || {
+                Err((
+                    text(field(case, "exception").expect("an exception")),
+                    text(field(case, "message").expect("a message")),
+                ))
+            },
+            |json| Ok(decode(&text(json))),
+        );
         if actual != expected {
             failures.push(format!("{case:?}\n   got {actual:?}\n   not {expected:?}"));
         }

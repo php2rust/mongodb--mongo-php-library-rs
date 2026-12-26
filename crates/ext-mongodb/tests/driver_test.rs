@@ -1,13 +1,14 @@
 //! Upstream: none
 
-use std::env;
 use std::fmt::Debug;
 #[expect(clippy::disallowed_types, reason = "the type of a subscriber")]
 use std::sync::Arc;
 use std::sync::Mutex;
+use std::{env, mem};
 
-use php2rs_compatibility_tools::value::object::StdClass;
-use php2rs_compatibility_tools::value::{PhpArray, Thrown, Value, php_array};
+use php2rs_compatibility_tools::value::object::{StdClass, to_array};
+use php2rs_compatibility_tools::value::{Key, PhpArray, Thrown, Value, php_array};
+use php2rs_ext_mongodb::bson::Document;
 use php2rs_ext_mongodb::driver::monitoring::{
     CommandFailedEvent, CommandStartedEvent, CommandSubscriber, CommandSucceededEvent,
 };
@@ -153,7 +154,7 @@ fn cursor_positions() {
     cursor.next().unwrap();
     assert_eq!(Some(1), cursor.key());
     let server = cursor.server().unwrap();
-    assert!(!server.host().is_empty());
+    assert_ne!(server.host(), "");
 }
 
 #[test]
@@ -530,6 +531,120 @@ fn command_events() {
     );
 }
 
+/// The commands of a subscriber as JSON, without the cluster time.
+#[derive(Default)]
+struct Documents(Mutex<Vec<String>>);
+
+impl Documents {
+    fn add(&self, prefix: &str, document: &Value) {
+        let mut document = to_array(document);
+        for name in ["$clusterTime", "operationTime"] {
+            document.remove(&Key::from(name));
+        }
+        if document.remove(&Key::from("lsid")).is_some() {
+            document.insert(Key::from("lsid"), Value::Bool(true));
+        }
+        let json = Document::from_php(&Value::Array(document))
+            .map(|document| document.to_relaxed_extended_json().replace(' ', ""))
+            .unwrap();
+        self.0.lock().unwrap().push(format!("{prefix} {json}"));
+    }
+
+    fn take(&self) -> Vec<String> {
+        mem::take(&mut *self.0.lock().unwrap())
+    }
+}
+
+impl CommandSubscriber for Documents {
+    fn command_started(&self, event: &CommandStartedEvent) -> Result<(), Thrown> {
+        self.add(">", &event.command()?);
+        Ok(())
+    }
+
+    fn command_succeeded(&self, event: &CommandSucceededEvent) -> Result<(), Thrown> {
+        self.add("<", &event.reply()?);
+        Ok(())
+    }
+
+    fn command_failed(&self, event: &CommandFailedEvent) -> Result<(), Thrown> {
+        self.add("!", &event.reply()?);
+        Ok(())
+    }
+}
+
+/// Recorded with ext-mongodb 2.6.0.
+#[test]
+#[expect(clippy::disallowed_types, reason = "the type of a subscriber")]
+fn unacknowledged_writes() {
+    let Some(manager) = manager() else { return };
+    let recorder = Arc::new(Documents::default());
+    manager.add_subscriber(recorder.clone()).unwrap();
+    let options = php_array!["writeConcern" => WriteConcern::new(&Value::Int(0), None, None).unwrap().object()];
+    // The server refuses the command, and nobody hears of it.
+    let nonsense = command(php_array!["nonsense" => 1_i64]);
+    let cursor = manager
+        .execute_write_command(DATABASE, &nonsense, &options)
+        .unwrap();
+    assert_eq!(1, cursor.to_array().unwrap().len());
+    let events = recorder.take();
+    assert_eq!(2, events.len());
+    assert!(events[0].contains(r#""writeConcern":{"w":0}"#));
+    assert!(!events[0].contains("lsid"));
+    assert_eq!(r#"< {"ok":1}"#, events[1]);
+    let mut bulk = BulkWrite::new(&PhpArray::new()).unwrap();
+    for _ in 0..2 {
+        bulk.insert(&Value::Array(php_array!["_id" => 7_i64]))
+            .unwrap();
+    }
+    let result = write(&manager, "unacknowledged", &bulk, &options).unwrap();
+    assert!(!result.is_acknowledged());
+    let events = recorder.take();
+    assert_eq!(2, events.len());
+    assert_eq!(r#"< {"ok":1}"#, events[1]);
+
+    let session = manager.start_session(&PhpArray::new()).unwrap();
+    let mut with_session = options;
+    with_session.insert(Key::from("session"), Value::new_object(session));
+    assert_thrown(
+        manager.execute_write_command(DATABASE, &nonsense, &with_session),
+        "InvalidArgumentException",
+        0,
+        "Cannot combine \"session\" option with an unacknowledged write concern",
+    );
+}
+
+/// Recorded with ext-mongodb 2.6.0: a URI with one host and without
+/// `replicaSet` uses that server directly.
+#[test]
+#[expect(clippy::disallowed_types, reason = "the type of a subscriber")]
+fn read_preference_of_a_single_server() {
+    let Some(manager) = manager() else { return };
+    let uri = env::var("MONGODB_URI").unwrap();
+    if uri.contains("replicaSet") || uri.contains(',') {
+        return;
+    }
+    let recorder = Arc::new(Documents::default());
+    manager.add_subscriber(recorder.clone()).unwrap();
+    let ping = command(php_array!["ping" => 1_i64]);
+    for (mode, sent) in [
+        ("primary", "primaryPreferred"),
+        ("primaryPreferred", "primaryPreferred"),
+        ("secondaryPreferred", "secondaryPreferred"),
+        ("nearest", "nearest"),
+    ] {
+        let preference = ReadPreference::new(mode).unwrap();
+        let options = php_array!["readPreference" => preference.object()];
+        manager
+            .execute_read_command(DATABASE, &ping, &options)
+            .unwrap();
+        let events = recorder.take();
+        assert!(
+            events[0].contains(&format!(r#""$readPreference":{{"mode":"{sent}"}}"#)),
+            "{events:?}"
+        );
+    }
+}
+
 #[test]
 fn server_selection() {
     let Some(manager) = manager() else { return };
@@ -590,7 +705,7 @@ fn read_preferences() {
             php_array!["hedge" => PhpArray::new()],
             "hedge may not be used with primary mode",
         ),
-        ("1", None, none.clone(), "Invalid mode: '1'"),
+        ("1", None, none, "Invalid mode: '1'"),
     ] {
         assert_thrown(
             ReadPreference::with_options(mode, tags, &options),
@@ -607,4 +722,48 @@ fn read_preferences() {
     .unwrap();
     assert_eq!(100, preference.max_staleness_seconds());
     assert_eq!(1, preference.tag_sets().unwrap().len());
+}
+
+/// Recorded with ext-mongodb 2.6.0: another read preference than `primary`
+/// stops the reads of a transaction, not its writes.
+#[test]
+fn read_preference_of_a_transaction() {
+    let Ok(uri) = env::var("MONGODB_URI") else {
+        return;
+    };
+    let options = php_array!["readPreference" => "secondary", "readConcernLevel" => "majority"];
+    let manager = Manager::new(Some(&uri), &options).unwrap();
+    fill(&manager, "transaction_reads", 1);
+    let none = PhpArray::new();
+    let session = Value::new_object(manager.start_session(&none).unwrap());
+    let object = session.as_object().unwrap();
+    let typed = object.downcast_ref::<Session>().unwrap();
+    let options = php_array!["session" => session.clone()];
+    let read = Query::new(&Value::Array(none.clone()), &none).unwrap();
+    let namespace = format!("{DATABASE}.transaction_reads");
+
+    typed.start_transaction(&none).unwrap();
+    let inherited = typed.transaction_options().unwrap();
+    let names: Vec<_> = inherited.iter().map(|(name, _)| name.clone()).collect();
+    assert_eq!(
+        vec![Key::from("readConcern"), Key::from("readPreference")],
+        names
+    );
+    assert_thrown(
+        manager.execute_query(&namespace, &read, &options),
+        "RuntimeException",
+        53,
+        "Read preference in a transaction must be primary",
+    );
+    let mut bulk = BulkWrite::new(&none).unwrap();
+    bulk.insert(&Value::Array(php_array!["_id" => 2_i64]))
+        .unwrap();
+    write(&manager, "transaction_reads", &bulk, &options).unwrap();
+    typed.abort_transaction().unwrap();
+
+    let primary = php_array!["readPreference" => ReadPreference::new("primary").unwrap().object()];
+    typed.start_transaction(&primary).unwrap();
+    let cursor = manager.execute_query(&namespace, &read, &options).unwrap();
+    assert_eq!(1, cursor.to_array().unwrap().len());
+    typed.abort_transaction().unwrap();
 }

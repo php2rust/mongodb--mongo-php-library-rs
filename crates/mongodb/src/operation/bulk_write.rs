@@ -33,6 +33,7 @@ pub struct BulkWrite {
 }
 
 /// The arguments of one operation, with the names of its errors.
+#[expect(clippy::struct_field_names, reason = "the arguments of the operation")]
 struct Arguments<'a> {
     index: usize,
     kind: &'a str,
@@ -90,13 +91,9 @@ impl Arguments<'_> {
         }
     }
 
-    fn filter(&self, first: &Value, encoder: Option<&Value>) -> Result<Value, Thrown> {
-        builder_encode(encoder, first)
-    }
-
     /// `deleteMany` and `deleteOne`.
     fn delete(&self, first: &Value, encoder: Option<&Value>) -> Result<Write, Thrown> {
-        let filter = self.filter(first, encoder)?;
+        let filter = builder_encode(encoder, first)?;
         let mut options = self.options(1)?;
         options.insert(
             "limit",
@@ -113,9 +110,9 @@ impl Arguments<'_> {
         codec: Option<&DocumentCodecObject>,
         encoder: Option<&Value>,
     ) -> Result<Write, Thrown> {
-        let filter = self.filter(first, encoder)?;
+        let filter = builder_encode(encoder, first)?;
         let second = self.required(1, "second")?;
-        let encoded = codec.map(|codec| codec.encode(second)).transpose()?;
+        let document = codec.map(|codec| codec.encode(second)).transpose()?;
         let name = self.name();
         // Upstream checks the document from before the codec.
         if !is_document(second) {
@@ -146,14 +143,14 @@ impl Arguments<'_> {
         self.check_upsert(&options)?;
         Ok(Write::Update(
             filter,
-            encoded.unwrap_or_else(|| second.clone()),
+            document.unwrap_or_else(|| second.clone()),
             options,
         ))
     }
 
     /// `updateMany` and `updateOne`.
     fn update(&self, first: &Value, encoder: Option<&Value>) -> Result<Write, Thrown> {
-        let filter = self.filter(first, encoder)?;
+        let filter = builder_encode(encoder, first)?;
         let name = self.name();
         let update = builder_encode(encoder, self.required(1, "second")?)?;
         let is_update = is_document(&update) && is_first_key_operator(&update)?;

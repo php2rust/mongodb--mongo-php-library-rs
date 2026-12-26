@@ -117,6 +117,10 @@ impl Client {
 
     /// `bulkWrite($bulk, $options)`: the writes of a `BulkWriteCommand` or
     /// a `ClientBulkWrite` (MongoDB 8.0).
+    #[expect(
+        clippy::needless_pass_by_value,
+        reason = "a call gives a temporary value"
+    )]
     pub fn bulk_write(
         &self,
         bulk: impl BulkWriteArgument,
@@ -267,6 +271,10 @@ impl Client {
     }
 
     /// `watch($pipeline, $options)`: the changes in the cluster.
+    #[expect(
+        clippy::needless_pass_by_value,
+        reason = "a call gives a temporary value"
+    )]
     pub fn watch(
         &self,
         pipeline: impl PipelineArgument,

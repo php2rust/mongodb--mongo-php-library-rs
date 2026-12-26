@@ -120,8 +120,8 @@ fn testUseThePipelineToCustomizeTheMerge() -> Result<(), Thrown> {
     let pipeline = Pipeline::new(&php_array![
         stage::r#match(php_array![
             "date" => php_array![
-                query::gte(utc_date_time(1557187200000))?,
-                query::lt(utc_date_time(1557273600000))?,
+                query::gte(utc_date_time(1_557_187_200_000))?,
+                query::lt(utc_date_time(1_557_273_600_000))?,
             ],
         ])?,
         stage::project(php_array![

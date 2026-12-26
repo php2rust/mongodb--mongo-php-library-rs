@@ -19,8 +19,10 @@
 use std::cell::RefCell;
 use std::fmt;
 use std::sync::Arc;
+use std::time::Duration;
 
-use mongodb::bson;
+use mongodb::bson::oid::ObjectId as Oid;
+use mongodb::bson::{self};
 use mongodb::event::command::{
     CommandEvent, CommandFailedEvent as DriverFailed, CommandStartedEvent as DriverStarted,
     CommandSucceededEvent as DriverSucceeded, ConnectionInfo,
@@ -63,9 +65,91 @@ pub struct CommandStartedEvent {
 /// `MongoDB\Driver\Monitoring\CommandSucceededEvent`.
 #[derive(Debug, Clone)]
 pub struct CommandSucceededEvent {
-    event: DriverSucceeded,
+    event: Succeeded,
     operation: i64,
     database: String,
+}
+
+/// What the driver's event says.
+#[derive(Debug, Clone)]
+struct Succeeded {
+    duration: Duration,
+    reply: bson::Document,
+    command_name: String,
+    request_id: i32,
+    connection: ConnectionInfo,
+    service_id: Option<Oid>,
+}
+
+impl From<DriverSucceeded> for Succeeded {
+    fn from(event: DriverSucceeded) -> Self {
+        Self {
+            duration: event.duration,
+            reply: event.reply,
+            command_name: event.command_name,
+            request_id: event.request_id,
+            connection: event.connection,
+            service_id: event.service_id,
+        }
+    }
+}
+
+/// Whether the replies of the servers count.
+#[derive(Debug, Clone, Copy, PartialEq, Eq)]
+pub(super) enum Replies {
+    Used,
+    /// The write concern is unacknowledged.
+    Ignored,
+}
+
+impl Replies {
+    /// What the subscribers see: an ignored reply is a success, and the
+    /// command has no session. (The Rust driver sends a session, and waits
+    /// for the reply.)
+    fn show(self, event: CommandEvent) -> Shown {
+        match event {
+            CommandEvent::Started(mut event) => {
+                if self == Self::Ignored {
+                    event.command.remove("lsid");
+                }
+                Shown::Started(event)
+            }
+            CommandEvent::Succeeded(event) => {
+                let mut event = Succeeded::from(event);
+                if self == Self::Ignored {
+                    event.reply = unacknowledged_reply();
+                }
+                Shown::Succeeded(event)
+            }
+            CommandEvent::Failed(event)
+                if self == Self::Ignored && event.failure.server_response().is_some() =>
+            {
+                Shown::Succeeded(Succeeded {
+                    duration: event.duration,
+                    reply: unacknowledged_reply(),
+                    command_name: event.command_name,
+                    request_id: event.request_id,
+                    connection: event.connection,
+                    service_id: event.service_id,
+                })
+            }
+            CommandEvent::Failed(event) => Shown::Failed(event),
+            _ => Shown::Nothing,
+        }
+    }
+}
+
+/// An event for the subscribers.
+enum Shown {
+    Started(DriverStarted),
+    Succeeded(Succeeded),
+    Failed(DriverFailed),
+    Nothing,
+}
+
+/// What libmongoc gives as the reply of an unacknowledged command.
+pub(super) fn unacknowledged_reply() -> bson::Document {
+    bson::doc! { "ok": 1_i32 }
 }
 
 /// `MongoDB\Driver\Monitoring\CommandFailedEvent`.
@@ -88,7 +172,7 @@ pub fn host_and_port(address: &str) -> (&str, i64) {
 macro_rules! common_accessors {
     ($type:ty, | $this:ident | $event:expr, $database:expr) => {
         impl $type {
-            fn connection(&self) -> &ConnectionInfo {
+            const fn connection(&self) -> &ConnectionInfo {
                 let $this = self;
                 &$event.connection
             }
@@ -132,7 +216,7 @@ macro_rules! common_accessors {
             }
 
             /// `getServerConnectionId()`.
-            pub fn server_connection_id(&self) -> Option<i64> {
+            pub const fn server_connection_id(&self) -> Option<i64> {
                 self.connection().server_id
             }
 
@@ -336,9 +420,10 @@ pub fn all_subscribers(own: &Subscribers) -> Subscribers {
 }
 
 /// Calls `subscribers` for `events`; the first exception ends the calls.
-pub fn dispatch(
+pub(super) fn dispatch(
     events: Vec<CommandEvent>,
     operation: i64,
+    replies: Replies,
     subscribers: &Subscribers,
 ) -> Result<(), Thrown> {
     // The Rust driver gives the database only when a command starts.
@@ -350,15 +435,15 @@ pub fn dispatch(
             .map_or_default(|(_, database)| database.clone())
     };
     for event in events {
-        match event {
-            CommandEvent::Started(event) => {
+        match replies.show(event) {
+            Shown::Started(event) => {
                 databases.push((event.request_id, event.db.clone()));
                 let event = CommandStartedEvent { event, operation };
                 for subscriber in &subscribers.0 {
                     subscriber.command_started(&event)?;
                 }
             }
-            CommandEvent::Succeeded(event) => {
+            Shown::Succeeded(event) => {
                 let database = database(&databases, event.request_id);
                 let event = CommandSucceededEvent {
                     event,
@@ -369,7 +454,7 @@ pub fn dispatch(
                     subscriber.command_succeeded(&event)?;
                 }
             }
-            CommandEvent::Failed(event) => {
+            Shown::Failed(event) => {
                 let database = database(&databases, event.request_id);
                 let event = CommandFailedEvent {
                     event,
@@ -380,7 +465,7 @@ pub fn dispatch(
                     subscriber.command_failed(&event)?;
                 }
             }
-            _ => {}
+            Shown::Nothing => {}
         }
     }
     Ok(())

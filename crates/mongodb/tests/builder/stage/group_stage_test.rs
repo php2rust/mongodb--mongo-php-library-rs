@@ -13,8 +13,8 @@ fn testCalculateCountSumAndAverage() -> Result<(), Thrown> {
     let pipeline = Pipeline::new(&php_array![
         stage::r#match(php_array![
             "date" => php_array![
-                query::gte(utc_date_time(1388534400000))?,
-                query::lt(utc_date_time(1420070400000))?,
+                query::gte(utc_date_time(1_388_534_400_000))?,
+                query::lt(utc_date_time(1_420_070_400_000))?,
             ],
         ])?,
         stage::group(

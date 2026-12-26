@@ -188,6 +188,9 @@ fn testUnrecognizedPipelineState() {
     );
 }
 
+/// Makes the value of a type map from the fields.
+type Cast = fn(PhpArray) -> Value;
+
 #[test]
 fn testTypeMapOption() {
     let Some(fixture) = functional("AggregateFunctionalTest::testTypeMapOption") else {
@@ -195,7 +198,6 @@ fn testTypeMapOption() {
     };
     fixture.create_test_objects(3);
     let bar = || php_array!["foo" => "bar"];
-    type Cast = fn(PhpArray) -> Value;
     let cases: [(Value, Cast, Cast); 5] = [
         (Value::Null, object, object),
         (

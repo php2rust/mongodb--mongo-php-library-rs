@@ -1,4 +1,4 @@
-//! `FunctionalTestCase` of the GridFS tests, `TestFile` and its codec, and
+//! `FunctionalTestCase` of the `GridFS` tests, `TestFile` and its codec, and
 //! `UnusableStream`.
 //!
 //! Upstream: mongodb/mongodb tests/GridFS/FunctionalTestCase.php tests/GridFS/UnusableStream.php tests/Fixtures/Codec/TestFileCodec.php tests/Fixtures/Document/TestFile.php

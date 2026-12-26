@@ -139,7 +139,7 @@ impl CreateEncryptedCollection {
                 continue;
             }
             let mut field = document_to_array(field)?;
-            if let Some(Value::Null) = field.get(&Key::from("keyId")) {
+            if matches!(field.get(&Key::from("keyId")), Some(Value::Null)) {
                 field.insert(
                     "keyId",
                     client_encryption.create_data_key(kms_provider, &options)?,

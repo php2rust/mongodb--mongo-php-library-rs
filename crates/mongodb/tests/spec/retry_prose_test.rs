@@ -1,7 +1,7 @@
 //! The prose tests of the specifications about retries: client
 //! backpressure, retryable writes and the convenient API for transactions.
 //!
-//! Upstream: mongodb/mongodb tests/SpecTests/ClientBackpressure/Prose1_OpRetryExponentialBackoffTest.php tests/SpecTests/ClientBackpressure/Prose3_OverloadErrorMaxRetryTest.php tests/SpecTests/ClientBackpressure/Prose4_OverloadErrorMaxAdaptiveRetriesTest.php tests/SpecTests/RetryableWrites/Prose3_ReturnOriginalErrorTest.php tests/SpecTests/TransactionsConvenientApi/Prose1_CallbackRaisesCustomErrorTest.php tests/SpecTests/TransactionsConvenientApi/Prose4_RetryBackoffIsEnforcedTest.php
+//! Upstream: mongodb/mongodb `tests/SpecTests/ClientBackpressure/Prose1_OpRetryExponentialBackoffTest.php` `tests/SpecTests/ClientBackpressure/Prose3_OverloadErrorMaxRetryTest.php` `tests/SpecTests/ClientBackpressure/Prose4_OverloadErrorMaxAdaptiveRetriesTest.php` `tests/SpecTests/RetryableWrites/Prose3_ReturnOriginalErrorTest.php` `tests/SpecTests/TransactionsConvenientApi/Prose1_CallbackRaisesCustomErrorTest.php` `tests/SpecTests/TransactionsConvenientApi/Prose4_RetryBackoffIsEnforcedTest.php`
 
 #[expect(clippy::disallowed_types, reason = "the driver shares the subscriber")]
 use std::sync::Arc;

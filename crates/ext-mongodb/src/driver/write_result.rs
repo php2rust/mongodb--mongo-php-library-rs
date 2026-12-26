@@ -4,7 +4,7 @@
 
 use php2rs_compatibility_tools::value::{PhpArray, PhpObject, Thrown, Value};
 
-use super::Server;
+use super::{Server, WriteConcern};
 use crate::exception;
 
 /// `MongoDB\Driver\WriteError`: one write the server refused.
@@ -93,6 +93,9 @@ pub struct WriteResult {
     /// The error labels of the replies.
     pub(crate) labels: Vec<String>,
     pub(crate) server: Option<Server>,
+    pub(crate) write_concern: WriteConcern,
+    /// The replies of the commands that failed as a whole.
+    pub(crate) error_replies: Vec<Value>,
 }
 
 impl WriteResult {
@@ -159,6 +162,11 @@ impl WriteResult {
         self.write_concern_error.as_ref()
     }
 
+    /// `getErrorReplies()`: the reply of a command that failed as a whole.
+    pub fn error_replies(&self) -> &[Value] {
+        &self.error_replies
+    }
+
     /// `getServer()`.
     pub const fn server(&self) -> Option<&Server> {
         self.server.as_ref()
@@ -176,23 +184,27 @@ impl PhpObject for WriteResult {
     }
 
     fn properties(&self) -> PhpArray {
+        let count = |count: Result<i64, Thrown>| count.map_or(Value::Null, Value::Int);
         PhpArray::from_iter([
-            ("nInserted", Value::Int(self.inserted)),
-            ("nMatched", Value::Int(self.matched)),
-            ("nModified", Value::Int(self.modified)),
-            ("nRemoved", Value::Int(self.deleted)),
+            ("insertedCount", count(self.inserted_count())),
+            ("matchedCount", count(self.matched_count())),
+            ("modifiedCount", count(self.modified_count())),
+            ("deletedCount", count(self.deleted_count())),
+            ("upsertedCount", count(self.upserted_count())),
             (
-                "nUpserted",
-                Value::Int(i64::try_from(self.upserted.len()).unwrap_or(i64::MAX)),
+                "server",
+                self.server.clone().map_or(Value::Null, Value::new_object),
             ),
             (
                 "upsertedIds",
-                Value::Array(
-                    self.upserted
-                        .iter()
-                        .map(|(index, id)| (*index, id.clone()))
-                        .collect(),
-                ),
+                Value::Array(self.upserted_ids().unwrap_or_default()),
+            ),
+            ("writeErrors", self.write_error_objects()),
+            ("writeConcernError", self.write_concern_error_object()),
+            ("writeConcern", self.write_concern.clone().object()),
+            (
+                "errorReplies",
+                Value::Array(PhpArray::list(self.error_replies.iter().cloned())),
             ),
         ])
     }
@@ -212,17 +224,24 @@ impl PhpObject for WriteResult {
 }
 
 impl WriteResult {
+    fn write_error_objects(&self) -> Value {
+        let errors = self.write_errors.iter().cloned();
+        Value::Array(PhpArray::list(errors.map(Value::new_object)))
+    }
+
+    fn write_concern_error_object(&self) -> Value {
+        self.write_concern_error
+            .clone()
+            .map_or(Value::Null, Value::new_object)
+    }
+
     fn other_method(&self, name: &str) -> Option<Result<Value, Thrown>> {
         Some(Ok(match name.to_ascii_lowercase().as_str() {
             "getserver" => self.server.clone().map_or(Value::Null, Value::new_object),
             "isacknowledged" => Value::Bool(self.acknowledged),
-            "getwriteerrors" => Value::Array(PhpArray::list(
-                self.write_errors.iter().cloned().map(Value::new_object),
-            )),
-            "getwriteconcernerror" => self
-                .write_concern_error
-                .clone()
-                .map_or(Value::Null, Value::new_object),
+            "getwriteerrors" => self.write_error_objects(),
+            "getwriteconcernerror" => self.write_concern_error_object(),
+            "geterrorreplies" => Value::Array(PhpArray::list(self.error_replies.iter().cloned())),
             _ => return None,
         }))
     }

@@ -1,6 +1,8 @@
 //! Writes in a transaction. It needs a replica set or a sharded cluster.
 //!
-//! Upstream: mongodb/mongodb examples/with_transaction.php
+//! After `examples/with_transaction.php` of mongodb/mongodb.
+//!
+//! Upstream: none
 
 use std::env;
 

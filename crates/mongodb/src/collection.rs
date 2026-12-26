@@ -26,7 +26,7 @@ use crate::{
 
 /// The drop of a collection: with its metadata collections when it has
 /// `encryptedFields`.
-pub(crate) fn drop_collection(
+pub fn drop_collection(
     manager: &Manager,
     database_name: &str,
     collection_name: &str,
@@ -103,6 +103,10 @@ impl Collection {
     }
 
     /// `aggregate($pipeline, $options)`.
+    #[expect(
+        clippy::needless_pass_by_value,
+        reason = "a call gives a temporary value"
+    )]
     pub fn aggregate(
         &self,
         pipeline: impl PipelineArgument,
@@ -536,6 +540,10 @@ impl Collection {
     }
 
     /// `watch($pipeline, $options)`.
+    #[expect(
+        clippy::needless_pass_by_value,
+        reason = "a call gives a temporary value"
+    )]
     pub fn watch(
         &self,
         pipeline: impl PipelineArgument,

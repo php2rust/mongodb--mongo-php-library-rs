@@ -1,6 +1,8 @@
 //! Several kinds of writes in one bulk write.
 //!
-//! Upstream: mongodb/mongodb examples/bulk.php
+//! After `examples/bulk.php` of mongodb/mongodb.
+//!
+//! Upstream: none
 
 use std::env;
 

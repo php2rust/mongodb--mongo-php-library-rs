@@ -5,7 +5,7 @@
 
 use std::fmt::Write;
 
-use php2rs_compatibility_tools::value::Thrown;
+use php2rs_compatibility_tools::value::{PhpArray, Thrown};
 use php2rs_ext_mongodb::bson::{Document, PackedArray};
 
 fn hexadecimal(text: &str) -> Vec<u8> {
@@ -36,8 +36,7 @@ fn shown(result: Result<Vec<u8>, Thrown>) -> String {
 
 /// An array as a document with the keys 0, 1, 2, ...
 fn array_data(array: &PackedArray) -> Result<Vec<u8>, Thrown> {
-    let value =
-        php2rs_compatibility_tools::value::PhpArray::from_iter([("array", array.clone().object())]);
+    let value = PhpArray::from_iter([("array", array.clone().object())]);
     let data = Document::from_php(&value.into())?.to_bson()?;
     // The length, the type and "array\0" go before; a NUL is after.
     Ok(data[11..data.len() - 1].to_vec())

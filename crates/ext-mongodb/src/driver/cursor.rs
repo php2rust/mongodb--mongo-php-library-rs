@@ -72,6 +72,10 @@ impl GetMore {
     }
 }
 
+#[expect(
+    clippy::struct_excessive_bools,
+    reason = "independent facts of the cursor"
+)]
 struct State {
     /// The documents of the current batch that are not read yet.
     batch: VecDeque<bson::Document>,

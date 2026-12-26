@@ -1,6 +1,8 @@
 //! An aggregation with a `$group` stage.
 //!
-//! Upstream: mongodb/mongodb examples/aggregate.php
+//! After `examples/aggregate.php` of mongodb/mongodb.
+//!
+//! Upstream: none
 
 use std::env;
 

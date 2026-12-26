@@ -1,6 +1,8 @@
 //! Documents that become objects of the classes that a type map names.
 //!
-//! Upstream: mongodb/mongodb examples/typemap.php
+//! After `examples/typemap.php` of mongodb/mongodb.
+//!
+//! Upstream: none
 
 use std::env;
 #[expect(clippy::disallowed_types, reason = "a factory is shared")]
@@ -34,8 +36,7 @@ impl Unserializable {
     }
 
     fn fields(&self) -> PhpArray {
-        let fields = self.fields.lock();
-        fields.unwrap_or_else(|error| error.into_inner()).clone()
+        self.fields.lock().map_or_default(|fields| fields.clone())
     }
 
     /// The field `name` as text.

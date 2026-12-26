@@ -29,9 +29,12 @@ examples! {
     with_transaction "../examples/with_transaction.rs"
 }
 
+/// The function of an example: its argument prints a line.
+type Example<E> = fn(fn(&str)) -> Result<(), E>;
+
 /// The lines that an example prints.
 #[track_caller]
-fn output<E: Debug>(run: fn(fn(&str)) -> Result<(), E>) -> Vec<String> {
+fn output<E: Debug>(run: Example<E>) -> Vec<String> {
     thread_local! {
         static LINES: RefCell<Vec<String>> = const { RefCell::new(Vec::new()) };
     }

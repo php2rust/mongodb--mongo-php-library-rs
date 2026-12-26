@@ -4,12 +4,14 @@
 //! Upstream: none
 
 #![allow(
+    clippy::absolute_paths,
     clippy::approx_constant,
+    clippy::disallowed_names,
     clippy::expect_used,
     clippy::unwrap_used,
     clippy::wildcard_imports,
     non_snake_case,
-    reason = "test code: PHPUnit's test names and values (3.14), and a panic is a test failure"
+    reason = "test code: PHPUnit's test names and values (3.14, foo), full paths of items that one test uses, and a panic is a test failure"
 )]
 
 mod builder;
@@ -40,6 +42,7 @@ mod gridfs {
     mod writable_stream_functional_test;
 }
 mod model {
+    mod auto_encryption_options_test;
     mod bson_array_test;
     mod bson_document_test;
     mod bson_iterator_test;

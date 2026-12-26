@@ -1,6 +1,8 @@
 //! A change stream. It needs a replica set or a sharded cluster.
 //!
-//! Upstream: mongodb/mongodb examples/changestream.php
+//! After `examples/changestream.php` of mongodb/mongodb.
+//!
+//! Upstream: none
 
 use std::env;
 use std::time::{Duration, Instant};

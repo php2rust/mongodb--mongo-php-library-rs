@@ -1,4 +1,4 @@
-//! `MongoDB\GridFS\Bucket`: the public API of GridFS.
+//! `MongoDB\GridFS\Bucket`: the public API of `GridFS`.
 //!
 //! Upstream: mongodb/mongodb src/GridFS/Bucket.php
 
@@ -31,6 +31,7 @@ const STREAM_WRAPPER_PROTOCOL: &str = "gridfs";
 /// Its streams are PHP streams: use them with the functions of
 /// [`php2rs_compatibility_tools::value::stream`].
 #[derive(Debug, Clone)]
+#[expect(clippy::struct_field_names, reason = "the name in PHP and in MongoDB")]
 pub struct Bucket {
     manager: Manager,
     database_name: String,
@@ -528,7 +529,7 @@ impl Bucket {
     }
 }
 
-/// `getRawFileDocumentForStream($stream)`: the document of a GridFS
+/// `getRawFileDocumentForStream($stream)`: the document of a `GridFS`
 /// stream, without a type map.
 fn raw_file_document(stream: &Value) -> Result<Value, Thrown> {
     let stream = stream_argument("$stream", stream)?;

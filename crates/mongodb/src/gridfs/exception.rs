@@ -1,4 +1,4 @@
-//! The GridFS exceptions (`MongoDB\GridFS\Exception\*`).
+//! The `GridFS` exceptions (`MongoDB\GridFS\Exception\*`).
 //!
 //! Upstream: mongodb/mongodb src/GridFS/Exception/CorruptFileException.php src/GridFS/Exception/FileNotFoundException.php src/GridFS/Exception/LogicException.php src/GridFS/Exception/StreamException.php
 

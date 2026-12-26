@@ -9,7 +9,7 @@ use crate::builder::support::{assert_same_pipeline, object};
 #[test]
 fn testDistanceAsAConstantExpression() -> Result<(), Thrown> {
     let pipeline = Pipeline::new(&php_array![stage::geo_near(
-        object(php_array!["type" => "Point", "coordinates" => php_array![-73.99279, 40.719296]]),
+        object(php_array!["type" => "Point", "coordinates" => php_array![-73.99279, 40.719_296]]),
         "dist.calculated",
         Optional::Undefined,
         "dist.location",
@@ -25,7 +25,7 @@ fn testDistanceAsAConstantExpression() -> Result<(), Thrown> {
 #[test]
 fn testMaximumDistance() -> Result<(), Thrown> {
     let pipeline = Pipeline::new(&php_array![stage::geo_near(
-        object(php_array!["type" => "Point", "coordinates" => php_array![-73.99279, 40.719296]]),
+        object(php_array!["type" => "Point", "coordinates" => php_array![-73.99279, 40.719_296]]),
         "dist.calculated",
         Optional::Undefined,
         "dist.location",
@@ -41,7 +41,7 @@ fn testMaximumDistance() -> Result<(), Thrown> {
 #[test]
 fn testMinimumDistance() -> Result<(), Thrown> {
     let pipeline = Pipeline::new(&php_array![stage::geo_near(
-        object(php_array!["type" => "Point", "coordinates" => php_array![-73.99279, 40.719296]]),
+        object(php_array!["type" => "Point", "coordinates" => php_array![-73.99279, 40.719_296]]),
         "dist.calculated",
         Optional::Undefined,
         "dist.location",

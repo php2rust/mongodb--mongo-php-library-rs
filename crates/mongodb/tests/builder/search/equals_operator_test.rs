@@ -42,7 +42,7 @@ fn testDate() -> Result<(), Thrown> {
     let pipeline = Pipeline::new(&php_array![stage::search(
         search::equals(
             "account_created",
-            utc_date_time(1651640468000),
+            utc_date_time(1_651_640_468_000),
             Optional::Undefined,
             Optional::Undefined,
         )?,

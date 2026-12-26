@@ -176,13 +176,12 @@ impl ListSearchIndexes {
         options: &PhpArray,
     ) -> Result<Self, Thrown> {
         match option(options, "name") {
-            None => {}
             Some(Value::String(name)) if name.is_empty() => {
                 return Err(exception::invalid_argument(
                     "\"name\" option cannot be empty",
                 ));
             }
-            Some(Value::String(_)) => {}
+            None | Some(Value::String(_)) => {}
             Some(other) => {
                 return Err(exception::invalid_type(
                     "\"name\" option",
