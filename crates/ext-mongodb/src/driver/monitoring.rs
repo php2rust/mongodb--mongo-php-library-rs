@@ -29,6 +29,7 @@ use php2rs_compatibility_tools::value::{Thrown, Value};
 
 use super::error::from_driver_error;
 use crate::bson::{ObjectId, TypeMap, to_php};
+use crate::exception;
 
 /// `MongoDB\Driver\Monitoring\CommandSubscriber`. The methods do nothing
 /// unless a subscriber has its own.
@@ -226,6 +227,90 @@ pub fn add_subscriber(subscriber: Subscriber) {
 /// `MongoDB\Driver\Monitoring\removeSubscriber($subscriber)`.
 pub fn remove_subscriber(subscriber: &Subscriber) {
     GLOBAL.with_borrow_mut(|global| global.remove(subscriber));
+}
+
+/// `MongoDB\Driver\Monitoring\LogSubscriber`.
+pub trait LogSubscriber: Send + Sync {
+    /// `log($level, $domain, $message)`.
+    fn log(&self, level: i64, domain: &str, message: &str) -> Result<(), Thrown>;
+}
+
+/// The levels of `MongoDB\Driver\Monitoring\LogSubscriber`.
+pub mod log_level {
+    /// `LogSubscriber::LEVEL_ERROR`.
+    pub const ERROR: i64 = 0;
+    /// `LogSubscriber::LEVEL_CRITICAL`.
+    pub const CRITICAL: i64 = 1;
+    /// `LogSubscriber::LEVEL_WARNING`.
+    pub const WARNING: i64 = 2;
+    /// `LogSubscriber::LEVEL_MESSAGE`.
+    pub const MESSAGE: i64 = 3;
+    /// `LogSubscriber::LEVEL_INFO`.
+    pub const INFO: i64 = 4;
+    /// `LogSubscriber::LEVEL_DEBUG`.
+    pub const DEBUG: i64 = 5;
+}
+
+/// A shared [`LogSubscriber`].
+pub type SharedLogSubscriber = Arc<dyn LogSubscriber>;
+
+thread_local! {
+    static LOG: RefCell<Vec<SharedLogSubscriber>> = RefCell::default();
+}
+
+/// `MongoDB\Driver\Monitoring\addSubscriber($subscriber)` with a log
+/// subscriber.
+pub fn add_log_subscriber(subscriber: SharedLogSubscriber) {
+    LOG.with_borrow_mut(|log| {
+        if !log.iter().any(|known| Arc::ptr_eq(known, &subscriber)) {
+            log.push(subscriber);
+        }
+    });
+}
+
+/// `MongoDB\Driver\Monitoring\removeSubscriber($subscriber)` with a log
+/// subscriber.
+pub fn remove_log_subscriber(subscriber: &SharedLogSubscriber) {
+    LOG.with_borrow_mut(|log| log.retain(|known| !Arc::ptr_eq(known, subscriber)));
+}
+
+/// `MongoDB\Driver\Monitoring\mongoc_log($level, $domain, $message)`: the
+/// subscribers do not receive the trace level, 6.
+pub fn mongoc_log(level: i64, domain: &str, message: &str) -> Result<(), Thrown> {
+    if !(0..=6).contains(&level) {
+        return Err(exception::invalid_argument(format!(
+            "Expected level to be >= 0 and <= 6, {level} given"
+        )));
+    }
+    if level > log_level::DEBUG {
+        return Ok(());
+    }
+    // A subscriber can add or remove subscribers.
+    for subscriber in LOG.with_borrow(Clone::clone) {
+        subscriber.log(level, domain, message)?;
+    }
+    Ok(())
+}
+
+/// The message of libmongoc for a host that is not a MongoDB server.
+pub(super) fn log_non_genuine_host(host: &str) -> Result<bool, Thrown> {
+    let host = host.to_ascii_lowercase();
+    let is_in = |suffixes: &[&str]| suffixes.iter().any(|suffix| host.ends_with(suffix));
+    let (name, page) = if is_in(&[".cosmos.azure.com"]) {
+        ("CosmosDB", "cosmosdb")
+    } else if is_in(&[".docdb.amazonaws.com", ".docdb-elastic.amazonaws.com"]) {
+        ("DocumentDB", "documentdb")
+    } else {
+        return Ok(false);
+    };
+    mongoc_log(
+        log_level::INFO,
+        "mongoc",
+        &format!(
+            "You appear to be connected to a {name} cluster. For more information regarding feature compatibility and support please visit https://www.mongodb.com/supportability/{page}"
+        ),
+    )?;
+    Ok(true)
 }
 
 /// The thread's subscribers and those of a manager.

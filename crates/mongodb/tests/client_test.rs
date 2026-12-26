@@ -1,6 +1,6 @@
 //! Upstream: mongodb/mongodb tests/ClientTest.php
 
-use php2rs_compatibility_tools::value::{Key, PhpArray, Value, php_array};
+use php2rs_compatibility_tools::value::{Key, PhpArray, Value, error_handler, php_array};
 use php2rs_ext_mongodb::driver::{ReadConcern, ReadPreference, WValue, WriteConcern};
 use php2rs_mongodb_mongodb::Client;
 
@@ -17,8 +17,7 @@ fn debug_entry<'a>(debug: &'a PhpArray, name: &str) -> &'a Value {
 }
 
 /// The read concern, read preference, type map and write concern of a
-/// `__debugInfo()` (the `builderEncoder` entry is `null`: this port has
-/// no aggregation builder).
+/// `__debugInfo()`.
 #[track_caller]
 fn assert_inherited(debug: &PhpArray, read: bool) {
     if read {
@@ -86,6 +85,10 @@ fn testConstructorDefaults() {
             "root" => "MongoDB\\Model\\BSONDocument",
         ]),
         debug_entry(&debug, "typeMap")
+    );
+    assert_instance_of(
+        "MongoDB\\Builder\\BuilderEncoder",
+        debug_entry(&debug, "builderEncoder"),
     );
     let Value::Object(concern) = debug_entry(&debug, "writeConcern") else {
         panic!("writeConcern")
@@ -190,4 +193,24 @@ fn testSelectDatabasePassesOptions() {
         .select_database(&database_name(), &passed_options())
         .unwrap();
     assert_inherited(&database.debug_info(), true);
+}
+
+#[test]
+fn testToStringIsDeprecated() {
+    let client = Client::new(Some(&server_uri()), &PhpArray::new(), &PhpArray::new()).unwrap();
+    let (uri, errors) = error_handler::collect(|| client.to_php_string());
+    assert_eq!(server_uri(), uri.unwrap());
+    assert_eq!(1, errors.len());
+}
+
+#[test]
+fn testCreateClientEncryptionWithInvalidKeyVaultClient() {
+    let client = Client::new(Some(&server_uri()), &PhpArray::new(), &PhpArray::new()).unwrap();
+    expect_exception_message(
+        client
+            .create_client_encryption(&php_array!["keyVaultClient" => "foo"])
+            .map(drop),
+        INVALID_ARGUMENT,
+        "Expected \"keyVaultClient\" option to have type \"MongoDB\\Client\" or \"MongoDB\\Driver\\Manager\" but found \"string\"",
+    );
 }

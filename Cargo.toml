@@ -13,6 +13,7 @@ resolver = "3"
 # the git sources with local paths in an uncommitted .cargo/config.toml.
 [workspace.dependencies]
 php2rs-compatibility-tools = { version = "0.1.0", git = "https://github.com/php2rust/compatibility-tools", branch = "main" }
+psr-log = { package = "php2rs-php-fig-log", version = "0.1.0", git = "https://github.com/php2rust/php-fig--log-rs", branch = "main" }
 
 # The official MongoDB Rust driver plays ext-mongodb's role (libmongoc and
 # libbson): the blocking API, as PHP calls the server synchronously, with

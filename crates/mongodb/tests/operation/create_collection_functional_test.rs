@@ -1,6 +1,5 @@
 //! Upstream: mongodb/mongodb tests/Operation/CreateCollectionFunctionalTest.php
 
-use php2rs_compatibility_tools::value::{PhpArray, Value};
 use php2rs_mongodb_mongodb::operation::CreateCollection;
 
 use crate::support::*;

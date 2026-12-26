@@ -8,11 +8,12 @@ use php2rs_compatibility_tools::value::object::{StdClass, is_instance};
 use php2rs_compatibility_tools::value::{Key, PhpArray, Thrown, Value};
 use php2rs_ext_mongodb::bson::{Document, PackedArray, SERIALIZABLE, TypeMap, TypeMapEntry};
 use php2rs_ext_mongodb::driver::{Manager, ReadPreference, Server, Session, WValue, WriteConcern};
+use psr_log::SharedLogger;
 
 use crate::builder::{BuilderEncoder, Pipeline, instance_of};
 use crate::codec::{Encoder, EncoderObject};
-use crate::exception;
 use crate::operation::{ListCollections, WithTransaction};
+use crate::{PsrLogAdapter, exception};
 
 /// `MongoDB\object(...$values)`: a `stdClass` with the named arguments as
 /// properties.
@@ -321,6 +322,17 @@ pub(crate) fn encode_pipeline(
             0,
         )),
     }
+}
+
+/// `add_logger($logger)`: a PSR-3 logger for the messages of the driver and
+/// of this library.
+pub fn add_logger(logger: SharedLogger) {
+    PsrLogAdapter::add_logger(logger);
+}
+
+/// `remove_logger($logger)`.
+pub fn remove_logger(logger: &SharedLogger) {
+    PsrLogAdapter::remove_logger(logger);
 }
 
 /// `with_transaction($session, $callback, $transactionOptions)`.

@@ -29,7 +29,7 @@ use php2rs_mongodb_mongodb::operation::{
     CreateCollection, CreateIndexes, DatabaseCommand, DropCollection, DropDatabase, InsertOne,
     ListCollectionNames, ListIndexes,
 };
-use php2rs_mongodb_mongodb::{Collection, exception};
+use php2rs_mongodb_mongodb::{Collection, Database, exception};
 
 use crate::fixtures::{TestObject, test_document_codec};
 
@@ -592,6 +592,12 @@ impl Functional {
             &PhpArray::new(),
         )
         .expect("a valid namespace")
+    }
+
+    /// `new Database($this->manager, $databaseName)`.
+    pub fn database(&self) -> Database {
+        Database::new(self.manager.clone(), &self.database, &PhpArray::new())
+            .expect("a valid database name")
     }
 
     /// `getNamespace()`.

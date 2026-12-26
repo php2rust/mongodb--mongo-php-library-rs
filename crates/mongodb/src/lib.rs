@@ -18,6 +18,7 @@ mod insert_many_result;
 mod insert_one_result;
 pub mod model;
 pub mod operation;
+mod psr_log_adapter;
 mod settings;
 mod update_result;
 
@@ -31,4 +32,5 @@ pub use delete_result::DeleteResult;
 pub use insert_many_result::InsertManyResult;
 pub use insert_one_result::InsertOneResult;
 pub use php2rs_ext_mongodb;
+pub use psr_log_adapter::PsrLogAdapter;
 pub use update_result::UpdateResult;

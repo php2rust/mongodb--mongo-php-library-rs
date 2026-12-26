@@ -26,7 +26,7 @@ use super::observer::{Observer, address_name};
 use super::{
     BulkWrite, BulkWriteCommand, BulkWriteCommandResult, ClientEncryption, Command, Cursor, Query,
     ReadConcern, ReadPreference, Session, WValue, WriteConcern, WriteConcernError, WriteError,
-    WriteResult,
+    WriteResult, monitoring,
 };
 use crate::bson::{TypeMap, to_php, to_php_value};
 use crate::exception;
@@ -175,6 +175,18 @@ fn session_object(options: &PhpArray) -> Option<Object> {
     }
 }
 
+/// The host names in a connection string, without the ports.
+fn uri_hosts(uri: &str) -> impl Iterator<Item = &str> {
+    let (_, rest) = uri.split_once("://").unwrap_or_default();
+    let authority = rest.split(['/', '?']).next().unwrap_or_default();
+    let hosts = authority
+        .rsplit_once('@')
+        .map_or(authority, |(_, hosts)| hosts);
+    hosts
+        .split(',')
+        .map(|host| host.split_once(':').map_or(host, |(name, _)| name))
+}
+
 /// The connection string with `uri_options` added to its query: strings
 /// percent-encoded, booleans as `true`/`false`; arrays are skipped.
 fn with_uri_options(uri: &str, uri_options: &PhpArray) -> String {
@@ -284,6 +296,11 @@ impl Manager {
             return Err(exception::invalid_argument(
                 "Failed to parse MongoDB URI: Invalid URI scheme. Expected one of \"mongodb://\" or \"mongodb+srv://\".",
             ));
+        }
+        for host in uri_hosts(uri) {
+            if monitoring::log_non_genuine_host(host)? {
+                break;
+            }
         }
         let full_uri = with_uri_options(uri, uri_options);
         let mut options = ClientOptions::parse(full_uri.as_str())

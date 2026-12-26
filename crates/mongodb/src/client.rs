@@ -3,6 +3,7 @@
 //!
 //! Upstream: mongodb/mongodb src/Client.php
 
+use php2rs_compatibility_tools::value::error_handler::user_deprecated;
 use php2rs_compatibility_tools::value::{Key, PhpArray, Thrown, Value};
 use php2rs_ext_mongodb::driver::monitoring::Subscriber;
 use php2rs_ext_mongodb::driver::{
@@ -96,7 +97,15 @@ impl Client {
         ])
     }
 
-    /// `__toString()` (deprecated upstream): the connection string.
+    /// `__toString()`: the connection string, with a PHP deprecation.
+    pub fn to_php_string(&self) -> Result<String, Thrown> {
+        user_deprecated(
+            "Since mongodb/mongodb 2.6: MongoDB\\Client::__toString() is deprecated and returns the connection string including its credentials. It will be removed in 3.0.",
+        )?;
+        Ok(self.uri.clone())
+    }
+
+    /// The connection string.
     pub fn uri(&self) -> &str {
         &self.uri
     }

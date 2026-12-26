@@ -28,6 +28,11 @@ fn bytes(document: &bson::Document) -> Vec<u8> {
     document.to_vec().unwrap_or_default()
 }
 
+/// The length that BSON data states.
+fn length(data: &[u8]) -> Option<usize> {
+    usize::try_from(u32::from_le_bytes(*data.first_chunk()?)).ok()
+}
+
 /// `MongoDB\BSON\Document`.
 #[derive(Debug, Clone, PartialEq, Eq)]
 pub struct Document(bson::Document);
@@ -39,6 +44,29 @@ impl Document {
     /// `Document::fromPHP($value)`.
     pub fn from_php(value: &Value) -> Result<Self, Thrown> {
         encode::from_php(value).map(Self)
+    }
+
+    /// `Document::fromBSON($bson)`: exactly one document.
+    pub fn from_bson(data: &[u8]) -> Result<Self, Thrown> {
+        let document = length(data)
+            .and_then(|length| data.get(..length))
+            .and_then(|data| bson::Document::from_reader(data).ok())
+            .ok_or_else(|| {
+                exception::unexpected_value("Could not read document from BSON reader")
+            })?;
+        if length(data) != Some(data.len()) {
+            return Err(exception::unexpected_value(
+                "Reading document did not exhaust input buffer",
+            ));
+        }
+        Ok(Self(document))
+    }
+
+    /// `(string) $document`: the BSON data.
+    pub fn to_bson(&self) -> Result<Vec<u8>, Thrown> {
+        self.0
+            .to_vec()
+            .map_err(|error| exception::unexpected_value(error.to_string()))
     }
 
     /// A document of the driver's type.

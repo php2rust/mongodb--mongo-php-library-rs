@@ -13,17 +13,29 @@
 )]
 
 mod builder;
+mod client_functional_test;
 mod client_test;
+mod database {
+    mod collection_management_functional_test;
+}
+mod exception {
+    mod exceptions_test;
+}
 mod fixtures;
+mod functions_test;
 mod model {
     mod bson_array_test;
     mod bson_document_test;
+    mod bson_iterator_test;
+    mod caching_iterator_functional_test;
     mod caching_iterator_test;
     mod callback_iterator_test;
     mod change_stream_iterator_test;
     mod codec_cursor_functional_test;
     mod collection_info_test;
     mod database_info_test;
+    mod driver_options_test;
+    mod index_info_functional_test;
     mod index_info_test;
     mod index_input_test;
     mod search_index_input_test;
@@ -90,4 +102,5 @@ mod operation {
     mod watch_functional_test;
     mod watch_test;
 }
+mod psr_log_adapter_test;
 mod support;
