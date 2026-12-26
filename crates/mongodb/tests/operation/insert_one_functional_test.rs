@@ -1,9 +1,10 @@
 //! Upstream: mongodb/mongodb tests/Operation/InsertOneFunctionalTest.php
 
-use php_value::{PhpArray, Value, php_array};
-use php2rust_mongodb::InsertOneResult;
-use php2rust_mongodb::operation::InsertOne;
+use php2rs_compatibility_tools::value::{PhpArray, Value, php_array};
+use php2rs_mongodb_mongodb::InsertOneResult;
+use php2rs_mongodb_mongodb::operation::InsertOne;
 
+use crate::fixtures::{TestObject, test_document_codec};
 use crate::support::*;
 
 /// `provideDocumentsWithIds()`.
@@ -114,4 +115,98 @@ fn testUnacknowledgedWriteConcernAccessesInsertedId() {
     ) {
         assert_instance_of(OBJECT_ID, result.inserted_id());
     }
+}
+
+#[test]
+fn testSessionOption() {
+    session_option(
+        "InsertOneFunctionalTest::testSessionOption",
+        |f, options| {
+            InsertOne::new(&f.database, &f.collection, &j("{'_id': 1}"), options)?
+                .execute(&f.manager)?;
+            Ok(())
+        },
+    );
+}
+
+#[test]
+fn testBypassDocumentValidationSetWhenTrue() {
+    bypass_document_validation(
+        "InsertOneFunctionalTest::testBypassDocumentValidationSetWhenTrue",
+        true,
+        |f, options| {
+            InsertOne::new(&f.database, &f.collection, &j("{'_id': 1}"), options)?
+                .execute(&f.manager)?;
+            Ok(())
+        },
+    );
+}
+
+#[test]
+fn testBypassDocumentValidationUnsetWhenFalse() {
+    bypass_document_validation(
+        "InsertOneFunctionalTest::testBypassDocumentValidationUnsetWhenFalse",
+        false,
+        |f, options| {
+            InsertOne::new(&f.database, &f.collection, &j("{'_id': 1}"), options)?
+                .execute(&f.manager)?;
+            Ok(())
+        },
+    );
+}
+
+#[test]
+fn testDocumentEncoding() {
+    let Some(fixture) = functional("InsertOneFunctionalTest::testDocumentEncoding") else {
+        return;
+    };
+    // `provideDocumentsWithIds()` and `provideDocumentsWithoutIds()`.
+    for fields in ["{'_id': 1}", "{'x': 1}"] {
+        for document in [
+            j(fields),
+            jo(fields),
+            bson_document(ja(fields)),
+            document(ja(fields)),
+        ] {
+            fixture.drop_collection(&fixture.collection);
+            let mut id = Value::Null;
+            let commands = observe(|| {
+                let result = InsertOne::new(
+                    &fixture.database,
+                    &fixture.collection,
+                    &document,
+                    &PhpArray::new(),
+                )
+                .unwrap()
+                .execute(&fixture.manager)
+                .unwrap();
+                id = result.inserted_id().clone();
+            });
+            let mut expected = php_array!["_id" => id];
+            for (name, value) in &ja(fields) {
+                expected.insert(name.clone(), value.clone());
+            }
+            assert_equals(&object(expected), &commands[0].at("documents.0").unwrap());
+        }
+    }
+}
+
+#[test]
+fn testInsertingWithCodec() {
+    let Some(fixture) = functional("InsertOneFunctionalTest::testInsertingWithCodec") else {
+        return;
+    };
+    let commands = observe(|| {
+        let result = InsertOne::new(
+            &fixture.database,
+            &fixture.collection,
+            &TestObject::fixture(1).object(),
+            &php_array!["codec" => test_document_codec()],
+        )
+        .unwrap()
+        .execute(&fixture.manager)
+        .unwrap();
+        assert!(same(&Value::Int(1), result.inserted_id()));
+    });
+    assert_equals(&encoded_fixture(1), &commands[0].at("documents.0").unwrap());
 }

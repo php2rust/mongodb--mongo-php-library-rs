@@ -1,7 +1,7 @@
 //! Upstream: mongodb/mongodb tests/Operation/UpdateManyTest.php
 
-use php_value::{PhpArray, Thrown, Value, php_array};
-use php2rust_mongodb::operation::UpdateMany;
+use php2rs_compatibility_tools::value::{PhpArray, Thrown, Value, php_array};
+use php2rs_mongodb_mongodb::operation::UpdateMany;
 
 use crate::support::*;
 

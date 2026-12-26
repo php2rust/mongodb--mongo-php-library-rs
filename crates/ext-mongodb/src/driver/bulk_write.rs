@@ -4,7 +4,7 @@
 //! Upstream: none
 
 use mongodb::bson::{self, Bson};
-use php_value::{Key, PhpArray, Thrown, Value};
+use php2rs_compatibility_tools::value::{Key, PhpArray, Thrown, Value};
 
 use crate::bson::{ObjectId, TypeMap, from_php, from_php_value, to_php_value};
 use crate::exception;
@@ -28,6 +28,30 @@ impl Write {
             Self::Update(_) => "update",
             Self::Delete(_) => "delete",
         }
+    }
+
+    /// The write's document in its command.
+    pub const fn document(&self) -> &bson::Document {
+        match self {
+            Self::Insert(document) | Self::Update(document) | Self::Delete(document) => document,
+        }
+    }
+
+    /// Whether it changes more than one document.
+    pub fn is_multi(&self) -> bool {
+        match self {
+            Self::Insert(_) => false,
+            Self::Update(write) => write.get_bool("multi").unwrap_or(false),
+            Self::Delete(write) => !matches!(
+                write.get("limit"),
+                Some(bson::Bson::Int32(1) | bson::Bson::Int64(1))
+            ),
+        }
+    }
+
+    /// The size of the document in a message.
+    pub fn size(&self) -> usize {
+        bson::serialize_to_vec(self.document()).map_or(0, |bytes| bytes.len())
     }
 }
 
@@ -75,6 +99,39 @@ fn truthy_option(options: &PhpArray, name: &str) -> Option<bool> {
 /// The first key of a document, if any.
 fn first_key(document: &bson::Document) -> Option<&str> {
     document.keys().next().map(String::as_str)
+}
+
+/// The BSON document of an update: a list is one with the keys 0, 1, ...
+fn update_document(update: &Value) -> Result<bson::Document, Thrown> {
+    Ok(match from_php_value(update)? {
+        Bson::Document(document) => document,
+        Bson::Array(values) => values
+            .into_iter()
+            .enumerate()
+            .map(|(index, value)| (index.to_string(), value))
+            .collect(),
+        _ => from_php(update)?,
+    })
+}
+
+/// The array of a document with the keys 0, 1, ... whose values are
+/// documents that start with a `$` key: a pipeline. Another document stays
+/// as it is.
+fn into_pipeline(document: bson::Document) -> Bson {
+    let is_stage = |value: &Bson| {
+        matches!(value, Bson::Document(stage)
+            if first_key(stage).is_some_and(|key| key.starts_with('$')))
+    };
+    let is_pipeline = !document.is_empty()
+        && document
+            .iter()
+            .enumerate()
+            .all(|(index, (key, value))| *key == index.to_string() && is_stage(value));
+    if is_pipeline {
+        Bson::Array(document.into_iter().map(|(_, value)| value).collect())
+    } else {
+        Bson::Document(document)
+    }
 }
 
 impl BulkWrite {
@@ -125,15 +182,7 @@ impl BulkWrite {
         let filter = from_php(filter)?;
         let multi = truthy_option(options, "multi").unwrap_or(false);
         let upsert = truthy_option(options, "upsert");
-        let update_bson = match update {
-            Value::Array(array) if array.is_list() && !array.is_empty() => {
-                Bson::Array(match from_php_value(update)? {
-                    Bson::Array(stages) => stages,
-                    _ => Vec::new(),
-                })
-            }
-            _ => Bson::Document(from_php(update)?),
-        };
+        let update_bson = into_pipeline(update_document(update)?);
         if let Bson::Document(document) = &update_bson {
             if first_key(document).is_some_and(|key| key.starts_with('$')) {
                 if let Some(key) = document.keys().find(|key| !key.starts_with('$')) {

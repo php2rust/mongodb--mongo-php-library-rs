@@ -5,7 +5,7 @@
 use std::{cmp, str};
 
 use mongodb::bson::oid;
-use php_value::{PhpArray, PhpObject, PhpString, Thrown, Value};
+use php2rs_compatibility_tools::value::{PhpArray, PhpObject, PhpString, Thrown, Value};
 
 use crate::exception;
 

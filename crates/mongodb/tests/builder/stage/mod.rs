@@ -1,0 +1,52 @@
+//! The tests of `MongoDB\Builder\Stage`.
+//!
+//! Upstream: none
+
+mod add_fields_stage_test;
+mod bucket_auto_stage_test;
+mod bucket_stage_test;
+mod change_stream_split_large_event_stage_test;
+mod change_stream_stage_test;
+mod coll_stats_stage_test;
+mod count_stage_test;
+mod current_op_stage_test;
+mod densify_stage_test;
+mod documents_stage_test;
+mod facet_stage_test;
+mod fill_stage_test;
+mod geo_near_stage_test;
+mod graph_lookup_stage_test;
+mod group_stage_test;
+mod index_stats_stage_test;
+mod limit_stage_test;
+mod list_local_sessions_stage_test;
+mod list_sampled_queries_stage_test;
+mod list_search_indexes_stage_test;
+mod list_sessions_stage_test;
+mod lookup_stage_test;
+mod match_stage_test;
+mod merge_stage_test;
+mod out_stage_legacy_test;
+mod out_stage_test;
+mod plan_cache_stats_stage_test;
+mod project_stage_test;
+mod rank_fusion_stage_test;
+mod redact_stage_test;
+mod replace_root_stage_test;
+mod replace_with_stage_test;
+mod rerank_stage_test;
+mod sample_stage_test;
+mod score_fusion_stage_test;
+mod score_stage_test;
+mod search_meta_stage_test;
+mod search_stage_test;
+mod set_stage_test;
+mod set_window_fields_stage_test;
+mod sharded_data_distribution_stage_test;
+mod skip_stage_test;
+mod sort_by_count_stage_test;
+mod sort_stage_test;
+mod union_with_stage_test;
+mod unset_stage_test;
+mod unwind_stage_test;
+mod vector_search_stage_test;

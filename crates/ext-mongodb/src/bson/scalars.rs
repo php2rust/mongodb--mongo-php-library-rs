@@ -8,7 +8,7 @@ use std::cmp;
 use std::str::{self, FromStr};
 
 use mongodb::bson;
-use php_value::{PhpArray, PhpObject, PhpString, Thrown, Value};
+use php2rs_compatibility_tools::value::{PhpArray, PhpObject, PhpString, Thrown, Value};
 
 use crate::exception;
 

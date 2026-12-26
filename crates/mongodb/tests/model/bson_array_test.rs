@@ -1,8 +1,8 @@
 //! Upstream: mongodb/mongodb tests/Model/BSONArrayTest.php
 
-use ext_mongodb::bson::ObjectId;
-use php_value::{PhpArray, Value, php_array};
-use php2rust_mongodb::model::BsonArray;
+use php2rs_compatibility_tools::value::{PhpArray, Value, php_array};
+use php2rs_ext_mongodb::bson::ObjectId;
+use php2rs_mongodb_mongodb::model::BsonArray;
 
 use crate::support::*;
 

@@ -6,19 +6,32 @@
 //! Upstream: mongodb/mongodb tests/TestCase.php tests/FunctionalTestCase.php
 
 use std::fmt::Debug;
+#[expect(clippy::disallowed_types, reason = "the driver shares the subscriber")]
+use std::sync::Arc;
+use std::sync::{Mutex, MutexGuard};
 use std::{env, slice};
 
-use ext_mongodb::bson::{Document, PackedArray};
-use ext_mongodb::driver::{BulkWrite, Manager, ReadConcern, ReadPreference, WriteConcern};
-use ext_mongodb::exception as driver_exception;
-use php_value::compare::loose_equals;
-use php_value::object::StdClass;
-use php_value::{PhpArray, Thrown, Value, json, php_array};
-use php2rust_mongodb::model::{BsonArray, BsonDocument, IndexInfo};
-use php2rust_mongodb::operation::{
-    CreateIndexes, DropCollection, DropDatabase, InsertOne, ListCollectionNames, ListIndexes,
+use php2rs_compatibility_tools::value::compare::loose_equals;
+use php2rs_compatibility_tools::value::object::{StdClass, to_array};
+use php2rs_compatibility_tools::value::{Key, PhpArray, Thrown, Value, json, php_array};
+use php2rs_ext_mongodb::bson::{Document, PackedArray};
+use php2rs_ext_mongodb::driver::monitoring::{
+    CommandFailedEvent, CommandStartedEvent, CommandSubscriber, CommandSucceededEvent, Subscriber,
+    add_subscriber, remove_subscriber,
 };
-use php2rust_mongodb::{Collection, exception};
+use php2rs_ext_mongodb::driver::{
+    BulkWrite, Manager, ReadConcern, ReadPreference, Session, WriteConcern,
+};
+use php2rs_ext_mongodb::exception as driver_exception;
+use php2rs_mongodb_mongodb::codec::{Encoder, EncoderObject};
+use php2rs_mongodb_mongodb::model::{BsonArray, BsonDocument, IndexInfo, ResultCursor};
+use php2rs_mongodb_mongodb::operation::{
+    CreateCollection, CreateIndexes, DatabaseCommand, DropCollection, DropDatabase, InsertOne,
+    ListCollectionNames, ListIndexes,
+};
+use php2rs_mongodb_mongodb::{Client, Collection, Database, exception};
+
+use crate::fixtures::{TestObject, test_document_codec};
 
 /// `getDatabaseName()`: `MONGODB_DATABASE`, or `phplib_test`.
 pub fn database_name() -> String {
@@ -132,10 +145,25 @@ pub fn invalid_object_values(include_null: bool) -> Vec<Value> {
     )
 }
 
-/// `getInvalidDocumentCodecValues()`, but the codec stub: this port has no
-/// codecs.
+/// `getInvalidDocumentCodecValues()`: the last one is a codec that is not a
+/// document codec.
 pub fn invalid_document_codec_values() -> Vec<Value> {
-    invalid_object_values(false)
+    let mut values = invalid_object_values(false);
+    values.push(EncoderObject::new("Codec", NoEncoder).object());
+    values
+}
+
+/// `$this->createStub(Encoder::class)`.
+pub struct NoEncoder;
+
+impl Encoder for NoEncoder {
+    fn can_encode(&self, _value: &Value) -> bool {
+        false
+    }
+
+    fn encode(&self, value: &Value) -> Result<Value, Thrown> {
+        Ok(value.clone())
+    }
 }
 
 /// `getInvalidHintValues()`.
@@ -445,7 +473,9 @@ pub fn at(value: &Value, offset: impl Into<Value>) -> Value {
     let offset = offset.into();
     match value {
         Value::Array(array) => array
-            .get(&php_value::Key::from_value(&offset).expect("an array key"))
+            .get(
+                &php2rs_compatibility_tools::value::Key::from_value(&offset).expect("an array key"),
+            )
             .cloned()
             .expect("the offset exists"),
         Value::Object(object) => object
@@ -473,7 +503,7 @@ pub fn json_encode(value: &Value) -> String {
 #[derive(Debug)]
 pub struct UncloneableObject;
 
-impl php_value::PhpObject for UncloneableObject {
+impl php2rs_compatibility_tools::value::PhpObject for UncloneableObject {
     fn class(&self) -> &'static str {
         "MongoDB\\Tests\\UncloneableObject"
     }
@@ -490,7 +520,11 @@ pub fn uncloneable() -> Value {
 
 /// `$this->assertArrayHasKey($key, $arrayAccess)`.
 #[track_caller]
-pub fn assert_has_key(object: &dyn php_value::PhpObject, key: &str, expected: bool) {
+pub fn assert_has_key(
+    object: &dyn php2rs_compatibility_tools::value::PhpObject,
+    key: &str,
+    expected: bool,
+) {
     let exists = object
         .offset_exists(&Value::from(key))
         .expect("ArrayAccess")
@@ -532,10 +566,13 @@ pub fn functional(test: &str) -> Option<Functional> {
 /// `functional()` in the database `database`: the tests that drop their
 /// database have one each, as the tests run in parallel.
 pub fn functional_in(database: &str, test: &str) -> Option<Functional> {
-    let Some(manager) = manager() else {
+    let Some(uri) = uri() else {
         skipped(test);
         return None;
     };
+    let name = collection_name(test);
+    let manager = Manager::new(Some(&uri), &php_array!["appName" => app_name(&name)])
+        .expect("MONGODB_URI is a connection string");
     let fixture = Functional {
         manager,
         database: database.to_owned(),
@@ -555,6 +592,12 @@ impl Functional {
             &PhpArray::new(),
         )
         .expect("a valid namespace")
+    }
+
+    /// `new Database($this->manager, $databaseName)`.
+    pub fn database(&self) -> Database {
+        Database::new(self.manager.clone(), &self.database, &PhpArray::new())
+            .expect("a valid database name")
     }
 
     /// `getNamespace()`.
@@ -758,4 +801,577 @@ impl Functional {
             "collection {collection}"
         );
     }
+}
+
+/// A PHP value from JSON with single quotes: objects are arrays, and the
+/// string `?N` is the value `values[N]`.
+#[track_caller]
+pub fn jv(text: &str, values: &[Value]) -> Value {
+    let json = text.replace('\'', "\"");
+    let decoded = json::decode_assoc(json.as_bytes(), 512, false).expect("the JSON of a test");
+    substitute(&decoded, values)
+}
+
+/// [`jv`] without values.
+#[track_caller]
+pub fn j(text: &str) -> Value {
+    jv(text, &[])
+}
+
+/// [`j`] for an array argument, such as options.
+#[track_caller]
+pub fn ja(text: &str) -> PhpArray {
+    jav(text, &[])
+}
+
+/// [`jv`] for an array argument.
+#[track_caller]
+pub fn jav(text: &str, values: &[Value]) -> PhpArray {
+    match jv(text, values) {
+        Value::Array(array) => array,
+        other => panic!("{other:?} is not an array"),
+    }
+}
+
+/// [`j`] with `stdClass` objects.
+#[track_caller]
+pub fn jo(text: &str) -> Value {
+    json::decode_object(text.replace('\'', "\"").as_bytes(), 512, false)
+        .expect("the JSON of a test")
+}
+
+fn substitute(value: &Value, values: &[Value]) -> Value {
+    match value {
+        Value::Array(array) => Value::Array(
+            array
+                .iter()
+                .map(|(key, value)| (key.clone(), substitute(value, values)))
+                .collect(),
+        ),
+        Value::String(text) => text
+            .to_str()
+            .and_then(|text| text.strip_prefix('?')?.parse::<usize>().ok())
+            .map_or_else(|| value.clone(), |index| values[index].clone()),
+        other => other.clone(),
+    }
+}
+
+/// `$object->a->b[0]`: the property or the element at the end of `path`.
+pub fn get(value: &Value, path: &str) -> Option<Value> {
+    path.split('.').try_fold(value.clone(), |value, name| {
+        let key = name.parse().map_or_else(|_| Key::from(name), Key::Int);
+        match &value {
+            Value::Array(array) => array.get(&key).cloned(),
+            Value::Object(object) => object
+                .property(name.as_bytes())
+                .or_else(|| object.offset_get(&key.to_value())?.ok()),
+            _ => None,
+        }
+    })
+}
+
+/// The events of one command.
+pub struct ObservedCommand {
+    pub started: CommandStartedEvent,
+    pub succeeded: Option<CommandSucceededEvent>,
+    pub failed: Option<CommandFailedEvent>,
+}
+
+impl ObservedCommand {
+    /// `$event['started']->getCommand()`.
+    pub fn command(&self) -> Value {
+        self.started.command().unwrap()
+    }
+
+    /// The value at `path` in the command.
+    pub fn at(&self, path: &str) -> Option<Value> {
+        get(&self.command(), path)
+    }
+}
+
+/// `CommandObserver`.
+#[derive(Default)]
+struct CommandObserver(Mutex<Vec<ObservedCommand>>);
+
+impl CommandSubscriber for CommandObserver {
+    fn command_started(&self, event: &CommandStartedEvent) -> Result<(), Thrown> {
+        self.0.lock().unwrap().push(ObservedCommand {
+            started: event.clone(),
+            succeeded: None,
+            failed: None,
+        });
+        Ok(())
+    }
+
+    fn command_succeeded(&self, event: &CommandSucceededEvent) -> Result<(), Thrown> {
+        for command in &mut *self.0.lock().unwrap() {
+            if command.started.request_id() == event.request_id() {
+                command.succeeded = Some(event.clone());
+            }
+        }
+        Ok(())
+    }
+
+    fn command_failed(&self, event: &CommandFailedEvent) -> Result<(), Thrown> {
+        for command in &mut *self.0.lock().unwrap() {
+            if command.started.request_id() == event.request_id() {
+                command.failed = Some(event.clone());
+            }
+        }
+        Ok(())
+    }
+}
+
+/// `(new CommandObserver())->observe($execution)`: the commands that
+/// `execution` ran.
+#[expect(clippy::disallowed_types, reason = "the driver shares the subscriber")]
+pub fn observe(execution: impl FnOnce()) -> Vec<ObservedCommand> {
+    let observer = Arc::new(CommandObserver::default());
+    let subscriber: Subscriber = observer.clone();
+    add_subscriber(subscriber.clone());
+    execution();
+    remove_subscriber(&subscriber);
+    std::mem::take(&mut *observer.0.lock().unwrap())
+}
+
+impl Functional {
+    /// `$this->createSession()` as an option.
+    pub fn session(&self) -> Value {
+        Value::new_object(self.manager.start_session(&PhpArray::new()).unwrap())
+    }
+
+    /// The version of the server: `[major, minor]`.
+    pub fn server_version(&self) -> (i64, i64) {
+        let info = self.command("admin", &j("{'buildInfo': 1}"));
+        let Some(Value::Array(version)) = get(&info, "versionArray") else {
+            panic!("no versionArray")
+        };
+        let part = |index| match version.get(&Key::Int(index)) {
+            Some(Value::Int(part)) => *part,
+            _ => panic!("no version"),
+        };
+        (part(0), part(1))
+    }
+
+    /// `skipIfServerVersion('<', ...)`: prints a notice and is `true` when
+    /// the server is older.
+    pub fn is_older_than(&self, major: i64, minor: i64) -> bool {
+        let older = self.server_version() < (major, minor);
+        if older {
+            eprintln!("skipped: the server is older than {major}.{minor}");
+        }
+        older
+    }
+
+    /// The first document of a command's reply.
+    #[track_caller]
+    pub fn command(&self, database: &str, command: &Value) -> Value {
+        DatabaseCommand::new(database, command, &PhpArray::new())
+            .unwrap()
+            .execute(&self.manager)
+            .unwrap()
+            .to_array()
+            .unwrap()
+            .remove(0)
+    }
+
+    /// `$this->createCollection($databaseName, $collectionName, $options)`
+    /// with a majority write concern.
+    pub fn create_collection(&self, options: &PhpArray) {
+        let mut options = options.clone();
+        for (key, value) in &Self::majority() {
+            options.insert(key.clone(), value.clone());
+        }
+        CreateCollection::new(&self.database, &self.collection, &options)
+            .unwrap()
+            .execute(&self.manager)
+            .unwrap();
+    }
+
+    /// `assertCollectionCount($namespace, $count)`.
+    #[track_caller]
+    pub fn assert_collection_count(&self, count: i64) {
+        let command = php_array!["count" => self.collection.as_str()];
+        let reply = self.command(&self.database, &Value::Array(command));
+        assert_equals(&Value::Int(count), &get(&reply, "n").unwrap());
+    }
+
+    /// Inserts `documents` with the driver.
+    pub fn insert(&self, documents: &[Value]) {
+        let mut bulk = BulkWrite::new(&PhpArray::new()).unwrap();
+        for document in documents {
+            bulk.insert(document).unwrap();
+        }
+        self.manager
+            .execute_bulk_write(&self.namespace(), &bulk, &PhpArray::new())
+            .unwrap();
+    }
+}
+
+/// `$this->assertTrue($value)` for an option in a command.
+#[track_caller]
+#[expect(
+    clippy::needless_pass_by_value,
+    reason = "a call gives a temporary value"
+)]
+pub fn assert_is_true(value: Option<Value>) {
+    assert!(matches!(value, Some(Value::Bool(true))), "{value:?}");
+}
+
+/// `provideFilterDocuments()`: the filters and the document of each.
+pub fn filter_documents() -> Vec<(Value, Value)> {
+    let text = "{'x': 1}";
+    [
+        j(text),
+        jo(text),
+        bson_document(ja(text)),
+        document(ja(text)),
+    ]
+    .into_iter()
+    .map(|filter| (filter, jo(text)))
+    .collect()
+}
+
+/// Fail points belong to the server: the tests that use them run one at a
+/// time.
+pub fn fail_point_lock() -> MutexGuard<'static, ()> {
+    static LOCK: Mutex<()> = Mutex::new(());
+    let lock = LOCK.lock();
+    #[expect(
+        clippy::disallowed_methods,
+        reason = "a failed test leaves nothing in the lock"
+    )]
+    lock.unwrap_or_else(std::sync::PoisonError::into_inner)
+}
+
+impl Functional {
+    /// `configureFailPoint()` of `failCommand`, for the commands of this
+    /// fixture's manager: `mode`, and `data` with `failCommands`.
+    #[track_caller]
+    pub fn fail_command(&self, mode: &Value, data: &PhpArray) {
+        let mut data = data.clone();
+        data.insert("appName", Value::from(app_name(&self.collection)));
+        self.command(
+            "admin",
+            &jv(
+                "{'configureFailPoint': 'failCommand', 'mode': '?0', 'data': '?1'}",
+                &[mode.clone(), Value::Array(data)],
+            ),
+        );
+    }
+}
+
+impl Functional {
+    /// `disableFailPoints()`.
+    pub fn disable_fail_point(&self) {
+        self.command(
+            "admin",
+            &j("{'configureFailPoint': 'failCommand', 'mode': 'off'}"),
+        );
+    }
+}
+
+impl Functional {
+    /// `createTestClient()`: a client that the fail points of this fixture
+    /// apply to.
+    pub fn client(&self, uri_options: &PhpArray) -> Client {
+        let options = with(
+            uri_options,
+            "appName",
+            Value::from(app_name(&self.collection)),
+        );
+        Client::new(uri().as_deref(), &options, &PhpArray::new()).unwrap()
+    }
+}
+
+/// The application name of a test's manager: at most 128 bytes.
+fn app_name(collection: &str) -> &str {
+    collection.get(..100).unwrap_or(collection)
+}
+
+/// `assertMatchesDocument()`: `actual` has the fields of `expected`, and
+/// can have more.
+#[track_caller]
+pub fn assert_matches_document(expected: &Value, actual: &Value) {
+    assert!(
+        matches_document(expected, actual),
+        "expected {expected:?}\n  actual {actual:?}"
+    );
+}
+
+fn matches_document(expected: &Value, actual: &Value) -> bool {
+    let fields = |value: &Value| match value {
+        Value::Array(_) => Some(to_array(value)),
+        Value::Object(object) => (object.instance_of("ArrayObject")
+            || object.class() == "stdClass")
+            .then(|| to_array(value)),
+        _ => None,
+    };
+    match (fields(expected), fields(actual)) {
+        (Some(expected), Some(actual)) => expected.iter().all(|(key, value)| {
+            actual
+                .get(key)
+                .is_some_and(|actual| matches_document(value, actual))
+        }),
+        _ => loose_equals(expected, actual),
+    }
+}
+
+/// Runs `operation` with `options` and gives its command, the last
+/// one that it sent; `None` when the test is skipped.
+#[track_caller]
+fn option_command(
+    test: &str,
+    options: impl FnOnce(&Functional) -> PhpArray,
+    operation: impl FnOnce(&Functional, &PhpArray) -> Result<(), Thrown>,
+) -> Option<ObservedCommand> {
+    let fixture = functional(test)?;
+    let options = options(&fixture);
+    let mut result = Ok(());
+    let mut commands = observe(|| result = operation(&fixture, &options));
+    result.unwrap();
+    Some(commands.pop().expect("a command"))
+}
+
+/// `testSessionOption()`: the command has an `lsid`.
+#[track_caller]
+pub fn session_option(
+    test: &str,
+    operation: impl FnOnce(&Functional, &PhpArray) -> Result<(), Thrown>,
+) {
+    let options = |fixture: &Functional| php_array!["session" => fixture.session()];
+    if let Some(command) = option_command(test, options, operation) {
+        assert!(command.at("lsid").is_some());
+    }
+}
+
+/// `testDefaultReadConcernIsOmitted()`.
+#[track_caller]
+pub fn default_read_concern_is_omitted(
+    test: &str,
+    operation: impl FnOnce(&Functional, &PhpArray) -> Result<(), Thrown>,
+) {
+    let options = |_: &Functional| php_array!["readConcern" => ReadConcern::new(None).object()];
+    if let Some(command) = option_command(test, options, operation) {
+        assert!(command.at("readConcern").is_none());
+    }
+}
+
+/// `testDefaultWriteConcernIsOmitted()`: `new WriteConcern(-2)`.
+#[track_caller]
+pub fn default_write_concern_is_omitted(
+    test: &str,
+    operation: impl FnOnce(&Functional, &PhpArray) -> Result<(), Thrown>,
+) {
+    let options = |_: &Functional| {
+        let write_concern = WriteConcern::new(&Value::Int(-2), None, None).unwrap();
+        php_array!["writeConcern" => write_concern.object()]
+    };
+    if let Some(command) = option_command(test, options, operation) {
+        assert!(command.at("writeConcern").is_none());
+    }
+}
+
+/// `testBypassDocumentValidationSetWhenTrue()` and
+/// `testBypassDocumentValidationUnsetWhenFalse()`.
+#[track_caller]
+pub fn bypass_document_validation(
+    test: &str,
+    bypass: bool,
+    operation: impl FnOnce(&Functional, &PhpArray) -> Result<(), Thrown>,
+) {
+    let options = |_: &Functional| php_array!["bypassDocumentValidation" => bypass];
+    if let Some(command) = option_command(test, options, operation) {
+        let value = command.at("bypassDocumentValidation");
+        if bypass {
+            assert_is_true(value);
+        } else {
+            assert!(value.is_none());
+        }
+    }
+}
+
+/// An option that must be `true` in the command.
+#[track_caller]
+pub fn boolean_option(
+    test: &str,
+    name: &str,
+    operation: impl FnOnce(&Functional, &PhpArray) -> Result<(), Thrown>,
+) {
+    let options = |_: &Functional| PhpArray::from_iter([(name, Value::Bool(true))]);
+    if let Some(command) = option_command(test, options, operation) {
+        assert_is_true(command.at(name));
+    }
+}
+
+/// `testFilterDocuments()`: the value at `path` in the command for each of
+/// `provideFilterDocuments()`.
+#[track_caller]
+pub fn filter_documents_are_sent(
+    test: &str,
+    path: &str,
+    operation: impl Fn(&Functional, &Value) -> Result<(), Thrown>,
+) {
+    documents_are_sent(test, path, &filter_documents(), operation);
+}
+
+/// The value at `path` in the command for each document of `documents`,
+/// with the expected value.
+#[track_caller]
+pub fn documents_are_sent(
+    test: &str,
+    path: &str,
+    documents: &[(Value, Value)],
+    operation: impl Fn(&Functional, &Value) -> Result<(), Thrown>,
+) {
+    for (document, expected) in documents {
+        let Some(command) = option_command(
+            test,
+            |_| PhpArray::new(),
+            |fixture, _| operation(fixture, document),
+        ) else {
+            return;
+        };
+        assert_equals(expected, &command.at(path).expect("the document"));
+    }
+}
+
+/// `provideReplacementDocuments()`, `provideUpdateDocuments()` and
+/// `provideUpdatePipelines()`, each with the document in the command.
+pub fn update_and_replacement_documents() -> Vec<(Value, Value)> {
+    let set = "{'$set': {'x': 1}}";
+    let expected = [
+        (replacement_documents(), ["{'x': 1}", "{}"]),
+        (update_documents(), [set, set]),
+        (
+            update_pipelines(),
+            ["[{'$set': {'x': 1}}]", "[{'$set': {'x': 1}}]"],
+        ),
+    ];
+    expected
+        .into_iter()
+        .flat_map(|(documents, [first, others])| {
+            documents
+                .into_iter()
+                .enumerate()
+                .map(move |(index, document)| {
+                    (document, jo(if index < 4 { first } else { others }))
+                })
+        })
+        .collect()
+}
+
+/// `$options + [$name => $value]`.
+pub fn with(options: &PhpArray, name: &str, value: Value) -> PhpArray {
+    let mut options = options.clone();
+    options.insert(name, value);
+    options
+}
+
+/// `testReadPreferenceWithinTransaction()`: a read of the documents 1 and
+/// 2 in the transaction that inserted them.
+#[track_caller]
+pub fn read_in_transaction(
+    test: &str,
+    read: impl FnOnce(&Functional, &PhpArray) -> Result<ResultCursor, Thrown>,
+) {
+    let Some(fixture) = functional(test) else {
+        return;
+    };
+    fixture.create_collection(&PhpArray::new());
+    let session_object = fixture.session();
+    let session: &Session = session_object.as_object().unwrap().downcast_ref().unwrap();
+    session.start_transaction(&PhpArray::new()).unwrap();
+    let mut bulk = BulkWrite::new(&PhpArray::new()).unwrap();
+    for id in 1..=3 {
+        bulk.insert(&TestObject::document(id)).unwrap();
+    }
+    let in_session = php_array!["session" => session_object.clone()];
+    fixture
+        .manager
+        .execute_bulk_write(&fixture.namespace(), &bulk, &in_session)
+        .unwrap();
+    let options = with(&in_session, "readPreference", read_preference());
+    let documents = read(&fixture, &options).unwrap().to_array().unwrap();
+    assert_same_documents(
+        &[
+            j("{'_id': 1, 'x': {'foo': 'bar'}}"),
+            j("{'_id': 2, 'x': {'foo': 'bar'}}"),
+        ],
+        &documents,
+    );
+    session.commit_transaction().unwrap();
+}
+
+/// `assertEquals([TestObject::createDecodedForFixture($id), ...], ...)`.
+#[track_caller]
+pub fn assert_decoded(ids: &[i64], actual: &[Value]) {
+    let expected = ids.iter().map(|id| TestObject::decoded(*id).object());
+    assert_equals(
+        &Value::Array(PhpArray::list(expected)),
+        &Value::Array(PhpArray::list(actual.iter().cloned())),
+    );
+}
+
+/// The document that `TestDocumentCodec` makes from `TestObject::fixture($id)`.
+pub fn encoded_fixture(id: i64) -> Value {
+    let x = jo("{'foo': 'bar'}");
+    object(jav(
+        "{'_id': '?0', 'x': '?1', 'encoded': true}",
+        &[Value::Int(id), x],
+    ))
+}
+
+/// `testCodecRejectsInvalidDocuments()`: the codec cannot encode an array.
+#[track_caller]
+pub fn rejects_unencodable_values<T: Debug>(
+    construct: impl FnOnce(&PhpArray) -> Result<T, Thrown>,
+) {
+    expect_exception_message(
+        construct(&php_array!["codec" => test_document_codec()]),
+        "MongoDB\\Exception\\UnsupportedValueException",
+        "Could not encode value of type \"array\".",
+    );
+}
+
+/// A manager for tests that connect to no server.
+pub fn unconnected_manager() -> Manager {
+    Manager::new(None, &PhpArray::new()).expect("the default URI is valid")
+}
+
+/// The options of the `withOptions()` tests.
+pub fn stub_options() -> PhpArray {
+    let majority = WriteConcern::new(&Value::from(WriteConcern::MAJORITY), None, None);
+    php_array![
+        "builderEncoder" => EncoderObject::new("Encoder", NoEncoder).object(),
+        "readConcern" => ReadConcern::new(Some(ReadConcern::LOCAL)).object(),
+        "readPreference" => ReadPreference::new(ReadPreference::SECONDARY_PREFERRED)
+            .unwrap()
+            .object(),
+        "typeMap" => php_array!["root" => "array"],
+        "writeConcern" => majority.unwrap().object(),
+    ]
+}
+
+/// Each option is the same value in a `__debugInfo()`.
+#[track_caller]
+pub fn assert_same_options(options: &PhpArray, debug: &PhpArray) {
+    for (name, value) in options {
+        assert!(same(value, debug.get(name).unwrap()), "{name:?}");
+    }
+}
+
+/// The private property `autoEncryptionEnabled` is `true`.
+#[track_caller]
+pub fn assert_auto_encryption_enabled(object: &impl Debug) {
+    assert!(format!("{object:?}").contains("auto_encryption_enabled: true"));
+}
+
+/// `$this->assertSame($manager, $debug['manager'])`.
+#[track_caller]
+pub fn assert_same_manager(manager: &Manager, debug: &PhpArray) {
+    let Some(Value::Object(object)) = debug.get(&Key::from("manager")) else {
+        panic!("no manager")
+    };
+    assert!(object.downcast_ref::<Manager>().unwrap().is_same(manager));
 }

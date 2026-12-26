@@ -1,23 +1,28 @@
 [workspace]
-members = ["crates/*"]
+members = [
+    "crates/*",
+    # The old names, forwarding to the crates above.
+    "old-names/php2rust-ext-mongodb",
+    "old-names/php2rust-mongodb",
+]
 resolver = "3"
 
 # PHP behaviour crates from php2rust/compatibility-tools. The php2rust
 # repositories name each other by `branch = "main"`, so a build has one copy
-# of each crate; Cargo.lock records the commits. The alias keeps
-# `php_value::` in code. To work on several repositories at once, override
+# of each crate; Cargo.lock records the commits. To work on several repositories at once, override
 # the git sources with local paths in an uncommitted .cargo/config.toml.
 [workspace.dependencies]
-php-value = { package = "php2rust-value", git = "https://github.com/php2rust/compatibility-tools", branch = "main" }
+php2rs-compatibility-tools = { version = "0.1.0", git = "https://github.com/php2rust/compatibility-tools", branch = "main" }
+psr-log = { package = "php2rs-php-fig-log", version = "0.1.0", git = "https://github.com/php2rust/php-fig--log-rs", branch = "main" }
 
 # The official MongoDB Rust driver plays ext-mongodb's role (libmongoc and
 # libbson): the blocking API, as PHP calls the server synchronously, with
 # bson 3 (re-exported as `mongodb::bson`) and TLS through rustls.
 mongodb = { version = "3.11.0", default-features = false, features = ["compat-3-3-0", "bson-3", "sync", "rustls-tls", "dns-resolver"] }
-ext-mongodb = { package = "php2rust-ext-mongodb", path = "crates/ext-mongodb" }
+php2rs-ext-mongodb = { version = "0.1.0", path = "crates/ext-mongodb" }
 
 # Lints for every member (`[lints] workspace = true`), the same rule set as
-# symfony-rs and php2rust-compatibility-tools, plus the Google Rust style
+# symfony-rs and compatibility-tools, plus the Google Rust style
 # guide's lints (https://google.github.io/styleguide/rustguide.html) shared
 # with php2rust.io-api; `#section` names the guide section.
 [workspace.lints.rust]

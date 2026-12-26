@@ -1,7 +1,7 @@
 //! Upstream: mongodb/mongodb tests/Operation/ListCollectionNamesFunctionalTest.php
 
-use php_value::php_array;
-use php2rust_mongodb::operation::ListCollectionNames;
+use php2rs_compatibility_tools::value::php_array;
+use php2rs_mongodb_mongodb::operation::ListCollectionNames;
 
 use crate::support::*;
 
@@ -25,4 +25,27 @@ fn testListCollectionNamesForNewlyCreatedDatabase() {
     .unwrap();
     assert_eq!(vec![fixture.collection.clone()], names);
     fixture.drop_database();
+}
+
+#[test]
+fn testSessionOption() {
+    session_option(
+        "ListCollectionNamesFunctionalTest::testSessionOption",
+        |f, options| {
+            ListCollectionNames::new(&f.database, options)?.execute(&f.manager)?;
+            Ok(())
+        },
+    );
+}
+
+#[test]
+fn testAuthorizedCollectionsOption() {
+    boolean_option(
+        "ListCollectionNamesFunctionalTest::testAuthorizedCollectionsOption",
+        "authorizedCollections",
+        |f, options| {
+            ListCollectionNames::new(&f.database, options)?.execute(&f.manager)?;
+            Ok(())
+        },
+    );
 }

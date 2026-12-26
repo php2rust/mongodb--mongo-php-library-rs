@@ -1,19 +1,32 @@
 [package]
-name = "php2rust-mongodb"
-version = "0.1.0"
+name = "php2rs-mongodb-mongodb"
+# This crate's own version, then the version of mongodb/mongodb it ports.
+version = "0.1.0+2.6.0"
 edition = "2024"
 license = "Apache-2.0"
+# Not published before the owner's decision.
 publish = false
 autotests = false
-description = "Port of mongodb/mongodb, the MongoDB PHP library: Client, Database, Collection and the operations doctrine/mongodb-odm uses"
+description = "Port of mongodb/mongodb to Rust, with the behaviour of the PHP package"
+repository = "https://github.com/php2rust/mongodb--mongo-php-library-rs"
+homepage = "https://www.php2rust.io/"
+readme = "README.md"
+keywords = ["php", "php2rust", "mongodb", "database"]
+include = ["/src", "/README.md", "/LICENSE*", "/NOTICE*"]
 
 [dependencies]
-ext-mongodb = { workspace = true }
-php-value = { workspace = true }
+php2rs-compatibility-tools = { workspace = true, features = ["value"] }
+php2rs-ext-mongodb = { workspace = true }
+psr-log = { workspace = true }
 
 [[test]]
 name = "main"
 path = "tests/main.rs"
+
+# Not in `main`: its fail points and `killAllSessions` disturb other tests.
+[[test]]
+name = "unified"
+path = "tests/unified/main.rs"
 
 [lints]
 workspace = true

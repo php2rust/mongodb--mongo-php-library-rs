@@ -13,7 +13,7 @@ use std::collections::HashMap;
 use std::sync::Arc;
 use std::sync::{LazyLock, RwLock};
 
-use php_value::Object;
+use php2rs_compatibility_tools::value::Object;
 
 /// Makes an instance of a registered class, without its constructor.
 #[expect(

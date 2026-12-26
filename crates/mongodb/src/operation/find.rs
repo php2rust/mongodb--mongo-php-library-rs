@@ -2,14 +2,16 @@
 //!
 //! Upstream: mongodb/mongodb src/Operation/Find.php
 
-use ext_mongodb::driver::{Cursor, Manager, Query};
-use php_value::{Key, PhpArray, Thrown, Value};
+use php2rs_compatibility_tools::value::{Key, PhpArray, Thrown, Value};
+use php2rs_ext_mongodb::driver::{Manager, Query};
 
 use super::{
-    Check, check_read_concern_in_transaction, pick, to_object, type_map, unset_default_read_concern,
+    Check, check_read_concern_in_transaction, pick, result_cursor, to_object,
+    unset_default_read_concern,
 };
 use crate::exception;
 use crate::functions::{create_namespace, is_document, option};
+use crate::model::ResultCursor;
 
 /// `MongoDB\Operation\Find`.
 #[derive(Debug, Clone)]
@@ -77,6 +79,7 @@ impl Find {
         check.document("sort")?;
         check.type_map()?;
         check.document("let")?;
+        check.codec_or_type_map()?;
         let mut options = options.clone();
         unset_default_read_concern(&mut options);
         Ok(Self {
@@ -139,8 +142,9 @@ impl Find {
         options
     }
 
-    /// `execute($server)`: a cursor, with the `typeMap` option applied.
-    pub fn execute(&self, manager: &Manager) -> Result<Cursor, Thrown> {
+    /// `execute($server)`: a cursor, with the `codec` or the `typeMap`
+    /// option applied.
+    pub fn execute(&self, manager: &Manager) -> Result<ResultCursor, Thrown> {
         check_read_concern_in_transaction(&self.options)?;
         let query = Query::new(&self.filter, &self.query_options())?;
         let cursor = manager.execute_query(
@@ -148,10 +152,7 @@ impl Find {
             &query,
             &pick(&self.options, &["readPreference", "session"]),
         )?;
-        if let Some(type_map) = type_map(&self.options)? {
-            cursor.set_parsed_type_map(type_map)?;
-        }
-        Ok(cursor)
+        result_cursor(cursor, &self.options)
     }
 
     /// `getCommandDocument()`, for `explain`.

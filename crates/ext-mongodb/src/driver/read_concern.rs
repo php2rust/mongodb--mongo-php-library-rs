@@ -3,7 +3,7 @@
 //! Upstream: none
 
 use mongodb::bson;
-use php_value::{PhpArray, PhpObject, Thrown, Value};
+use php2rs_compatibility_tools::value::{PhpArray, PhpObject, Thrown, Value};
 
 /// `MongoDB\Driver\ReadConcern`: a level, or the server's default.
 #[derive(Debug, Clone, PartialEq, Eq, Default)]

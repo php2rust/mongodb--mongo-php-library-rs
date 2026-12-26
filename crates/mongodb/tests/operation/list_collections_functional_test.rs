@@ -1,8 +1,8 @@
-//! Upstream: mongodb/mongodb tests/Operation/ListCollectionsFunctionalTest.php
+//! Upstream: mongodb/mongodb tests/Operation/ListCollectionsFunctionalTest.php tests/Command/ListCollectionsTest.php
 
-use php_value::{Key, PhpArray, Value, php_array};
-use php2rust_mongodb::model::CollectionInfo;
-use php2rust_mongodb::operation::ListCollections;
+use php2rs_compatibility_tools::value::{Key, PhpArray, Value, php_array};
+use php2rs_mongodb_mongodb::model::CollectionInfo;
+use php2rs_mongodb_mongodb::operation::ListCollections;
 
 use crate::support::*;
 
@@ -71,4 +71,40 @@ fn testIdIndexAndInfo() {
             id_index.get(&Key::from("name")).unwrap()
         ));
     }
+}
+
+#[test]
+fn testSessionOption() {
+    session_option(
+        "ListCollectionsFunctionalTest::testSessionOption",
+        |f, options| {
+            ListCollections::new(&f.database, options)?.execute(&f.manager)?;
+            Ok(())
+        },
+    );
+}
+
+#[test]
+fn testAuthorizedCollectionsOption() {
+    boolean_option(
+        "ListCollectionsFunctionalTest::testAuthorizedCollectionsOption",
+        "authorizedCollections",
+        |f, options| {
+            ListCollections::new(&f.database, options)?.execute(&f.manager)?;
+            Ok(())
+        },
+    );
+}
+
+#[test]
+fn testConstructorOptionTypeChecks() {
+    option_type_checks(
+        vec![
+            ("authorizedCollections", invalid_boolean_values(false)),
+            ("filter", invalid_document_values(false)),
+            ("maxTimeMS", invalid_integer_values(false)),
+            ("session", invalid_session_values(false)),
+        ],
+        |options| ListCollections::new("db", options),
+    );
 }

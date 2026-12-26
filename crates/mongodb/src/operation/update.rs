@@ -3,12 +3,12 @@
 //!
 //! Upstream: mongodb/mongodb src/Operation/Update.php src/Operation/UpdateOne.php src/Operation/UpdateMany.php src/Operation/ReplaceOne.php
 
-use ext_mongodb::driver::{BulkWrite, Manager};
-use php_value::{Key, PhpArray, Thrown, Value};
+use php2rs_compatibility_tools::value::{Key, PhpArray, Thrown, Value};
+use php2rs_ext_mongodb::driver::{BulkWrite, Manager};
 
 use super::{
-    Check, check_write_concern_in_transaction, pick, to_object, unset_default_write_concern,
-    unset_if_false, with_defaults, write_execute_options,
+    Check, check_write_concern_in_transaction, encode, pick, to_object,
+    unset_default_write_concern, unset_if_false, with_defaults, write_execute_options,
 };
 use crate::functions::{create_namespace, is_document, is_first_key_operator, is_pipeline, option};
 use crate::{UpdateResult, exception};
@@ -311,8 +311,10 @@ impl ReplaceOne {
             "replacement",
             replacement,
         )?;
-        Check(options).codec()?;
-        let replacement = validate_replacement(replacement)?;
+        let check = Check(options);
+        check.codec()?;
+        check.codec_or_type_map()?;
+        let replacement = validate_replacement(&encode(options, replacement)?)?;
         Update::new(
             database_name,
             collection_name,

@@ -4,7 +4,7 @@
 
 use std::cmp;
 
-use php_value::{PhpArray, PhpObject, PhpString, Thrown, Value, base64};
+use php2rs_compatibility_tools::value::{PhpArray, PhpObject, PhpString, Thrown, Value, base64};
 
 use crate::exception;
 

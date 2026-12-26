@@ -1,6 +1,6 @@
 //! Upstream: mongodb/mongodb tests/Operation/EstimatedDocumentCountTest.php
 
-use php2rust_mongodb::operation::EstimatedDocumentCount;
+use php2rs_mongodb_mongodb::operation::EstimatedDocumentCount;
 
 use crate::support::*;
 

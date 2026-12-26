@@ -3,10 +3,12 @@
 //!
 //! Upstream: mongodb/mongodb src/Model/BSONDocument.php
 
-use ext_mongodb::bson;
-use php_value::deep_clone::{DeepCloner, NotInstantiable};
-use php_value::object::StdClass;
-use php_value::{Object, PhpArray, PhpObject, Thrown, Value, object, value};
+use php2rs_compatibility_tools::value::deep_clone::{DeepCloner, NotInstantiable};
+use php2rs_compatibility_tools::value::object::StdClass;
+use php2rs_compatibility_tools::value::{
+    Object, PhpArray, PhpObject, Thrown, Value, object, value,
+};
+use php2rs_ext_mongodb::bson;
 
 use super::array_object::{ARRAY_AS_PROPS, ArrayStorage};
 use crate::functions::recursive_copy;

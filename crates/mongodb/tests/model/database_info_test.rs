@@ -1,7 +1,7 @@
 //! Upstream: mongodb/mongodb tests/Model/DatabaseInfoTest.php
 
-use php_value::{PhpObject, Value, php_array};
-use php2rust_mongodb::model::DatabaseInfo;
+use php2rs_compatibility_tools::value::{PhpObject, Value, php_array};
+use php2rs_mongodb_mongodb::model::DatabaseInfo;
 
 use crate::support::*;
 

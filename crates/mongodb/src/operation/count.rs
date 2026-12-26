@@ -2,8 +2,8 @@
 //!
 //! Upstream: mongodb/mongodb src/Operation/Count.php
 
-use ext_mongodb::driver::{Command, Manager};
-use php_value::{PhpArray, Thrown, Value};
+use php2rs_compatibility_tools::value::{PhpArray, Thrown, Value};
+use php2rs_ext_mongodb::driver::{Command, Manager};
 
 use super::{
     Check, check_read_concern_in_transaction, count_n, first_result, hint_value, pick,
@@ -79,7 +79,7 @@ impl Count {
     /// `execute($server)`: the count.
     pub fn execute(&self, manager: &Manager) -> Result<i64, Thrown> {
         check_read_concern_in_transaction(&self.options)?;
-        let cursor = manager.execute_command(
+        let cursor = manager.execute_read_command(
             &self.database_name,
             &Command::new(&Value::Array(self.command()), &PhpArray::new())?,
             &read_execute_options(&self.options),

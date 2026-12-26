@@ -1,8 +1,8 @@
 //! Upstream: mongodb/mongodb tests/Operation/UpdateFunctionalTest.php
 
-use php_value::{PhpArray, Value, php_array};
-use php2rust_mongodb::UpdateResult;
-use php2rust_mongodb::operation::Update;
+use php2rs_compatibility_tools::value::{PhpArray, Value, php_array};
+use php2rs_mongodb_mongodb::UpdateResult;
+use php2rs_mongodb_mongodb::operation::Update;
 
 use crate::support::*;
 
@@ -165,4 +165,99 @@ fn testUnacknowledgedWriteConcernAccessesUpsertedId() {
     ) {
         assert_unacknowledged(result.upserted_id());
     }
+}
+
+#[test]
+fn testSessionOption() {
+    session_option("UpdateFunctionalTest::testSessionOption", |f, options| {
+        Update::new(
+            &f.database,
+            &f.collection,
+            &j("{'_id': 1}"),
+            &j("{'$inc': {'x': 1}}"),
+            options,
+        )?
+        .execute(&f.manager)?;
+        Ok(())
+    });
+}
+
+#[test]
+fn testBypassDocumentValidationSetWhenTrue() {
+    bypass_document_validation(
+        "UpdateFunctionalTest::testBypassDocumentValidationSetWhenTrue",
+        true,
+        |f, options| {
+            Update::new(
+                &f.database,
+                &f.collection,
+                &j("{'_id': 1}"),
+                &j("{'$inc': {'x': 1}}"),
+                options,
+            )?
+            .execute(&f.manager)?;
+            Ok(())
+        },
+    );
+}
+
+#[test]
+fn testBypassDocumentValidationUnsetWhenFalse() {
+    bypass_document_validation(
+        "UpdateFunctionalTest::testBypassDocumentValidationUnsetWhenFalse",
+        false,
+        |f, options| {
+            Update::new(
+                &f.database,
+                &f.collection,
+                &j("{'_id': 1}"),
+                &j("{'$inc': {'x': 1}}"),
+                options,
+            )?
+            .execute(&f.manager)?;
+            Ok(())
+        },
+    );
+}
+
+#[test]
+fn testFilterDocuments() {
+    filter_documents_are_sent(
+        "UpdateFunctionalTest::testFilterDocuments",
+        "updates.0.q",
+        |f, filter| {
+            Update::new(
+                &f.database,
+                &f.collection,
+                filter,
+                &j("{'$set': {'x': 1}}"),
+                &PhpArray::new(),
+            )?
+            .execute(&f.manager)?;
+            Ok(())
+        },
+    );
+}
+
+#[test]
+fn testUpdateDocuments() {
+    let mut documents = update_and_replacement_documents();
+    // `provideReplacementDocumentLikePipeline()`: libmongoc sends an array.
+    documents.push((jo("{'0': {'$set': {'x': 1}}}"), jo("[{'$set': {'x': 1}}]")));
+    documents_are_sent(
+        "UpdateFunctionalTest::testUpdateDocuments",
+        "updates.0.u",
+        &documents,
+        |f, update| {
+            Update::new(
+                &f.database,
+                &f.collection,
+                &j("{'x': 1}"),
+                update,
+                &PhpArray::new(),
+            )?
+            .execute(&f.manager)?;
+            Ok(())
+        },
+    );
 }

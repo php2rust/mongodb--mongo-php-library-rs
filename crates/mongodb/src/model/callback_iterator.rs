@@ -5,8 +5,8 @@
 
 use std::fmt;
 
-use php_value::iteration::PhpIterator;
-use php_value::{Thrown, Value};
+use php2rs_compatibility_tools::value::iteration::PhpIterator;
+use php2rs_compatibility_tools::value::{Thrown, Value};
 
 /// The callback: the inner value and key to the value given.
 pub type Callback = Box<dyn Fn(Value, Value) -> Result<Value, Thrown> + Send + Sync>;

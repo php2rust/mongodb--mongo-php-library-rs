@@ -3,9 +3,9 @@
 //!
 //! Upstream: mongodb/mongodb src/Model/IndexInput.php
 
-use ext_mongodb::bson;
-use php_value::object::StdClass;
-use php_value::{Key, PhpArray, PhpObject, PhpString, Thrown, Value, ops};
+use php2rs_compatibility_tools::value::object::StdClass;
+use php2rs_compatibility_tools::value::{Key, PhpArray, PhpObject, PhpString, Thrown, Value, ops};
+use php2rs_ext_mongodb::bson;
 
 use crate::exception;
 use crate::functions::{document_to_array, is_document};

@@ -1,8 +1,8 @@
 //! Upstream: mongodb/mongodb tests/Operation/DeleteFunctionalTest.php
 
-use php_value::{PhpArray, Value, php_array};
-use php2rust_mongodb::DeleteResult;
-use php2rust_mongodb::operation::Delete;
+use php2rs_compatibility_tools::value::{PhpArray, Value, php_array};
+use php2rs_mongodb_mongodb::DeleteResult;
+use php2rs_mongodb_mongodb::operation::Delete;
 
 use crate::support::*;
 
@@ -79,4 +79,25 @@ fn testUnacknowledgedWriteConcernAccessesDeletedCount() {
     ) {
         assert_unacknowledged(result.deleted_count());
     }
+}
+
+#[test]
+fn testSessionOption() {
+    session_option("DeleteFunctionalTest::testSessionOption", |f, options| {
+        Delete::new(&f.database, &f.collection, &j("[]"), 0, options)?.execute(&f.manager)?;
+        Ok(())
+    });
+}
+
+#[test]
+fn testFilterDocuments() {
+    filter_documents_are_sent(
+        "DeleteFunctionalTest::testFilterDocuments",
+        "deletes.0.q",
+        |f, filter| {
+            Delete::new(&f.database, &f.collection, filter, 1, &PhpArray::new())?
+                .execute(&f.manager)?;
+            Ok(())
+        },
+    );
 }

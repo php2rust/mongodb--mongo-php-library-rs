@@ -1,8 +1,8 @@
 //! Upstream: mongodb/mongodb tests/Operation/DropIndexesFunctionalTest.php
 
-use php_value::{PhpArray, php_array};
-use php2rust_mongodb::model::IndexInfo;
-use php2rust_mongodb::operation::DropIndexes;
+use php2rs_compatibility_tools::value::{PhpArray, php_array};
+use php2rs_mongodb_mongodb::model::IndexInfo;
+use php2rs_mongodb_mongodb::operation::DropIndexes;
 
 use crate::support::*;
 
@@ -74,4 +74,28 @@ fn testDropByIndexInfo() {
     fixture.assert_index_exists("x_1");
     drop_indexes(&fixture, &info.to_php_string().to_string_lossy());
     assert_deleted(&fixture, &["x_1"]);
+}
+
+#[test]
+fn testSessionOption() {
+    session_option(
+        "DropIndexesFunctionalTest::testSessionOption",
+        |f, options| {
+            f.create_indexes(vec![ja("{'key': {'x': 1}}")]);
+            DropIndexes::new(&f.database, &f.collection, "*", options)?.execute(&f.manager)?;
+            Ok(())
+        },
+    );
+}
+
+#[test]
+fn testDefaultWriteConcernIsOmitted() {
+    default_write_concern_is_omitted(
+        "DropIndexesFunctionalTest::testDefaultWriteConcernIsOmitted",
+        |f, options| {
+            f.create_indexes(vec![ja("{'key': {'x': 1}}")]);
+            DropIndexes::new(&f.database, &f.collection, "x_1", options)?.execute(&f.manager)?;
+            Ok(())
+        },
+    );
 }

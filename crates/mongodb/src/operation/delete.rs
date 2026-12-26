@@ -3,8 +3,8 @@
 //!
 //! Upstream: mongodb/mongodb src/Operation/Delete.php src/Operation/DeleteOne.php src/Operation/DeleteMany.php
 
-use ext_mongodb::driver::{BulkWrite, Manager};
-use php_value::{PhpArray, Thrown, Value};
+use php2rs_compatibility_tools::value::{PhpArray, Thrown, Value};
+use php2rs_ext_mongodb::driver::{BulkWrite, Manager};
 
 use super::{
     Check, check_write_concern_in_transaction, pick, to_object, unset_default_write_concern,
@@ -147,6 +147,11 @@ impl DeleteOne {
     pub fn execute(&self, manager: &Manager) -> Result<DeleteResult, Thrown> {
         self.0.execute(manager)
     }
+
+    /// `getCommandDocument()`, for `explain`.
+    pub fn command_document(&self) -> PhpArray {
+        self.0.command_document()
+    }
 }
 
 /// `MongoDB\Operation\DeleteMany`: every matching document.
@@ -173,5 +178,10 @@ impl DeleteMany {
     /// `execute($server)`.
     pub fn execute(&self, manager: &Manager) -> Result<DeleteResult, Thrown> {
         self.0.execute(manager)
+    }
+
+    /// `getCommandDocument()`, for `explain`.
+    pub fn command_document(&self) -> PhpArray {
+        self.0.command_document()
     }
 }

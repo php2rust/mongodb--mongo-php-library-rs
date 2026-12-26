@@ -1,479 +1,479 @@
 # mongodb/mongodb at f2f2433ce30d3bc0920212a834adc85fee647adf: upstream file	classes	code lines	status	rust files
-src/Builder/Accumulator.php	Accumulator	24	pending	
-src/Builder/Accumulator/AccumulatorAccumulator.php	AccumulatorAccumulator	77	pending	
-src/Builder/Accumulator/AddToSetAccumulator.php	AddToSetAccumulator	22	pending	
-src/Builder/Accumulator/AvgAccumulator.php	AvgAccumulator	26	pending	
-src/Builder/Accumulator/BottomAccumulator.php	BottomAccumulator	27	pending	
-src/Builder/Accumulator/BottomNAccumulator.php	BottomNAccumulator	37	pending	
-src/Builder/Accumulator/ConcatArraysAccumulator.php	ConcatArraysAccumulator	28	pending	
-src/Builder/Accumulator/CountAccumulator.php	CountAccumulator	14	pending	
-src/Builder/Accumulator/CovariancePopAccumulator.php	CovariancePopAccumulator	32	pending	
-src/Builder/Accumulator/CovarianceSampAccumulator.php	CovarianceSampAccumulator	32	pending	
-src/Builder/Accumulator/DenseRankAccumulator.php	DenseRankAccumulator	13	pending	
-src/Builder/Accumulator/DerivativeAccumulator.php	DerivativeAccumulator	35	pending	
-src/Builder/Accumulator/DocumentNumberAccumulator.php	DocumentNumberAccumulator	13	pending	
-src/Builder/Accumulator/ExpMovingAvgAccumulator.php	ExpMovingAvgAccumulator	33	pending	
-src/Builder/Accumulator/FactoryTrait.php	FactoryTrait	232	pending	
-src/Builder/Accumulator/FirstAccumulator.php	FirstAccumulator	22	pending	
-src/Builder/Accumulator/FirstNAccumulator.php	FirstNAccumulator	32	pending	
-src/Builder/Accumulator/IntegralAccumulator.php	IntegralAccumulator	35	pending	
-src/Builder/Accumulator/LastAccumulator.php	LastAccumulator	22	pending	
-src/Builder/Accumulator/LastNAccumulator.php	LastNAccumulator	39	pending	
-src/Builder/Accumulator/LinearFillAccumulator.php	LinearFillAccumulator	25	pending	
-src/Builder/Accumulator/LocfAccumulator.php	LocfAccumulator	21	pending	
-src/Builder/Accumulator/MaxAccumulator.php	MaxAccumulator	22	pending	
-src/Builder/Accumulator/MaxNAccumulator.php	MaxNAccumulator	39	pending	
-src/Builder/Accumulator/MedianAccumulator.php	MedianAccumulator	28	pending	
-src/Builder/Accumulator/MergeObjectsAccumulator.php	MergeObjectsAccumulator	26	pending	
-src/Builder/Accumulator/MinAccumulator.php	MinAccumulator	22	pending	
-src/Builder/Accumulator/MinMaxScalerAccumulator.php	MinMaxScalerAccumulator	33	pending	
-src/Builder/Accumulator/MinNAccumulator.php	MinNAccumulator	39	pending	
-src/Builder/Accumulator/PercentileAccumulator.php	PercentileAccumulator	44	pending	
-src/Builder/Accumulator/PushAccumulator.php	PushAccumulator	22	pending	
-src/Builder/Accumulator/RankAccumulator.php	RankAccumulator	13	pending	
-src/Builder/Accumulator/SetUnionAccumulator.php	SetUnionAccumulator	28	pending	
-src/Builder/Accumulator/ShiftAccumulator.php	ShiftAccumulator	27	pending	
-src/Builder/Accumulator/StdDevPopAccumulator.php	StdDevPopAccumulator	26	pending	
-src/Builder/Accumulator/StdDevSampAccumulator.php	StdDevSampAccumulator	26	pending	
-src/Builder/Accumulator/SumAccumulator.php	SumAccumulator	26	pending	
-src/Builder/Accumulator/TopAccumulator.php	TopAccumulator	26	pending	
-src/Builder/Accumulator/TopNAccumulator.php	TopNAccumulator	36	pending	
-src/Builder/BuilderEncoder.php	BuilderEncoder	90	pending	
-src/Builder/Encoder/CombinedFieldQueryEncoder.php	CombinedFieldQueryEncoder	41	pending	
-src/Builder/Encoder/DateTimeEncoder.php	DateTimeEncoder	22	pending	
-src/Builder/Encoder/DictionaryEncoder.php	DictionaryEncoder	22	pending	
-src/Builder/Encoder/FieldPathEncoder.php	FieldPathEncoder	21	pending	
-src/Builder/Encoder/OperatorEncoder.php	OperatorEncoder	83	pending	
-src/Builder/Encoder/OutputWindowEncoder.php	OutputWindowEncoder	45	pending	
-src/Builder/Encoder/PipelineEncoder.php	PipelineEncoder	27	pending	
-src/Builder/Encoder/QueryEncoder.php	QueryEncoder	44	pending	
-src/Builder/Encoder/RecursiveEncode.php	RecursiveEncode	29	pending	
-src/Builder/Encoder/UpdateEncoder.php	UpdateEncoder	45	pending	
-src/Builder/Encoder/VariableEncoder.php	VariableEncoder	21	pending	
-src/Builder/Expression.php	Expression	10	pending	
-src/Builder/Expression/AbsOperator.php	AbsOperator	23	pending	
-src/Builder/Expression/AcosOperator.php	AcosOperator	23	pending	
-src/Builder/Expression/AcoshOperator.php	AcoshOperator	23	pending	
-src/Builder/Expression/AddOperator.php	AddOperator	28	pending	
-src/Builder/Expression/AllElementsTrueOperator.php	AllElementsTrueOperator	28	pending	
-src/Builder/Expression/AndOperator.php	AndOperator	30	pending	
-src/Builder/Expression/AnyElementTrueOperator.php	AnyElementTrueOperator	28	pending	
-src/Builder/Expression/ArrayElemAtOperator.php	ArrayElemAtOperator	35	pending	
-src/Builder/Expression/ArrayFieldPath.php	ArrayFieldPath	17	pending	
-src/Builder/Expression/ArrayToObjectOperator.php	ArrayToObjectOperator	28	pending	
-src/Builder/Expression/AsinOperator.php	AsinOperator	23	pending	
-src/Builder/Expression/AsinhOperator.php	AsinhOperator	23	pending	
-src/Builder/Expression/Atan2Operator.php	Atan2Operator	30	pending	
-src/Builder/Expression/AtanOperator.php	AtanOperator	23	pending	
-src/Builder/Expression/AtanhOperator.php	AtanhOperator	23	pending	
-src/Builder/Expression/AvgOperator.php	AvgOperator	25	pending	
-src/Builder/Expression/BinDataFieldPath.php	BinDataFieldPath	17	pending	
-src/Builder/Expression/BinarySizeOperator.php	BinarySizeOperator	16	pending	
-src/Builder/Expression/BitAndOperator.php	BitAndOperator	24	pending	
-src/Builder/Expression/BitNotOperator.php	BitNotOperator	22	pending	
-src/Builder/Expression/BitOrOperator.php	BitOrOperator	24	pending	
-src/Builder/Expression/BitXorOperator.php	BitXorOperator	24	pending	
-src/Builder/Expression/BoolFieldPath.php	BoolFieldPath	17	pending	
-src/Builder/Expression/BottomNOperator.php	BottomNOperator	47	pending	
-src/Builder/Expression/BottomOperator.php	BottomOperator	41	pending	
-src/Builder/Expression/BsonSizeOperator.php	BsonSizeOperator	25	pending	
-src/Builder/Expression/CaseOperator.php	CaseOperator	30	pending	
-src/Builder/Expression/CeilOperator.php	CeilOperator	23	pending	
-src/Builder/Expression/CmpOperator.php	CmpOperator	23	pending	
-src/Builder/Expression/ConcatArraysOperator.php	ConcatArraysOperator	25	pending	
-src/Builder/Expression/ConcatOperator.php	ConcatOperator	23	pending	
-src/Builder/Expression/CondOperator.php	CondOperator	32	pending	
-src/Builder/Expression/ConvertOperator.php	ConvertOperator	45	pending	
-src/Builder/Expression/CosOperator.php	CosOperator	23	pending	
-src/Builder/Expression/CoshOperator.php	CoshOperator	23	pending	
-src/Builder/Expression/CreateObjectIdOperator.php	CreateObjectIdOperator	12	pending	
-src/Builder/Expression/DateAddOperator.php	DateAddOperator	41	pending	
-src/Builder/Expression/DateDiffOperator.php	DateDiffOperator	49	pending	
-src/Builder/Expression/DateFieldPath.php	DateFieldPath	17	pending	
-src/Builder/Expression/DateFromPartsOperator.php	DateFromPartsOperator	94	pending	
-src/Builder/Expression/DateFromStringOperator.php	DateFromStringOperator	39	pending	
-src/Builder/Expression/DateSubtractOperator.php	DateSubtractOperator	41	pending	
-src/Builder/Expression/DateToPartsOperator.php	DateToPartsOperator	33	pending	
-src/Builder/Expression/DateToStringOperator.php	DateToStringOperator	39	pending	
-src/Builder/Expression/DateTruncOperator.php	DateTruncOperator	51	pending	
-src/Builder/Expression/DayOfMonthOperator.php	DayOfMonthOperator	30	pending	
-src/Builder/Expression/DayOfWeekOperator.php	DayOfWeekOperator	30	pending	
-src/Builder/Expression/DayOfYearOperator.php	DayOfYearOperator	30	pending	
-src/Builder/Expression/DecimalFieldPath.php	DecimalFieldPath	17	pending	
-src/Builder/Expression/DegreesToRadiansOperator.php	DegreesToRadiansOperator	23	pending	
-src/Builder/Expression/DeserializeEJSONOperator.php	DeserializeEJSONOperator	32	pending	
-src/Builder/Expression/DivideOperator.php	DivideOperator	30	pending	
-src/Builder/Expression/DoubleFieldPath.php	DoubleFieldPath	17	pending	
-src/Builder/Expression/EqOperator.php	EqOperator	23	pending	
-src/Builder/Expression/ExpOperator.php	ExpOperator	23	pending	
-src/Builder/Expression/ExpressionFactoryTrait.php	ExpressionFactoryTrait	77	pending	
-src/Builder/Expression/FactoryTrait.php	FactoryTrait	979	pending	
-src/Builder/Expression/FieldPath.php	FieldPath	17	pending	
-src/Builder/Expression/FilterOperator.php	FilterOperator	54	pending	
-src/Builder/Expression/FirstNOperator.php	FirstNOperator	35	pending	
-src/Builder/Expression/FirstOperator.php	FirstOperator	28	pending	
-src/Builder/Expression/FloorOperator.php	FloorOperator	23	pending	
-src/Builder/Expression/FunctionOperator.php	FunctionOperator	32	pending	
-src/Builder/Expression/GetFieldOperator.php	GetFieldOperator	24	pending	
-src/Builder/Expression/GtOperator.php	GtOperator	23	pending	
-src/Builder/Expression/GteOperator.php	GteOperator	23	pending	
-src/Builder/Expression/HashOperator.php	HashOperator	20	pending	
-src/Builder/Expression/HexHashOperator.php	HexHashOperator	20	pending	
-src/Builder/Expression/HourOperator.php	HourOperator	30	pending	
-src/Builder/Expression/IfNullOperator.php	IfNullOperator	28	pending	
-src/Builder/Expression/InOperator.php	InOperator	36	pending	
-src/Builder/Expression/IndexOfArrayOperator.php	IndexOfArrayOperator	49	pending	
-src/Builder/Expression/IndexOfBytesOperator.php	IndexOfBytesOperator	35	pending	
-src/Builder/Expression/IndexOfCPOperator.php	IndexOfCPOperator	35	pending	
-src/Builder/Expression/IntFieldPath.php	IntFieldPath	17	pending	
-src/Builder/Expression/IsArrayOperator.php	IsArrayOperator	20	pending	
-src/Builder/Expression/IsNumberOperator.php	IsNumberOperator	20	pending	
-src/Builder/Expression/IsoDayOfWeekOperator.php	IsoDayOfWeekOperator	30	pending	
-src/Builder/Expression/IsoWeekOperator.php	IsoWeekOperator	30	pending	
-src/Builder/Expression/IsoWeekYearOperator.php	IsoWeekYearOperator	30	pending	
-src/Builder/Expression/JavascriptFieldPath.php	JavascriptFieldPath	17	pending	
-src/Builder/Expression/LastNOperator.php	LastNOperator	35	pending	
-src/Builder/Expression/LastOperator.php	LastOperator	28	pending	
-src/Builder/Expression/LetOperator.php	LetOperator	25	pending	
-src/Builder/Expression/LiteralOperator.php	LiteralOperator	18	pending	
-src/Builder/Expression/LnOperator.php	LnOperator	23	pending	
-src/Builder/Expression/Log10Operator.php	Log10Operator	23	pending	
-src/Builder/Expression/LogOperator.php	LogOperator	30	pending	
-src/Builder/Expression/LongFieldPath.php	LongFieldPath	17	pending	
-src/Builder/Expression/LtOperator.php	LtOperator	23	pending	
-src/Builder/Expression/LteOperator.php	LteOperator	23	pending	
-src/Builder/Expression/LtrimOperator.php	LtrimOperator	20	pending	
-src/Builder/Expression/MapOperator.php	MapOperator	43	pending	
-src/Builder/Expression/MaxNOperator.php	MaxNOperator	35	pending	
-src/Builder/Expression/MaxOperator.php	MaxOperator	28	pending	
-src/Builder/Expression/MedianOperator.php	MedianOperator	34	pending	
-src/Builder/Expression/MergeObjectsOperator.php	MergeObjectsOperator	26	pending	
-src/Builder/Expression/MetaOperator.php	MetaOperator	15	pending	
-src/Builder/Expression/MillisecondOperator.php	MillisecondOperator	30	pending	
-src/Builder/Expression/MinNOperator.php	MinNOperator	35	pending	
-src/Builder/Expression/MinOperator.php	MinOperator	28	pending	
-src/Builder/Expression/MinuteOperator.php	MinuteOperator	30	pending	
-src/Builder/Expression/ModOperator.php	ModOperator	30	pending	
-src/Builder/Expression/MonthOperator.php	MonthOperator	30	pending	
-src/Builder/Expression/MultiplyOperator.php	MultiplyOperator	25	pending	
-src/Builder/Expression/NeOperator.php	NeOperator	23	pending	
-src/Builder/Expression/NotOperator.php	NotOperator	20	pending	
-src/Builder/Expression/NullFieldPath.php	NullFieldPath	17	pending	
-src/Builder/Expression/NumberFieldPath.php	NumberFieldPath	17	pending	
-src/Builder/Expression/ObjectFieldPath.php	ObjectFieldPath	17	pending	
-src/Builder/Expression/ObjectIdFieldPath.php	ObjectIdFieldPath	17	pending	
-src/Builder/Expression/ObjectToArrayOperator.php	ObjectToArrayOperator	24	pending	
-src/Builder/Expression/OrOperator.php	OrOperator	28	pending	
-src/Builder/Expression/PercentileOperator.php	PercentileOperator	43	pending	
-src/Builder/Expression/PowOperator.php	PowOperator	30	pending	
-src/Builder/Expression/RadiansToDegreesOperator.php	RadiansToDegreesOperator	23	pending	
-src/Builder/Expression/RandOperator.php	RandOperator	12	pending	
-src/Builder/Expression/RangeOperator.php	RangeOperator	35	pending	
-src/Builder/Expression/ReduceOperator.php	ReduceOperator	58	pending	
-src/Builder/Expression/RegexFieldPath.php	RegexFieldPath	17	pending	
-src/Builder/Expression/RegexFindAllOperator.php	RegexFindAllOperator	24	pending	
-src/Builder/Expression/RegexFindOperator.php	RegexFindOperator	24	pending	
-src/Builder/Expression/RegexMatchOperator.php	RegexMatchOperator	24	pending	
-src/Builder/Expression/ReplaceAllOperator.php	ReplaceAllOperator	23	pending	
-src/Builder/Expression/ReplaceOneOperator.php	ReplaceOneOperator	23	pending	
-src/Builder/Expression/ResolvesToAny.php	ResolvesToAny	5	pending	
-src/Builder/Expression/ResolvesToArray.php	ResolvesToArray	6	pending	
-src/Builder/Expression/ResolvesToBinData.php	ResolvesToBinData	6	pending	
-src/Builder/Expression/ResolvesToBool.php	ResolvesToBool	6	pending	
-src/Builder/Expression/ResolvesToDate.php	ResolvesToDate	6	pending	
-src/Builder/Expression/ResolvesToDecimal.php	ResolvesToDecimal	5	pending	
-src/Builder/Expression/ResolvesToDouble.php	ResolvesToDouble	5	pending	
-src/Builder/Expression/ResolvesToInt.php	ResolvesToInt	5	pending	
-src/Builder/Expression/ResolvesToJavascript.php	ResolvesToJavascript	6	pending	
-src/Builder/Expression/ResolvesToLong.php	ResolvesToLong	5	pending	
-src/Builder/Expression/ResolvesToNull.php	ResolvesToNull	6	pending	
-src/Builder/Expression/ResolvesToNumber.php	ResolvesToNumber	6	pending	
-src/Builder/Expression/ResolvesToObject.php	ResolvesToObject	6	pending	
-src/Builder/Expression/ResolvesToObjectId.php	ResolvesToObjectId	6	pending	
-src/Builder/Expression/ResolvesToRegex.php	ResolvesToRegex	6	pending	
-src/Builder/Expression/ResolvesToString.php	ResolvesToString	6	pending	
-src/Builder/Expression/ResolvesToTimestamp.php	ResolvesToTimestamp	6	pending	
-src/Builder/Expression/ReverseArrayOperator.php	ReverseArrayOperator	28	pending	
-src/Builder/Expression/RoundOperator.php	RoundOperator	31	pending	
-src/Builder/Expression/RtrimOperator.php	RtrimOperator	20	pending	
-src/Builder/Expression/SecondOperator.php	SecondOperator	30	pending	
-src/Builder/Expression/SerializeEJSONOperator.php	SerializeEJSONOperator	33	pending	
-src/Builder/Expression/SetDifferenceOperator.php	SetDifferenceOperator	38	pending	
-src/Builder/Expression/SetEqualsOperator.php	SetEqualsOperator	25	pending	
-src/Builder/Expression/SetFieldOperator.php	SetFieldOperator	34	pending	
-src/Builder/Expression/SetIntersectionOperator.php	SetIntersectionOperator	25	pending	
-src/Builder/Expression/SetIsSubsetOperator.php	SetIsSubsetOperator	38	pending	
-src/Builder/Expression/SetUnionOperator.php	SetUnionOperator	25	pending	
-src/Builder/Expression/SigmoidOperator.php	SigmoidOperator	23	pending	
-src/Builder/Expression/SimilarityCosineOperator.php	SimilarityCosineOperator	39	pending	
-src/Builder/Expression/SimilarityDotProductOperator.php	SimilarityDotProductOperator	39	pending	
-src/Builder/Expression/SimilarityEuclideanOperator.php	SimilarityEuclideanOperator	39	pending	
-src/Builder/Expression/SinOperator.php	SinOperator	23	pending	
-src/Builder/Expression/SinhOperator.php	SinhOperator	23	pending	
-src/Builder/Expression/SizeOperator.php	SizeOperator	28	pending	
-src/Builder/Expression/SliceOperator.php	SliceOperator	42	pending	
-src/Builder/Expression/SortArrayOperator.php	SortArrayOperator	36	pending	
-src/Builder/Expression/SplitOperator.php	SplitOperator	20	pending	
-src/Builder/Expression/SqrtOperator.php	SqrtOperator	23	pending	
-src/Builder/Expression/StdDevPopOperator.php	StdDevPopOperator	25	pending	
-src/Builder/Expression/StdDevSampOperator.php	StdDevSampOperator	25	pending	
-src/Builder/Expression/StrLenBytesOperator.php	StrLenBytesOperator	15	pending	
-src/Builder/Expression/StrLenCPOperator.php	StrLenCPOperator	15	pending	
-src/Builder/Expression/StrcasecmpOperator.php	StrcasecmpOperator	17	pending	
-src/Builder/Expression/StringFieldPath.php	StringFieldPath	17	pending	
-src/Builder/Expression/SubstrBytesOperator.php	SubstrBytesOperator	31	pending	
-src/Builder/Expression/SubstrCPOperator.php	SubstrCPOperator	31	pending	
-src/Builder/Expression/SubstrOperator.php	SubstrOperator	31	pending	
-src/Builder/Expression/SubtractOperator.php	SubtractOperator	32	pending	
-src/Builder/Expression/SubtypeOperator.php	SubtypeOperator	16	pending	
-src/Builder/Expression/SumOperator.php	SumOperator	28	pending	
-src/Builder/Expression/SwitchOperator.php	SwitchOperator	32	pending	
-src/Builder/Expression/TanOperator.php	TanOperator	23	pending	
-src/Builder/Expression/TanhOperator.php	TanhOperator	23	pending	
-src/Builder/Expression/TimestampFieldPath.php	TimestampFieldPath	17	pending	
-src/Builder/Expression/ToArrayOperator.php	ToArrayOperator	20	pending	
-src/Builder/Expression/ToBoolOperator.php	ToBoolOperator	20	pending	
-src/Builder/Expression/ToDateOperator.php	ToDateOperator	20	pending	
-src/Builder/Expression/ToDecimalOperator.php	ToDecimalOperator	20	pending	
-src/Builder/Expression/ToDoubleOperator.php	ToDoubleOperator	20	pending	
-src/Builder/Expression/ToHashedIndexKeyOperator.php	ToHashedIndexKeyOperator	20	pending	
-src/Builder/Expression/ToIntOperator.php	ToIntOperator	20	pending	
-src/Builder/Expression/ToLongOperator.php	ToLongOperator	20	pending	
-src/Builder/Expression/ToLowerOperator.php	ToLowerOperator	15	pending	
-src/Builder/Expression/ToObjectIdOperator.php	ToObjectIdOperator	20	pending	
-src/Builder/Expression/ToObjectOperator.php	ToObjectOperator	20	pending	
-src/Builder/Expression/ToStringOperator.php	ToStringOperator	20	pending	
-src/Builder/Expression/ToUpperOperator.php	ToUpperOperator	15	pending	
-src/Builder/Expression/TopNOperator.php	TopNOperator	47	pending	
-src/Builder/Expression/TopOperator.php	TopOperator	41	pending	
-src/Builder/Expression/TrimOperator.php	TrimOperator	20	pending	
-src/Builder/Expression/TruncOperator.php	TruncOperator	31	pending	
-src/Builder/Expression/TsIncrementOperator.php	TsIncrementOperator	22	pending	
-src/Builder/Expression/TsSecondOperator.php	TsSecondOperator	22	pending	
-src/Builder/Expression/TypeOperator.php	TypeOperator	20	pending	
-src/Builder/Expression/UnsetFieldOperator.php	UnsetFieldOperator	28	pending	
-src/Builder/Expression/Variable.php	Variable	16	pending	
-src/Builder/Expression/WeekOperator.php	WeekOperator	30	pending	
-src/Builder/Expression/YearOperator.php	YearOperator	30	pending	
-src/Builder/Expression/ZipOperator.php	ZipOperator	39	pending	
-src/Builder/Pipeline.php	Pipeline	35	pending	
-src/Builder/Query.php	Query	38	pending	
-src/Builder/Query/AllOperator.php	AllOperator	28	pending	
-src/Builder/Query/AndOperator.php	AndOperator	24	pending	
-src/Builder/Query/BitsAllClearOperator.php	BitsAllClearOperator	25	pending	
-src/Builder/Query/BitsAllSetOperator.php	BitsAllSetOperator	25	pending	
-src/Builder/Query/BitsAnyClearOperator.php	BitsAnyClearOperator	25	pending	
-src/Builder/Query/BitsAnySetOperator.php	BitsAnySetOperator	25	pending	
-src/Builder/Query/BoxOperator.php	BoxOperator	24	pending	
-src/Builder/Query/CenterOperator.php	CenterOperator	24	pending	
-src/Builder/Query/CenterSphereOperator.php	CenterSphereOperator	24	pending	
-src/Builder/Query/CommentOperator.php	CommentOperator	16	pending	
-src/Builder/Query/ElemMatchOperator.php	ElemMatchOperator	26	pending	
-src/Builder/Query/EqOperator.php	EqOperator	19	pending	
-src/Builder/Query/ExistsOperator.php	ExistsOperator	16	pending	
-src/Builder/Query/ExprOperator.php	ExprOperator	21	pending	
-src/Builder/Query/FactoryTrait.php	FactoryTrait	208	pending	
-src/Builder/Query/GeoIntersectsOperator.php	GeoIntersectsOperator	20	pending	
-src/Builder/Query/GeoWithinOperator.php	GeoWithinOperator	20	pending	
-src/Builder/Query/GeometryOperator.php	GeometryOperator	35	pending	
-src/Builder/Query/GtOperator.php	GtOperator	19	pending	
-src/Builder/Query/GteOperator.php	GteOperator	19	pending	
-src/Builder/Query/InOperator.php	InOperator	24	pending	
-src/Builder/Query/JsonSchemaOperator.php	JsonSchemaOperator	19	pending	
-src/Builder/Query/LtOperator.php	LtOperator	19	pending	
-src/Builder/Query/LteOperator.php	LteOperator	19	pending	
-src/Builder/Query/MaxDistanceOperator.php	MaxDistanceOperator	18	pending	
-src/Builder/Query/MinDistanceOperator.php	MinDistanceOperator	17	pending	
-src/Builder/Query/ModOperator.php	ModOperator	20	pending	
-src/Builder/Query/NeOperator.php	NeOperator	19	pending	
-src/Builder/Query/NearOperator.php	NearOperator	30	pending	
-src/Builder/Query/NearSphereOperator.php	NearSphereOperator	30	pending	
-src/Builder/Query/NinOperator.php	NinOperator	24	pending	
-src/Builder/Query/NorOperator.php	NorOperator	24	pending	
-src/Builder/Query/NotOperator.php	NotOperator	20	pending	
-src/Builder/Query/OrOperator.php	OrOperator	24	pending	
-src/Builder/Query/PolygonOperator.php	PolygonOperator	24	pending	
-src/Builder/Query/RandOperator.php	RandOperator	13	pending	
-src/Builder/Query/RegexOperator.php	RegexOperator	17	pending	
-src/Builder/Query/SampleRateOperator.php	SampleRateOperator	24	pending	
-src/Builder/Query/SizeOperator.php	SizeOperator	16	pending	
-src/Builder/Query/TextOperator.php	TextOperator	32	pending	
-src/Builder/Query/TypeOperator.php	TypeOperator	24	pending	
-src/Builder/Query/WhereOperator.php	WhereOperator	21	pending	
-src/Builder/Search.php	Search	6	pending	
-src/Builder/Search/AutocompleteOperator.php	AutocompleteOperator	39	pending	
-src/Builder/Search/CompoundOperator.php	CompoundOperator	55	pending	
-src/Builder/Search/EmbeddedDocumentOperator.php	EmbeddedDocumentOperator	27	pending	
-src/Builder/Search/EqualsOperator.php	EqualsOperator	44	pending	
-src/Builder/Search/ExistsOperator.php	ExistsOperator	24	pending	
-src/Builder/Search/FacetOperator.php	FacetOperator	24	pending	
-src/Builder/Search/FactoryTrait.php	FactoryTrait	178	pending	
-src/Builder/Search/GeoShapeOperator.php	GeoShapeOperator	31	pending	
-src/Builder/Search/GeoWithinOperator.php	GeoWithinOperator	40	pending	
-src/Builder/Search/HasAncestorOperator.php	HasAncestorOperator	23	pending	
-src/Builder/Search/HasRootOperator.php	HasRootOperator	19	pending	
-src/Builder/Search/InOperator.php	InOperator	43	pending	
-src/Builder/Search/MoreLikeThisOperator.php	MoreLikeThisOperator	26	pending	
-src/Builder/Search/NearOperator.php	NearOperator	35	pending	
-src/Builder/Search/PhraseOperator.php	PhraseOperator	47	pending	
-src/Builder/Search/QueryStringOperator.php	QueryStringOperator	18	pending	
-src/Builder/Search/RangeOperator.php	RangeOperator	60	pending	
-src/Builder/Search/RegexOperator.php	RegexOperator	35	pending	
-src/Builder/Search/TextOperator.php	TextOperator	43	pending	
-src/Builder/Search/VectorSearchOperator.php	VectorSearchOperator	56	pending	
-src/Builder/Search/WildcardOperator.php	WildcardOperator	35	pending	
-src/Builder/Stage.php	Stage	57	pending	
-src/Builder/Stage/AddFieldsStage.php	AddFieldsStage	33	pending	
-src/Builder/Stage/BucketAutoStage.php	BucketAutoStage	38	pending	
-src/Builder/Stage/BucketStage.php	BucketStage	46	pending	
-src/Builder/Stage/ChangeStreamSplitLargeEventStage.php	ChangeStreamSplitLargeEventStage	13	pending	
-src/Builder/Stage/ChangeStreamStage.php	ChangeStreamStage	48	pending	
-src/Builder/Stage/CollStatsStage.php	CollStatsStage	35	pending	
-src/Builder/Stage/CountStage.php	CountStage	16	pending	
-src/Builder/Stage/CurrentOpStage.php	CurrentOpStage	36	pending	
-src/Builder/Stage/DensifyStage.php	DensifyStage	35	pending	
-src/Builder/Stage/DocumentsStage.php	DocumentsStage	30	pending	
-src/Builder/Stage/FacetStage.php	FacetStage	31	pending	
-src/Builder/Stage/FactoryTrait.php	FactoryTrait	345	pending	
-src/Builder/Stage/FillStage.php	FillStage	43	pending	
-src/Builder/Stage/FluentFactoryTrait.php	FluentFactoryTrait	398	pending	
-src/Builder/Stage/GeoNearStage.php	GeoNearStage	77	pending	
-src/Builder/Stage/GraphLookupStage.php	GraphLookupStage	65	pending	
-src/Builder/Stage/GroupStage.php	GroupStage	35	pending	
-src/Builder/Stage/IndexStatsStage.php	IndexStatsStage	13	pending	
-src/Builder/Stage/LimitStage.php	LimitStage	16	pending	
-src/Builder/Stage/ListLocalSessionsStage.php	ListLocalSessionsStage	29	pending	
-src/Builder/Stage/ListSampledQueriesStage.php	ListSampledQueriesStage	17	pending	
-src/Builder/Stage/ListSearchIndexesStage.php	ListSearchIndexesStage	21	pending	
-src/Builder/Stage/ListSessionsStage.php	ListSessionsStage	29	pending	
-src/Builder/Stage/LookupStage.php	LookupStage	52	pending	
-src/Builder/Stage/MatchStage.php	MatchStage	22	pending	
-src/Builder/Stage/MergeStage.php	MergeStage	51	pending	
-src/Builder/Stage/OutStage.php	OutStage	27	pending	
-src/Builder/Stage/PlanCacheStatsStage.php	PlanCacheStatsStage	13	pending	
-src/Builder/Stage/ProjectStage.php	ProjectStage	33	pending	
-src/Builder/Stage/RankFusionStage.php	RankFusionStage	27	pending	
-src/Builder/Stage/RedactStage.php	RedactStage	21	pending	
-src/Builder/Stage/ReplaceRootStage.php	ReplaceRootStage	27	pending	
-src/Builder/Stage/ReplaceWithStage.php	ReplaceWithStage	27	pending	
-src/Builder/Stage/RerankStage.php	RerankStage	42	pending	
-src/Builder/Stage/SampleStage.php	SampleStage	16	pending	
-src/Builder/Stage/ScoreFusionStage.php	ScoreFusionStage	27	pending	
-src/Builder/Stage/ScoreStage.php	ScoreStage	36	pending	
-src/Builder/Stage/SearchMetaStage.php	SearchMetaStage	40	pending	
-src/Builder/Stage/SearchStage.php	SearchStage	68	pending	
-src/Builder/Stage/SetStage.php	SetStage	33	pending	
-src/Builder/Stage/SetWindowFieldsStage.php	SetWindowFieldsStage	30	pending	
-src/Builder/Stage/ShardedDataDistributionStage.php	ShardedDataDistributionStage	13	pending	
-src/Builder/Stage/SkipStage.php	SkipStage	16	pending	
-src/Builder/Stage/SortByCountStage.php	SortByCountStage	21	pending	
-src/Builder/Stage/SortStage.php	SortStage	33	pending	
-src/Builder/Stage/UnionWithStage.php	UnionWithStage	30	pending	
-src/Builder/Stage/UnsetStage.php	UnsetStage	25	pending	
-src/Builder/Stage/UnwindStage.php	UnwindStage	29	pending	
-src/Builder/Stage/VectorSearchStage.php	VectorSearchStage	84	pending	
-src/Builder/Type/AccumulatorInterface.php	AccumulatorInterface	5	pending	
-src/Builder/Type/CombinedFieldQuery.php	CombinedFieldQuery	61	pending	
-src/Builder/Type/DictionaryInterface.php	DictionaryInterface	6	pending	
-src/Builder/Type/Encode.php	Encode	11	pending	
-src/Builder/Type/ExpressionInterface.php	ExpressionInterface	5	pending	
-src/Builder/Type/FieldPathInterface.php	FieldPathInterface	5	pending	
-src/Builder/Type/FieldQueryInterface.php	FieldQueryInterface	5	pending	
-src/Builder/Type/GeometryInterface.php	GeometryInterface	5	pending	
-src/Builder/Type/InputStageInterface.php	InputStageInterface	4	pending	
-src/Builder/Type/OperatorExpressionInterface.php	OperatorExpressionInterface	5	pending	
-src/Builder/Type/OperatorInterface.php	OperatorInterface	8	pending	
-src/Builder/Type/Optional.php	Optional	6	pending	
-src/Builder/Type/OutputStageInterface.php	OutputStageInterface	4	pending	
-src/Builder/Type/OutputWindow.php	OutputWindow	52	pending	
-src/Builder/Type/QueryInterface.php	QueryInterface	5	pending	
-src/Builder/Type/QueryObject.php	QueryObject	78	pending	
-src/Builder/Type/SearchOperatorInterface.php	SearchOperatorInterface	4	pending	
-src/Builder/Type/Sort.php	Sort	16	pending	
-src/Builder/Type/StageInterface.php	StageInterface	5	pending	
-src/Builder/Type/SwitchBranchInterface.php	SwitchBranchInterface	5	pending	
-src/Builder/Type/TimeUnit.php	TimeUnit	18	pending	
-src/Builder/Type/UpdateInterface.php	UpdateInterface	5	pending	
-src/Builder/Type/UpdateStageInterface.php	UpdateStageInterface	4	pending	
-src/Builder/Type/WindowInterface.php	WindowInterface	5	pending	
-src/Builder/Update.php	Update	33	pending	
-src/Builder/Update/AddToSetOperator.php	AddToSetOperator	30	pending	
-src/Builder/Update/BitOperator.php	BitOperator	30	pending	
-src/Builder/Update/CurrentDateOperator.php	CurrentDateOperator	30	pending	
-src/Builder/Update/FactoryTrait.php	FactoryTrait	83	pending	
-src/Builder/Update/IncOperator.php	IncOperator	30	pending	
-src/Builder/Update/MaxOperator.php	MaxOperator	30	pending	
-src/Builder/Update/MinOperator.php	MinOperator	30	pending	
-src/Builder/Update/MulOperator.php	MulOperator	30	pending	
-src/Builder/Update/PopOperator.php	PopOperator	28	pending	
-src/Builder/Update/PullAllOperator.php	PullAllOperator	30	pending	
-src/Builder/Update/PullOperator.php	PullOperator	32	pending	
-src/Builder/Update/PushOperator.php	PushOperator	30	pending	
-src/Builder/Update/RenameOperator.php	RenameOperator	28	pending	
-src/Builder/Update/SetOnInsertOperator.php	SetOnInsertOperator	30	pending	
-src/Builder/Update/SetOperator.php	SetOperator	30	pending	
-src/Builder/Update/UnsetOperator.php	UnsetOperator	30	pending	
-src/Builder/UpdatePipeline.php	UpdatePipeline	35	pending	
-src/Builder/Variable.php	Variable	58	pending	
+src/Builder/Accumulator.php	Accumulator	24	ported	crates/mongodb/src/builder/accumulator.rs
+src/Builder/Accumulator/AccumulatorAccumulator.php	AccumulatorAccumulator	77	ported	crates/mongodb/src/builder/operators/accumulator.rs
+src/Builder/Accumulator/AddToSetAccumulator.php	AddToSetAccumulator	22	ported	crates/mongodb/src/builder/operators/accumulator.rs
+src/Builder/Accumulator/AvgAccumulator.php	AvgAccumulator	26	ported	crates/mongodb/src/builder/operators/accumulator.rs
+src/Builder/Accumulator/BottomAccumulator.php	BottomAccumulator	27	ported	crates/mongodb/src/builder/operators/accumulator.rs
+src/Builder/Accumulator/BottomNAccumulator.php	BottomNAccumulator	37	ported	crates/mongodb/src/builder/operators/accumulator.rs
+src/Builder/Accumulator/ConcatArraysAccumulator.php	ConcatArraysAccumulator	28	ported	crates/mongodb/src/builder/operators/accumulator.rs
+src/Builder/Accumulator/CountAccumulator.php	CountAccumulator	14	ported	crates/mongodb/src/builder/operators/accumulator.rs
+src/Builder/Accumulator/CovariancePopAccumulator.php	CovariancePopAccumulator	32	ported	crates/mongodb/src/builder/operators/accumulator.rs
+src/Builder/Accumulator/CovarianceSampAccumulator.php	CovarianceSampAccumulator	32	ported	crates/mongodb/src/builder/operators/accumulator.rs
+src/Builder/Accumulator/DenseRankAccumulator.php	DenseRankAccumulator	13	ported	crates/mongodb/src/builder/operators/accumulator.rs
+src/Builder/Accumulator/DerivativeAccumulator.php	DerivativeAccumulator	35	ported	crates/mongodb/src/builder/operators/accumulator.rs
+src/Builder/Accumulator/DocumentNumberAccumulator.php	DocumentNumberAccumulator	13	ported	crates/mongodb/src/builder/operators/accumulator.rs
+src/Builder/Accumulator/ExpMovingAvgAccumulator.php	ExpMovingAvgAccumulator	33	ported	crates/mongodb/src/builder/operators/accumulator.rs
+src/Builder/Accumulator/FactoryTrait.php	FactoryTrait	232	ported	crates/mongodb/src/builder/operators/accumulator.rs
+src/Builder/Accumulator/FirstAccumulator.php	FirstAccumulator	22	ported	crates/mongodb/src/builder/operators/accumulator.rs
+src/Builder/Accumulator/FirstNAccumulator.php	FirstNAccumulator	32	ported	crates/mongodb/src/builder/operators/accumulator.rs
+src/Builder/Accumulator/IntegralAccumulator.php	IntegralAccumulator	35	ported	crates/mongodb/src/builder/operators/accumulator.rs
+src/Builder/Accumulator/LastAccumulator.php	LastAccumulator	22	ported	crates/mongodb/src/builder/operators/accumulator.rs
+src/Builder/Accumulator/LastNAccumulator.php	LastNAccumulator	39	ported	crates/mongodb/src/builder/operators/accumulator.rs
+src/Builder/Accumulator/LinearFillAccumulator.php	LinearFillAccumulator	25	ported	crates/mongodb/src/builder/operators/accumulator.rs
+src/Builder/Accumulator/LocfAccumulator.php	LocfAccumulator	21	ported	crates/mongodb/src/builder/operators/accumulator.rs
+src/Builder/Accumulator/MaxAccumulator.php	MaxAccumulator	22	ported	crates/mongodb/src/builder/operators/accumulator.rs
+src/Builder/Accumulator/MaxNAccumulator.php	MaxNAccumulator	39	ported	crates/mongodb/src/builder/operators/accumulator.rs
+src/Builder/Accumulator/MedianAccumulator.php	MedianAccumulator	28	ported	crates/mongodb/src/builder/operators/accumulator.rs
+src/Builder/Accumulator/MergeObjectsAccumulator.php	MergeObjectsAccumulator	26	ported	crates/mongodb/src/builder/operators/accumulator.rs
+src/Builder/Accumulator/MinAccumulator.php	MinAccumulator	22	ported	crates/mongodb/src/builder/operators/accumulator.rs
+src/Builder/Accumulator/MinMaxScalerAccumulator.php	MinMaxScalerAccumulator	33	ported	crates/mongodb/src/builder/operators/accumulator.rs
+src/Builder/Accumulator/MinNAccumulator.php	MinNAccumulator	39	ported	crates/mongodb/src/builder/operators/accumulator.rs
+src/Builder/Accumulator/PercentileAccumulator.php	PercentileAccumulator	44	ported	crates/mongodb/src/builder/operators/accumulator.rs
+src/Builder/Accumulator/PushAccumulator.php	PushAccumulator	22	ported	crates/mongodb/src/builder/operators/accumulator.rs
+src/Builder/Accumulator/RankAccumulator.php	RankAccumulator	13	ported	crates/mongodb/src/builder/operators/accumulator.rs
+src/Builder/Accumulator/SetUnionAccumulator.php	SetUnionAccumulator	28	ported	crates/mongodb/src/builder/operators/accumulator.rs
+src/Builder/Accumulator/ShiftAccumulator.php	ShiftAccumulator	27	ported	crates/mongodb/src/builder/operators/accumulator.rs
+src/Builder/Accumulator/StdDevPopAccumulator.php	StdDevPopAccumulator	26	ported	crates/mongodb/src/builder/operators/accumulator.rs
+src/Builder/Accumulator/StdDevSampAccumulator.php	StdDevSampAccumulator	26	ported	crates/mongodb/src/builder/operators/accumulator.rs
+src/Builder/Accumulator/SumAccumulator.php	SumAccumulator	26	ported	crates/mongodb/src/builder/operators/accumulator.rs
+src/Builder/Accumulator/TopAccumulator.php	TopAccumulator	26	ported	crates/mongodb/src/builder/operators/accumulator.rs
+src/Builder/Accumulator/TopNAccumulator.php	TopNAccumulator	36	ported	crates/mongodb/src/builder/operators/accumulator.rs
+src/Builder/BuilderEncoder.php	BuilderEncoder	90	ported	crates/mongodb/src/builder/encoder.rs
+src/Builder/Encoder/CombinedFieldQueryEncoder.php	CombinedFieldQueryEncoder	41	ported	crates/mongodb/src/builder/encoder.rs
+src/Builder/Encoder/DateTimeEncoder.php	DateTimeEncoder	22	ported	crates/mongodb/src/builder/encoder.rs
+src/Builder/Encoder/DictionaryEncoder.php	DictionaryEncoder	22	ported	crates/mongodb/src/builder/encoder.rs
+src/Builder/Encoder/FieldPathEncoder.php	FieldPathEncoder	21	ported	crates/mongodb/src/builder/encoder.rs
+src/Builder/Encoder/OperatorEncoder.php	OperatorEncoder	83	ported	crates/mongodb/src/builder/encoder.rs
+src/Builder/Encoder/OutputWindowEncoder.php	OutputWindowEncoder	45	ported	crates/mongodb/src/builder/encoder.rs
+src/Builder/Encoder/PipelineEncoder.php	PipelineEncoder	27	ported	crates/mongodb/src/builder/encoder.rs
+src/Builder/Encoder/QueryEncoder.php	QueryEncoder	44	ported	crates/mongodb/src/builder/encoder.rs
+src/Builder/Encoder/RecursiveEncode.php	RecursiveEncode	29	ported	crates/mongodb/src/builder/encoder.rs
+src/Builder/Encoder/UpdateEncoder.php	UpdateEncoder	45	ported	crates/mongodb/src/builder/encoder.rs
+src/Builder/Encoder/VariableEncoder.php	VariableEncoder	21	ported	crates/mongodb/src/builder/encoder.rs
+src/Builder/Expression.php	Expression	10	ported	crates/mongodb/src/builder/expression.rs
+src/Builder/Expression/AbsOperator.php	AbsOperator	23	ported	crates/mongodb/src/builder/operators/expression.rs
+src/Builder/Expression/AcosOperator.php	AcosOperator	23	ported	crates/mongodb/src/builder/operators/expression.rs
+src/Builder/Expression/AcoshOperator.php	AcoshOperator	23	ported	crates/mongodb/src/builder/operators/expression.rs
+src/Builder/Expression/AddOperator.php	AddOperator	28	ported	crates/mongodb/src/builder/operators/expression.rs
+src/Builder/Expression/AllElementsTrueOperator.php	AllElementsTrueOperator	28	ported	crates/mongodb/src/builder/operators/expression.rs
+src/Builder/Expression/AndOperator.php	AndOperator	30	ported	crates/mongodb/src/builder/operators/expression.rs
+src/Builder/Expression/AnyElementTrueOperator.php	AnyElementTrueOperator	28	ported	crates/mongodb/src/builder/operators/expression.rs
+src/Builder/Expression/ArrayElemAtOperator.php	ArrayElemAtOperator	35	ported	crates/mongodb/src/builder/operators/expression.rs
+src/Builder/Expression/ArrayFieldPath.php	ArrayFieldPath	17	ported	crates/mongodb/src/builder/field_path.rs
+src/Builder/Expression/ArrayToObjectOperator.php	ArrayToObjectOperator	28	ported	crates/mongodb/src/builder/operators/expression.rs
+src/Builder/Expression/AsinOperator.php	AsinOperator	23	ported	crates/mongodb/src/builder/operators/expression.rs
+src/Builder/Expression/AsinhOperator.php	AsinhOperator	23	ported	crates/mongodb/src/builder/operators/expression.rs
+src/Builder/Expression/Atan2Operator.php	Atan2Operator	30	ported	crates/mongodb/src/builder/operators/expression.rs
+src/Builder/Expression/AtanOperator.php	AtanOperator	23	ported	crates/mongodb/src/builder/operators/expression.rs
+src/Builder/Expression/AtanhOperator.php	AtanhOperator	23	ported	crates/mongodb/src/builder/operators/expression.rs
+src/Builder/Expression/AvgOperator.php	AvgOperator	25	ported	crates/mongodb/src/builder/operators/expression.rs
+src/Builder/Expression/BinDataFieldPath.php	BinDataFieldPath	17	ported	crates/mongodb/src/builder/field_path.rs
+src/Builder/Expression/BinarySizeOperator.php	BinarySizeOperator	16	ported	crates/mongodb/src/builder/operators/expression.rs
+src/Builder/Expression/BitAndOperator.php	BitAndOperator	24	ported	crates/mongodb/src/builder/operators/expression.rs
+src/Builder/Expression/BitNotOperator.php	BitNotOperator	22	ported	crates/mongodb/src/builder/operators/expression.rs
+src/Builder/Expression/BitOrOperator.php	BitOrOperator	24	ported	crates/mongodb/src/builder/operators/expression.rs
+src/Builder/Expression/BitXorOperator.php	BitXorOperator	24	ported	crates/mongodb/src/builder/operators/expression.rs
+src/Builder/Expression/BoolFieldPath.php	BoolFieldPath	17	ported	crates/mongodb/src/builder/field_path.rs
+src/Builder/Expression/BottomNOperator.php	BottomNOperator	47	ported	crates/mongodb/src/builder/operators/expression.rs
+src/Builder/Expression/BottomOperator.php	BottomOperator	41	ported	crates/mongodb/src/builder/operators/expression.rs
+src/Builder/Expression/BsonSizeOperator.php	BsonSizeOperator	25	ported	crates/mongodb/src/builder/operators/expression.rs
+src/Builder/Expression/CaseOperator.php	CaseOperator	30	ported	crates/mongodb/src/builder/operators/expression.rs
+src/Builder/Expression/CeilOperator.php	CeilOperator	23	ported	crates/mongodb/src/builder/operators/expression.rs
+src/Builder/Expression/CmpOperator.php	CmpOperator	23	ported	crates/mongodb/src/builder/operators/expression.rs
+src/Builder/Expression/ConcatArraysOperator.php	ConcatArraysOperator	25	ported	crates/mongodb/src/builder/operators/expression.rs
+src/Builder/Expression/ConcatOperator.php	ConcatOperator	23	ported	crates/mongodb/src/builder/operators/expression.rs
+src/Builder/Expression/CondOperator.php	CondOperator	32	ported	crates/mongodb/src/builder/operators/expression.rs
+src/Builder/Expression/ConvertOperator.php	ConvertOperator	45	ported	crates/mongodb/src/builder/operators/expression.rs
+src/Builder/Expression/CosOperator.php	CosOperator	23	ported	crates/mongodb/src/builder/operators/expression.rs
+src/Builder/Expression/CoshOperator.php	CoshOperator	23	ported	crates/mongodb/src/builder/operators/expression.rs
+src/Builder/Expression/CreateObjectIdOperator.php	CreateObjectIdOperator	12	ported	crates/mongodb/src/builder/operators/expression.rs
+src/Builder/Expression/DateAddOperator.php	DateAddOperator	41	ported	crates/mongodb/src/builder/operators/expression.rs
+src/Builder/Expression/DateDiffOperator.php	DateDiffOperator	49	ported	crates/mongodb/src/builder/operators/expression.rs
+src/Builder/Expression/DateFieldPath.php	DateFieldPath	17	ported	crates/mongodb/src/builder/field_path.rs
+src/Builder/Expression/DateFromPartsOperator.php	DateFromPartsOperator	94	ported	crates/mongodb/src/builder/operators/expression.rs
+src/Builder/Expression/DateFromStringOperator.php	DateFromStringOperator	39	ported	crates/mongodb/src/builder/operators/expression.rs
+src/Builder/Expression/DateSubtractOperator.php	DateSubtractOperator	41	ported	crates/mongodb/src/builder/operators/expression.rs
+src/Builder/Expression/DateToPartsOperator.php	DateToPartsOperator	33	ported	crates/mongodb/src/builder/operators/expression.rs
+src/Builder/Expression/DateToStringOperator.php	DateToStringOperator	39	ported	crates/mongodb/src/builder/operators/expression.rs
+src/Builder/Expression/DateTruncOperator.php	DateTruncOperator	51	ported	crates/mongodb/src/builder/operators/expression.rs
+src/Builder/Expression/DayOfMonthOperator.php	DayOfMonthOperator	30	ported	crates/mongodb/src/builder/operators/expression.rs
+src/Builder/Expression/DayOfWeekOperator.php	DayOfWeekOperator	30	ported	crates/mongodb/src/builder/operators/expression.rs
+src/Builder/Expression/DayOfYearOperator.php	DayOfYearOperator	30	ported	crates/mongodb/src/builder/operators/expression.rs
+src/Builder/Expression/DecimalFieldPath.php	DecimalFieldPath	17	ported	crates/mongodb/src/builder/field_path.rs
+src/Builder/Expression/DegreesToRadiansOperator.php	DegreesToRadiansOperator	23	ported	crates/mongodb/src/builder/operators/expression.rs
+src/Builder/Expression/DeserializeEJSONOperator.php	DeserializeEJSONOperator	32	ported	crates/mongodb/src/builder/operators/expression.rs
+src/Builder/Expression/DivideOperator.php	DivideOperator	30	ported	crates/mongodb/src/builder/operators/expression.rs
+src/Builder/Expression/DoubleFieldPath.php	DoubleFieldPath	17	ported	crates/mongodb/src/builder/field_path.rs
+src/Builder/Expression/EqOperator.php	EqOperator	23	ported	crates/mongodb/src/builder/operators/expression.rs
+src/Builder/Expression/ExpOperator.php	ExpOperator	23	ported	crates/mongodb/src/builder/operators/expression.rs
+src/Builder/Expression/ExpressionFactoryTrait.php	ExpressionFactoryTrait	77	ported	crates/mongodb/src/builder/expression.rs
+src/Builder/Expression/FactoryTrait.php	FactoryTrait	979	ported	crates/mongodb/src/builder/operators/expression.rs
+src/Builder/Expression/FieldPath.php	FieldPath	17	ported	crates/mongodb/src/builder/field_path.rs
+src/Builder/Expression/FilterOperator.php	FilterOperator	54	ported	crates/mongodb/src/builder/operators/expression.rs
+src/Builder/Expression/FirstNOperator.php	FirstNOperator	35	ported	crates/mongodb/src/builder/operators/expression.rs
+src/Builder/Expression/FirstOperator.php	FirstOperator	28	ported	crates/mongodb/src/builder/operators/expression.rs
+src/Builder/Expression/FloorOperator.php	FloorOperator	23	ported	crates/mongodb/src/builder/operators/expression.rs
+src/Builder/Expression/FunctionOperator.php	FunctionOperator	32	ported	crates/mongodb/src/builder/operators/expression.rs
+src/Builder/Expression/GetFieldOperator.php	GetFieldOperator	24	ported	crates/mongodb/src/builder/operators/expression.rs
+src/Builder/Expression/GtOperator.php	GtOperator	23	ported	crates/mongodb/src/builder/operators/expression.rs
+src/Builder/Expression/GteOperator.php	GteOperator	23	ported	crates/mongodb/src/builder/operators/expression.rs
+src/Builder/Expression/HashOperator.php	HashOperator	20	ported	crates/mongodb/src/builder/operators/expression.rs
+src/Builder/Expression/HexHashOperator.php	HexHashOperator	20	ported	crates/mongodb/src/builder/operators/expression.rs
+src/Builder/Expression/HourOperator.php	HourOperator	30	ported	crates/mongodb/src/builder/operators/expression.rs
+src/Builder/Expression/IfNullOperator.php	IfNullOperator	28	ported	crates/mongodb/src/builder/operators/expression.rs
+src/Builder/Expression/InOperator.php	InOperator	36	ported	crates/mongodb/src/builder/operators/expression.rs
+src/Builder/Expression/IndexOfArrayOperator.php	IndexOfArrayOperator	49	ported	crates/mongodb/src/builder/operators/expression.rs
+src/Builder/Expression/IndexOfBytesOperator.php	IndexOfBytesOperator	35	ported	crates/mongodb/src/builder/operators/expression.rs
+src/Builder/Expression/IndexOfCPOperator.php	IndexOfCPOperator	35	ported	crates/mongodb/src/builder/operators/expression.rs
+src/Builder/Expression/IntFieldPath.php	IntFieldPath	17	ported	crates/mongodb/src/builder/field_path.rs
+src/Builder/Expression/IsArrayOperator.php	IsArrayOperator	20	ported	crates/mongodb/src/builder/operators/expression.rs
+src/Builder/Expression/IsNumberOperator.php	IsNumberOperator	20	ported	crates/mongodb/src/builder/operators/expression.rs
+src/Builder/Expression/IsoDayOfWeekOperator.php	IsoDayOfWeekOperator	30	ported	crates/mongodb/src/builder/operators/expression.rs
+src/Builder/Expression/IsoWeekOperator.php	IsoWeekOperator	30	ported	crates/mongodb/src/builder/operators/expression.rs
+src/Builder/Expression/IsoWeekYearOperator.php	IsoWeekYearOperator	30	ported	crates/mongodb/src/builder/operators/expression.rs
+src/Builder/Expression/JavascriptFieldPath.php	JavascriptFieldPath	17	ported	crates/mongodb/src/builder/field_path.rs
+src/Builder/Expression/LastNOperator.php	LastNOperator	35	ported	crates/mongodb/src/builder/operators/expression.rs
+src/Builder/Expression/LastOperator.php	LastOperator	28	ported	crates/mongodb/src/builder/operators/expression.rs
+src/Builder/Expression/LetOperator.php	LetOperator	25	ported	crates/mongodb/src/builder/operators/expression.rs
+src/Builder/Expression/LiteralOperator.php	LiteralOperator	18	ported	crates/mongodb/src/builder/operators/expression.rs
+src/Builder/Expression/LnOperator.php	LnOperator	23	ported	crates/mongodb/src/builder/operators/expression.rs
+src/Builder/Expression/Log10Operator.php	Log10Operator	23	ported	crates/mongodb/src/builder/operators/expression.rs
+src/Builder/Expression/LogOperator.php	LogOperator	30	ported	crates/mongodb/src/builder/operators/expression.rs
+src/Builder/Expression/LongFieldPath.php	LongFieldPath	17	ported	crates/mongodb/src/builder/field_path.rs
+src/Builder/Expression/LtOperator.php	LtOperator	23	ported	crates/mongodb/src/builder/operators/expression.rs
+src/Builder/Expression/LteOperator.php	LteOperator	23	ported	crates/mongodb/src/builder/operators/expression.rs
+src/Builder/Expression/LtrimOperator.php	LtrimOperator	20	ported	crates/mongodb/src/builder/operators/expression.rs
+src/Builder/Expression/MapOperator.php	MapOperator	43	ported	crates/mongodb/src/builder/operators/expression.rs
+src/Builder/Expression/MaxNOperator.php	MaxNOperator	35	ported	crates/mongodb/src/builder/operators/expression.rs
+src/Builder/Expression/MaxOperator.php	MaxOperator	28	ported	crates/mongodb/src/builder/operators/expression.rs
+src/Builder/Expression/MedianOperator.php	MedianOperator	34	ported	crates/mongodb/src/builder/operators/expression.rs
+src/Builder/Expression/MergeObjectsOperator.php	MergeObjectsOperator	26	ported	crates/mongodb/src/builder/operators/expression.rs
+src/Builder/Expression/MetaOperator.php	MetaOperator	15	ported	crates/mongodb/src/builder/operators/expression.rs
+src/Builder/Expression/MillisecondOperator.php	MillisecondOperator	30	ported	crates/mongodb/src/builder/operators/expression.rs
+src/Builder/Expression/MinNOperator.php	MinNOperator	35	ported	crates/mongodb/src/builder/operators/expression.rs
+src/Builder/Expression/MinOperator.php	MinOperator	28	ported	crates/mongodb/src/builder/operators/expression.rs
+src/Builder/Expression/MinuteOperator.php	MinuteOperator	30	ported	crates/mongodb/src/builder/operators/expression.rs
+src/Builder/Expression/ModOperator.php	ModOperator	30	ported	crates/mongodb/src/builder/operators/expression.rs
+src/Builder/Expression/MonthOperator.php	MonthOperator	30	ported	crates/mongodb/src/builder/operators/expression.rs
+src/Builder/Expression/MultiplyOperator.php	MultiplyOperator	25	ported	crates/mongodb/src/builder/operators/expression.rs
+src/Builder/Expression/NeOperator.php	NeOperator	23	ported	crates/mongodb/src/builder/operators/expression.rs
+src/Builder/Expression/NotOperator.php	NotOperator	20	ported	crates/mongodb/src/builder/operators/expression.rs
+src/Builder/Expression/NullFieldPath.php	NullFieldPath	17	ported	crates/mongodb/src/builder/field_path.rs
+src/Builder/Expression/NumberFieldPath.php	NumberFieldPath	17	ported	crates/mongodb/src/builder/field_path.rs
+src/Builder/Expression/ObjectFieldPath.php	ObjectFieldPath	17	ported	crates/mongodb/src/builder/field_path.rs
+src/Builder/Expression/ObjectIdFieldPath.php	ObjectIdFieldPath	17	ported	crates/mongodb/src/builder/field_path.rs
+src/Builder/Expression/ObjectToArrayOperator.php	ObjectToArrayOperator	24	ported	crates/mongodb/src/builder/operators/expression.rs
+src/Builder/Expression/OrOperator.php	OrOperator	28	ported	crates/mongodb/src/builder/operators/expression.rs
+src/Builder/Expression/PercentileOperator.php	PercentileOperator	43	ported	crates/mongodb/src/builder/operators/expression.rs
+src/Builder/Expression/PowOperator.php	PowOperator	30	ported	crates/mongodb/src/builder/operators/expression.rs
+src/Builder/Expression/RadiansToDegreesOperator.php	RadiansToDegreesOperator	23	ported	crates/mongodb/src/builder/operators/expression.rs
+src/Builder/Expression/RandOperator.php	RandOperator	12	ported	crates/mongodb/src/builder/operators/expression.rs
+src/Builder/Expression/RangeOperator.php	RangeOperator	35	ported	crates/mongodb/src/builder/operators/expression.rs
+src/Builder/Expression/ReduceOperator.php	ReduceOperator	58	ported	crates/mongodb/src/builder/operators/expression.rs
+src/Builder/Expression/RegexFieldPath.php	RegexFieldPath	17	ported	crates/mongodb/src/builder/field_path.rs
+src/Builder/Expression/RegexFindAllOperator.php	RegexFindAllOperator	24	ported	crates/mongodb/src/builder/operators/expression.rs
+src/Builder/Expression/RegexFindOperator.php	RegexFindOperator	24	ported	crates/mongodb/src/builder/operators/expression.rs
+src/Builder/Expression/RegexMatchOperator.php	RegexMatchOperator	24	ported	crates/mongodb/src/builder/operators/expression.rs
+src/Builder/Expression/ReplaceAllOperator.php	ReplaceAllOperator	23	ported	crates/mongodb/src/builder/operators/expression.rs
+src/Builder/Expression/ReplaceOneOperator.php	ReplaceOneOperator	23	ported	crates/mongodb/src/builder/operators/expression.rs
+src/Builder/Expression/ResolvesToAny.php	ResolvesToAny	5	ported	crates/mongodb/src/builder/types.rs
+src/Builder/Expression/ResolvesToArray.php	ResolvesToArray	6	ported	crates/mongodb/src/builder/types.rs
+src/Builder/Expression/ResolvesToBinData.php	ResolvesToBinData	6	ported	crates/mongodb/src/builder/types.rs
+src/Builder/Expression/ResolvesToBool.php	ResolvesToBool	6	ported	crates/mongodb/src/builder/types.rs
+src/Builder/Expression/ResolvesToDate.php	ResolvesToDate	6	ported	crates/mongodb/src/builder/types.rs
+src/Builder/Expression/ResolvesToDecimal.php	ResolvesToDecimal	5	ported	crates/mongodb/src/builder/types.rs
+src/Builder/Expression/ResolvesToDouble.php	ResolvesToDouble	5	ported	crates/mongodb/src/builder/types.rs
+src/Builder/Expression/ResolvesToInt.php	ResolvesToInt	5	ported	crates/mongodb/src/builder/types.rs
+src/Builder/Expression/ResolvesToJavascript.php	ResolvesToJavascript	6	ported	crates/mongodb/src/builder/types.rs
+src/Builder/Expression/ResolvesToLong.php	ResolvesToLong	5	ported	crates/mongodb/src/builder/types.rs
+src/Builder/Expression/ResolvesToNull.php	ResolvesToNull	6	ported	crates/mongodb/src/builder/types.rs
+src/Builder/Expression/ResolvesToNumber.php	ResolvesToNumber	6	ported	crates/mongodb/src/builder/types.rs
+src/Builder/Expression/ResolvesToObject.php	ResolvesToObject	6	ported	crates/mongodb/src/builder/types.rs
+src/Builder/Expression/ResolvesToObjectId.php	ResolvesToObjectId	6	ported	crates/mongodb/src/builder/types.rs
+src/Builder/Expression/ResolvesToRegex.php	ResolvesToRegex	6	ported	crates/mongodb/src/builder/types.rs
+src/Builder/Expression/ResolvesToString.php	ResolvesToString	6	ported	crates/mongodb/src/builder/types.rs
+src/Builder/Expression/ResolvesToTimestamp.php	ResolvesToTimestamp	6	ported	crates/mongodb/src/builder/types.rs
+src/Builder/Expression/ReverseArrayOperator.php	ReverseArrayOperator	28	ported	crates/mongodb/src/builder/operators/expression.rs
+src/Builder/Expression/RoundOperator.php	RoundOperator	31	ported	crates/mongodb/src/builder/operators/expression.rs
+src/Builder/Expression/RtrimOperator.php	RtrimOperator	20	ported	crates/mongodb/src/builder/operators/expression.rs
+src/Builder/Expression/SecondOperator.php	SecondOperator	30	ported	crates/mongodb/src/builder/operators/expression.rs
+src/Builder/Expression/SerializeEJSONOperator.php	SerializeEJSONOperator	33	ported	crates/mongodb/src/builder/operators/expression.rs
+src/Builder/Expression/SetDifferenceOperator.php	SetDifferenceOperator	38	ported	crates/mongodb/src/builder/operators/expression.rs
+src/Builder/Expression/SetEqualsOperator.php	SetEqualsOperator	25	ported	crates/mongodb/src/builder/operators/expression.rs
+src/Builder/Expression/SetFieldOperator.php	SetFieldOperator	34	ported	crates/mongodb/src/builder/operators/expression.rs
+src/Builder/Expression/SetIntersectionOperator.php	SetIntersectionOperator	25	ported	crates/mongodb/src/builder/operators/expression.rs
+src/Builder/Expression/SetIsSubsetOperator.php	SetIsSubsetOperator	38	ported	crates/mongodb/src/builder/operators/expression.rs
+src/Builder/Expression/SetUnionOperator.php	SetUnionOperator	25	ported	crates/mongodb/src/builder/operators/expression.rs
+src/Builder/Expression/SigmoidOperator.php	SigmoidOperator	23	ported	crates/mongodb/src/builder/operators/expression.rs
+src/Builder/Expression/SimilarityCosineOperator.php	SimilarityCosineOperator	39	ported	crates/mongodb/src/builder/operators/expression.rs
+src/Builder/Expression/SimilarityDotProductOperator.php	SimilarityDotProductOperator	39	ported	crates/mongodb/src/builder/operators/expression.rs
+src/Builder/Expression/SimilarityEuclideanOperator.php	SimilarityEuclideanOperator	39	ported	crates/mongodb/src/builder/operators/expression.rs
+src/Builder/Expression/SinOperator.php	SinOperator	23	ported	crates/mongodb/src/builder/operators/expression.rs
+src/Builder/Expression/SinhOperator.php	SinhOperator	23	ported	crates/mongodb/src/builder/operators/expression.rs
+src/Builder/Expression/SizeOperator.php	SizeOperator	28	ported	crates/mongodb/src/builder/operators/expression.rs
+src/Builder/Expression/SliceOperator.php	SliceOperator	42	ported	crates/mongodb/src/builder/operators/expression.rs
+src/Builder/Expression/SortArrayOperator.php	SortArrayOperator	36	ported	crates/mongodb/src/builder/operators/expression.rs
+src/Builder/Expression/SplitOperator.php	SplitOperator	20	ported	crates/mongodb/src/builder/operators/expression.rs
+src/Builder/Expression/SqrtOperator.php	SqrtOperator	23	ported	crates/mongodb/src/builder/operators/expression.rs
+src/Builder/Expression/StdDevPopOperator.php	StdDevPopOperator	25	ported	crates/mongodb/src/builder/operators/expression.rs
+src/Builder/Expression/StdDevSampOperator.php	StdDevSampOperator	25	ported	crates/mongodb/src/builder/operators/expression.rs
+src/Builder/Expression/StrLenBytesOperator.php	StrLenBytesOperator	15	ported	crates/mongodb/src/builder/operators/expression.rs
+src/Builder/Expression/StrLenCPOperator.php	StrLenCPOperator	15	ported	crates/mongodb/src/builder/operators/expression.rs
+src/Builder/Expression/StrcasecmpOperator.php	StrcasecmpOperator	17	ported	crates/mongodb/src/builder/operators/expression.rs
+src/Builder/Expression/StringFieldPath.php	StringFieldPath	17	ported	crates/mongodb/src/builder/field_path.rs
+src/Builder/Expression/SubstrBytesOperator.php	SubstrBytesOperator	31	ported	crates/mongodb/src/builder/operators/expression.rs
+src/Builder/Expression/SubstrCPOperator.php	SubstrCPOperator	31	ported	crates/mongodb/src/builder/operators/expression.rs
+src/Builder/Expression/SubstrOperator.php	SubstrOperator	31	ported	crates/mongodb/src/builder/operators/expression.rs
+src/Builder/Expression/SubtractOperator.php	SubtractOperator	32	ported	crates/mongodb/src/builder/operators/expression.rs
+src/Builder/Expression/SubtypeOperator.php	SubtypeOperator	16	ported	crates/mongodb/src/builder/operators/expression.rs
+src/Builder/Expression/SumOperator.php	SumOperator	28	ported	crates/mongodb/src/builder/operators/expression.rs
+src/Builder/Expression/SwitchOperator.php	SwitchOperator	32	ported	crates/mongodb/src/builder/operators/expression.rs
+src/Builder/Expression/TanOperator.php	TanOperator	23	ported	crates/mongodb/src/builder/operators/expression.rs
+src/Builder/Expression/TanhOperator.php	TanhOperator	23	ported	crates/mongodb/src/builder/operators/expression.rs
+src/Builder/Expression/TimestampFieldPath.php	TimestampFieldPath	17	ported	crates/mongodb/src/builder/field_path.rs
+src/Builder/Expression/ToArrayOperator.php	ToArrayOperator	20	ported	crates/mongodb/src/builder/operators/expression.rs
+src/Builder/Expression/ToBoolOperator.php	ToBoolOperator	20	ported	crates/mongodb/src/builder/operators/expression.rs
+src/Builder/Expression/ToDateOperator.php	ToDateOperator	20	ported	crates/mongodb/src/builder/operators/expression.rs
+src/Builder/Expression/ToDecimalOperator.php	ToDecimalOperator	20	ported	crates/mongodb/src/builder/operators/expression.rs
+src/Builder/Expression/ToDoubleOperator.php	ToDoubleOperator	20	ported	crates/mongodb/src/builder/operators/expression.rs
+src/Builder/Expression/ToHashedIndexKeyOperator.php	ToHashedIndexKeyOperator	20	ported	crates/mongodb/src/builder/operators/expression.rs
+src/Builder/Expression/ToIntOperator.php	ToIntOperator	20	ported	crates/mongodb/src/builder/operators/expression.rs
+src/Builder/Expression/ToLongOperator.php	ToLongOperator	20	ported	crates/mongodb/src/builder/operators/expression.rs
+src/Builder/Expression/ToLowerOperator.php	ToLowerOperator	15	ported	crates/mongodb/src/builder/operators/expression.rs
+src/Builder/Expression/ToObjectIdOperator.php	ToObjectIdOperator	20	ported	crates/mongodb/src/builder/operators/expression.rs
+src/Builder/Expression/ToObjectOperator.php	ToObjectOperator	20	ported	crates/mongodb/src/builder/operators/expression.rs
+src/Builder/Expression/ToStringOperator.php	ToStringOperator	20	ported	crates/mongodb/src/builder/operators/expression.rs
+src/Builder/Expression/ToUpperOperator.php	ToUpperOperator	15	ported	crates/mongodb/src/builder/operators/expression.rs
+src/Builder/Expression/TopNOperator.php	TopNOperator	47	ported	crates/mongodb/src/builder/operators/expression.rs
+src/Builder/Expression/TopOperator.php	TopOperator	41	ported	crates/mongodb/src/builder/operators/expression.rs
+src/Builder/Expression/TrimOperator.php	TrimOperator	20	ported	crates/mongodb/src/builder/operators/expression.rs
+src/Builder/Expression/TruncOperator.php	TruncOperator	31	ported	crates/mongodb/src/builder/operators/expression.rs
+src/Builder/Expression/TsIncrementOperator.php	TsIncrementOperator	22	ported	crates/mongodb/src/builder/operators/expression.rs
+src/Builder/Expression/TsSecondOperator.php	TsSecondOperator	22	ported	crates/mongodb/src/builder/operators/expression.rs
+src/Builder/Expression/TypeOperator.php	TypeOperator	20	ported	crates/mongodb/src/builder/operators/expression.rs
+src/Builder/Expression/UnsetFieldOperator.php	UnsetFieldOperator	28	ported	crates/mongodb/src/builder/operators/expression.rs
+src/Builder/Expression/Variable.php	Variable	16	ported	crates/mongodb/src/builder/field_path.rs
+src/Builder/Expression/WeekOperator.php	WeekOperator	30	ported	crates/mongodb/src/builder/operators/expression.rs
+src/Builder/Expression/YearOperator.php	YearOperator	30	ported	crates/mongodb/src/builder/operators/expression.rs
+src/Builder/Expression/ZipOperator.php	ZipOperator	39	ported	crates/mongodb/src/builder/operators/expression.rs
+src/Builder/Pipeline.php	Pipeline	35	ported	crates/mongodb/src/builder/pipeline.rs
+src/Builder/Query.php	Query	38	ported	crates/mongodb/src/builder/query.rs
+src/Builder/Query/AllOperator.php	AllOperator	28	ported	crates/mongodb/src/builder/operators/query.rs
+src/Builder/Query/AndOperator.php	AndOperator	24	ported	crates/mongodb/src/builder/operators/query.rs
+src/Builder/Query/BitsAllClearOperator.php	BitsAllClearOperator	25	ported	crates/mongodb/src/builder/operators/query.rs
+src/Builder/Query/BitsAllSetOperator.php	BitsAllSetOperator	25	ported	crates/mongodb/src/builder/operators/query.rs
+src/Builder/Query/BitsAnyClearOperator.php	BitsAnyClearOperator	25	ported	crates/mongodb/src/builder/operators/query.rs
+src/Builder/Query/BitsAnySetOperator.php	BitsAnySetOperator	25	ported	crates/mongodb/src/builder/operators/query.rs
+src/Builder/Query/BoxOperator.php	BoxOperator	24	ported	crates/mongodb/src/builder/operators/query.rs
+src/Builder/Query/CenterOperator.php	CenterOperator	24	ported	crates/mongodb/src/builder/operators/query.rs
+src/Builder/Query/CenterSphereOperator.php	CenterSphereOperator	24	ported	crates/mongodb/src/builder/operators/query.rs
+src/Builder/Query/CommentOperator.php	CommentOperator	16	ported	crates/mongodb/src/builder/operators/query.rs
+src/Builder/Query/ElemMatchOperator.php	ElemMatchOperator	26	ported	crates/mongodb/src/builder/operators/query.rs
+src/Builder/Query/EqOperator.php	EqOperator	19	ported	crates/mongodb/src/builder/operators/query.rs
+src/Builder/Query/ExistsOperator.php	ExistsOperator	16	ported	crates/mongodb/src/builder/operators/query.rs
+src/Builder/Query/ExprOperator.php	ExprOperator	21	ported	crates/mongodb/src/builder/operators/query.rs
+src/Builder/Query/FactoryTrait.php	FactoryTrait	208	ported	crates/mongodb/src/builder/operators/query.rs
+src/Builder/Query/GeoIntersectsOperator.php	GeoIntersectsOperator	20	ported	crates/mongodb/src/builder/operators/query.rs
+src/Builder/Query/GeoWithinOperator.php	GeoWithinOperator	20	ported	crates/mongodb/src/builder/operators/query.rs
+src/Builder/Query/GeometryOperator.php	GeometryOperator	35	ported	crates/mongodb/src/builder/operators/query.rs
+src/Builder/Query/GtOperator.php	GtOperator	19	ported	crates/mongodb/src/builder/operators/query.rs
+src/Builder/Query/GteOperator.php	GteOperator	19	ported	crates/mongodb/src/builder/operators/query.rs
+src/Builder/Query/InOperator.php	InOperator	24	ported	crates/mongodb/src/builder/operators/query.rs
+src/Builder/Query/JsonSchemaOperator.php	JsonSchemaOperator	19	ported	crates/mongodb/src/builder/operators/query.rs
+src/Builder/Query/LtOperator.php	LtOperator	19	ported	crates/mongodb/src/builder/operators/query.rs
+src/Builder/Query/LteOperator.php	LteOperator	19	ported	crates/mongodb/src/builder/operators/query.rs
+src/Builder/Query/MaxDistanceOperator.php	MaxDistanceOperator	18	ported	crates/mongodb/src/builder/operators/query.rs
+src/Builder/Query/MinDistanceOperator.php	MinDistanceOperator	17	ported	crates/mongodb/src/builder/operators/query.rs
+src/Builder/Query/ModOperator.php	ModOperator	20	ported	crates/mongodb/src/builder/operators/query.rs
+src/Builder/Query/NeOperator.php	NeOperator	19	ported	crates/mongodb/src/builder/operators/query.rs
+src/Builder/Query/NearOperator.php	NearOperator	30	ported	crates/mongodb/src/builder/operators/query.rs
+src/Builder/Query/NearSphereOperator.php	NearSphereOperator	30	ported	crates/mongodb/src/builder/operators/query.rs
+src/Builder/Query/NinOperator.php	NinOperator	24	ported	crates/mongodb/src/builder/operators/query.rs
+src/Builder/Query/NorOperator.php	NorOperator	24	ported	crates/mongodb/src/builder/operators/query.rs
+src/Builder/Query/NotOperator.php	NotOperator	20	ported	crates/mongodb/src/builder/operators/query.rs
+src/Builder/Query/OrOperator.php	OrOperator	24	ported	crates/mongodb/src/builder/operators/query.rs
+src/Builder/Query/PolygonOperator.php	PolygonOperator	24	ported	crates/mongodb/src/builder/operators/query.rs
+src/Builder/Query/RandOperator.php	RandOperator	13	ported	crates/mongodb/src/builder/operators/query.rs
+src/Builder/Query/RegexOperator.php	RegexOperator	17	ported	crates/mongodb/src/builder/operators/query.rs
+src/Builder/Query/SampleRateOperator.php	SampleRateOperator	24	ported	crates/mongodb/src/builder/operators/query.rs
+src/Builder/Query/SizeOperator.php	SizeOperator	16	ported	crates/mongodb/src/builder/operators/query.rs
+src/Builder/Query/TextOperator.php	TextOperator	32	ported	crates/mongodb/src/builder/operators/query.rs
+src/Builder/Query/TypeOperator.php	TypeOperator	24	ported	crates/mongodb/src/builder/operators/query.rs
+src/Builder/Query/WhereOperator.php	WhereOperator	21	ported	crates/mongodb/src/builder/operators/query.rs
+src/Builder/Search.php	Search	6	ported	crates/mongodb/src/builder/search.rs
+src/Builder/Search/AutocompleteOperator.php	AutocompleteOperator	39	ported	crates/mongodb/src/builder/operators/search.rs
+src/Builder/Search/CompoundOperator.php	CompoundOperator	55	ported	crates/mongodb/src/builder/operators/search.rs
+src/Builder/Search/EmbeddedDocumentOperator.php	EmbeddedDocumentOperator	27	ported	crates/mongodb/src/builder/operators/search.rs
+src/Builder/Search/EqualsOperator.php	EqualsOperator	44	ported	crates/mongodb/src/builder/operators/search.rs
+src/Builder/Search/ExistsOperator.php	ExistsOperator	24	ported	crates/mongodb/src/builder/operators/search.rs
+src/Builder/Search/FacetOperator.php	FacetOperator	24	ported	crates/mongodb/src/builder/operators/search.rs
+src/Builder/Search/FactoryTrait.php	FactoryTrait	178	ported	crates/mongodb/src/builder/operators/search.rs
+src/Builder/Search/GeoShapeOperator.php	GeoShapeOperator	31	ported	crates/mongodb/src/builder/operators/search.rs
+src/Builder/Search/GeoWithinOperator.php	GeoWithinOperator	40	ported	crates/mongodb/src/builder/operators/search.rs
+src/Builder/Search/HasAncestorOperator.php	HasAncestorOperator	23	ported	crates/mongodb/src/builder/operators/search.rs
+src/Builder/Search/HasRootOperator.php	HasRootOperator	19	ported	crates/mongodb/src/builder/operators/search.rs
+src/Builder/Search/InOperator.php	InOperator	43	ported	crates/mongodb/src/builder/operators/search.rs
+src/Builder/Search/MoreLikeThisOperator.php	MoreLikeThisOperator	26	ported	crates/mongodb/src/builder/operators/search.rs
+src/Builder/Search/NearOperator.php	NearOperator	35	ported	crates/mongodb/src/builder/operators/search.rs
+src/Builder/Search/PhraseOperator.php	PhraseOperator	47	ported	crates/mongodb/src/builder/operators/search.rs
+src/Builder/Search/QueryStringOperator.php	QueryStringOperator	18	ported	crates/mongodb/src/builder/operators/search.rs
+src/Builder/Search/RangeOperator.php	RangeOperator	60	ported	crates/mongodb/src/builder/operators/search.rs
+src/Builder/Search/RegexOperator.php	RegexOperator	35	ported	crates/mongodb/src/builder/operators/search.rs
+src/Builder/Search/TextOperator.php	TextOperator	43	ported	crates/mongodb/src/builder/operators/search.rs
+src/Builder/Search/VectorSearchOperator.php	VectorSearchOperator	56	ported	crates/mongodb/src/builder/operators/search.rs
+src/Builder/Search/WildcardOperator.php	WildcardOperator	35	ported	crates/mongodb/src/builder/operators/search.rs
+src/Builder/Stage.php	Stage	57	ported	crates/mongodb/src/builder/stage.rs
+src/Builder/Stage/AddFieldsStage.php	AddFieldsStage	33	ported	crates/mongodb/src/builder/operators/stage.rs
+src/Builder/Stage/BucketAutoStage.php	BucketAutoStage	38	ported	crates/mongodb/src/builder/operators/stage.rs
+src/Builder/Stage/BucketStage.php	BucketStage	46	ported	crates/mongodb/src/builder/operators/stage.rs
+src/Builder/Stage/ChangeStreamSplitLargeEventStage.php	ChangeStreamSplitLargeEventStage	13	ported	crates/mongodb/src/builder/operators/stage.rs
+src/Builder/Stage/ChangeStreamStage.php	ChangeStreamStage	48	ported	crates/mongodb/src/builder/operators/stage.rs
+src/Builder/Stage/CollStatsStage.php	CollStatsStage	35	ported	crates/mongodb/src/builder/operators/stage.rs
+src/Builder/Stage/CountStage.php	CountStage	16	ported	crates/mongodb/src/builder/operators/stage.rs
+src/Builder/Stage/CurrentOpStage.php	CurrentOpStage	36	ported	crates/mongodb/src/builder/operators/stage.rs
+src/Builder/Stage/DensifyStage.php	DensifyStage	35	ported	crates/mongodb/src/builder/operators/stage.rs
+src/Builder/Stage/DocumentsStage.php	DocumentsStage	30	ported	crates/mongodb/src/builder/operators/stage.rs
+src/Builder/Stage/FacetStage.php	FacetStage	31	ported	crates/mongodb/src/builder/operators/stage.rs
+src/Builder/Stage/FactoryTrait.php	FactoryTrait	345	ported	crates/mongodb/src/builder/operators/stage.rs
+src/Builder/Stage/FillStage.php	FillStage	43	ported	crates/mongodb/src/builder/operators/stage.rs
+src/Builder/Stage/FluentFactoryTrait.php	FluentFactoryTrait	398	ported	crates/mongodb/src/builder/operators/stage.rs
+src/Builder/Stage/GeoNearStage.php	GeoNearStage	77	ported	crates/mongodb/src/builder/operators/stage.rs
+src/Builder/Stage/GraphLookupStage.php	GraphLookupStage	65	ported	crates/mongodb/src/builder/operators/stage.rs
+src/Builder/Stage/GroupStage.php	GroupStage	35	ported	crates/mongodb/src/builder/operators/stage.rs
+src/Builder/Stage/IndexStatsStage.php	IndexStatsStage	13	ported	crates/mongodb/src/builder/operators/stage.rs
+src/Builder/Stage/LimitStage.php	LimitStage	16	ported	crates/mongodb/src/builder/operators/stage.rs
+src/Builder/Stage/ListLocalSessionsStage.php	ListLocalSessionsStage	29	ported	crates/mongodb/src/builder/operators/stage.rs
+src/Builder/Stage/ListSampledQueriesStage.php	ListSampledQueriesStage	17	ported	crates/mongodb/src/builder/operators/stage.rs
+src/Builder/Stage/ListSearchIndexesStage.php	ListSearchIndexesStage	21	ported	crates/mongodb/src/builder/operators/stage.rs
+src/Builder/Stage/ListSessionsStage.php	ListSessionsStage	29	ported	crates/mongodb/src/builder/operators/stage.rs
+src/Builder/Stage/LookupStage.php	LookupStage	52	ported	crates/mongodb/src/builder/operators/stage.rs
+src/Builder/Stage/MatchStage.php	MatchStage	22	ported	crates/mongodb/src/builder/operators/stage.rs
+src/Builder/Stage/MergeStage.php	MergeStage	51	ported	crates/mongodb/src/builder/operators/stage.rs
+src/Builder/Stage/OutStage.php	OutStage	27	ported	crates/mongodb/src/builder/operators/stage.rs
+src/Builder/Stage/PlanCacheStatsStage.php	PlanCacheStatsStage	13	ported	crates/mongodb/src/builder/operators/stage.rs
+src/Builder/Stage/ProjectStage.php	ProjectStage	33	ported	crates/mongodb/src/builder/operators/stage.rs
+src/Builder/Stage/RankFusionStage.php	RankFusionStage	27	ported	crates/mongodb/src/builder/operators/stage.rs
+src/Builder/Stage/RedactStage.php	RedactStage	21	ported	crates/mongodb/src/builder/operators/stage.rs
+src/Builder/Stage/ReplaceRootStage.php	ReplaceRootStage	27	ported	crates/mongodb/src/builder/operators/stage.rs
+src/Builder/Stage/ReplaceWithStage.php	ReplaceWithStage	27	ported	crates/mongodb/src/builder/operators/stage.rs
+src/Builder/Stage/RerankStage.php	RerankStage	42	ported	crates/mongodb/src/builder/operators/stage.rs
+src/Builder/Stage/SampleStage.php	SampleStage	16	ported	crates/mongodb/src/builder/operators/stage.rs
+src/Builder/Stage/ScoreFusionStage.php	ScoreFusionStage	27	ported	crates/mongodb/src/builder/operators/stage.rs
+src/Builder/Stage/ScoreStage.php	ScoreStage	36	ported	crates/mongodb/src/builder/operators/stage.rs
+src/Builder/Stage/SearchMetaStage.php	SearchMetaStage	40	ported	crates/mongodb/src/builder/operators/stage.rs
+src/Builder/Stage/SearchStage.php	SearchStage	68	ported	crates/mongodb/src/builder/operators/stage.rs
+src/Builder/Stage/SetStage.php	SetStage	33	ported	crates/mongodb/src/builder/operators/stage.rs
+src/Builder/Stage/SetWindowFieldsStage.php	SetWindowFieldsStage	30	ported	crates/mongodb/src/builder/operators/stage.rs
+src/Builder/Stage/ShardedDataDistributionStage.php	ShardedDataDistributionStage	13	ported	crates/mongodb/src/builder/operators/stage.rs
+src/Builder/Stage/SkipStage.php	SkipStage	16	ported	crates/mongodb/src/builder/operators/stage.rs
+src/Builder/Stage/SortByCountStage.php	SortByCountStage	21	ported	crates/mongodb/src/builder/operators/stage.rs
+src/Builder/Stage/SortStage.php	SortStage	33	ported	crates/mongodb/src/builder/operators/stage.rs
+src/Builder/Stage/UnionWithStage.php	UnionWithStage	30	ported	crates/mongodb/src/builder/operators/stage.rs
+src/Builder/Stage/UnsetStage.php	UnsetStage	25	ported	crates/mongodb/src/builder/operators/stage.rs
+src/Builder/Stage/UnwindStage.php	UnwindStage	29	ported	crates/mongodb/src/builder/operators/stage.rs
+src/Builder/Stage/VectorSearchStage.php	VectorSearchStage	84	ported	crates/mongodb/src/builder/operators/stage.rs
+src/Builder/Type/AccumulatorInterface.php	AccumulatorInterface	5	ported	crates/mongodb/src/builder/types.rs
+src/Builder/Type/CombinedFieldQuery.php	CombinedFieldQuery	61	ported	crates/mongodb/src/builder/query.rs
+src/Builder/Type/DictionaryInterface.php	DictionaryInterface	6	ported	crates/mongodb/src/builder/types.rs
+src/Builder/Type/Encode.php	Encode	11	ported	crates/mongodb/src/builder/operator.rs
+src/Builder/Type/ExpressionInterface.php	ExpressionInterface	5	ported	crates/mongodb/src/builder/types.rs
+src/Builder/Type/FieldPathInterface.php	FieldPathInterface	5	ported	crates/mongodb/src/builder/types.rs
+src/Builder/Type/FieldQueryInterface.php	FieldQueryInterface	5	ported	crates/mongodb/src/builder/types.rs
+src/Builder/Type/GeometryInterface.php	GeometryInterface	5	ported	crates/mongodb/src/builder/types.rs
+src/Builder/Type/InputStageInterface.php	InputStageInterface	4	ported	crates/mongodb/src/builder/types.rs
+src/Builder/Type/OperatorExpressionInterface.php	OperatorExpressionInterface	5	ported	crates/mongodb/src/builder/types.rs
+src/Builder/Type/OperatorInterface.php	OperatorInterface	8	ported	crates/mongodb/src/builder/types.rs
+src/Builder/Type/Optional.php	Optional	6	ported	crates/mongodb/src/builder/types.rs
+src/Builder/Type/OutputStageInterface.php	OutputStageInterface	4	ported	crates/mongodb/src/builder/types.rs
+src/Builder/Type/OutputWindow.php	OutputWindow	52	ported	crates/mongodb/src/builder/window.rs
+src/Builder/Type/QueryInterface.php	QueryInterface	5	ported	crates/mongodb/src/builder/types.rs
+src/Builder/Type/QueryObject.php	QueryObject	78	ported	crates/mongodb/src/builder/query.rs
+src/Builder/Type/SearchOperatorInterface.php	SearchOperatorInterface	4	ported	crates/mongodb/src/builder/types.rs
+src/Builder/Type/Sort.php	Sort	16	ported	crates/mongodb/src/builder/types.rs
+src/Builder/Type/StageInterface.php	StageInterface	5	ported	crates/mongodb/src/builder/types.rs
+src/Builder/Type/SwitchBranchInterface.php	SwitchBranchInterface	5	ported	crates/mongodb/src/builder/types.rs
+src/Builder/Type/TimeUnit.php	TimeUnit	18	ported	crates/mongodb/src/builder/types.rs
+src/Builder/Type/UpdateInterface.php	UpdateInterface	5	ported	crates/mongodb/src/builder/types.rs
+src/Builder/Type/UpdateStageInterface.php	UpdateStageInterface	4	ported	crates/mongodb/src/builder/types.rs
+src/Builder/Type/WindowInterface.php	WindowInterface	5	ported	crates/mongodb/src/builder/types.rs
+src/Builder/Update.php	Update	33	ported	crates/mongodb/src/builder/update.rs
+src/Builder/Update/AddToSetOperator.php	AddToSetOperator	30	ported	crates/mongodb/src/builder/operators/update.rs
+src/Builder/Update/BitOperator.php	BitOperator	30	ported	crates/mongodb/src/builder/operators/update.rs
+src/Builder/Update/CurrentDateOperator.php	CurrentDateOperator	30	ported	crates/mongodb/src/builder/operators/update.rs
+src/Builder/Update/FactoryTrait.php	FactoryTrait	83	ported	crates/mongodb/src/builder/operators/update.rs
+src/Builder/Update/IncOperator.php	IncOperator	30	ported	crates/mongodb/src/builder/operators/update.rs
+src/Builder/Update/MaxOperator.php	MaxOperator	30	ported	crates/mongodb/src/builder/operators/update.rs
+src/Builder/Update/MinOperator.php	MinOperator	30	ported	crates/mongodb/src/builder/operators/update.rs
+src/Builder/Update/MulOperator.php	MulOperator	30	ported	crates/mongodb/src/builder/operators/update.rs
+src/Builder/Update/PopOperator.php	PopOperator	28	ported	crates/mongodb/src/builder/operators/update.rs
+src/Builder/Update/PullAllOperator.php	PullAllOperator	30	ported	crates/mongodb/src/builder/operators/update.rs
+src/Builder/Update/PullOperator.php	PullOperator	32	ported	crates/mongodb/src/builder/operators/update.rs
+src/Builder/Update/PushOperator.php	PushOperator	30	ported	crates/mongodb/src/builder/operators/update.rs
+src/Builder/Update/RenameOperator.php	RenameOperator	28	ported	crates/mongodb/src/builder/operators/update.rs
+src/Builder/Update/SetOnInsertOperator.php	SetOnInsertOperator	30	ported	crates/mongodb/src/builder/operators/update.rs
+src/Builder/Update/SetOperator.php	SetOperator	30	ported	crates/mongodb/src/builder/operators/update.rs
+src/Builder/Update/UnsetOperator.php	UnsetOperator	30	ported	crates/mongodb/src/builder/operators/update.rs
+src/Builder/UpdatePipeline.php	UpdatePipeline	35	ported	crates/mongodb/src/builder/pipeline.rs
+src/Builder/Variable.php	Variable	58	ported	crates/mongodb/src/builder/variable.rs
 src/BulkWriteResult.php	BulkWriteResult	41	ported	crates/mongodb/src/bulk_write_result.rs
-src/ChangeStream.php	ChangeStream	143	pending	
+src/ChangeStream.php	ChangeStream	143	ported	crates/mongodb/src/change_stream.rs
 src/Client.php	Client	184	ported	crates/mongodb/src/client.rs
-src/ClientBulkWrite.php	ClientBulkWrite	171	pending	
-src/Codec/Codec.php	Codec	4	pending	
-src/Codec/DecodeIfSupported.php	DecodeIfSupported	11	pending	
-src/Codec/Decoder.php	Decoder	8	pending	
-src/Codec/DocumentCodec.php	DocumentCodec	8	pending	
-src/Codec/EncodeIfSupported.php	EncodeIfSupported	11	pending	
-src/Codec/Encoder.php	Encoder	8	pending	
-src/Collection.php	Collection	497	ported	crates/mongodb/src/collection.rs
+src/ClientBulkWrite.php	ClientBulkWrite	171	ported	crates/mongodb/src/client_bulk_write.rs
+src/Codec/Codec.php	Codec	4	ported	crates/mongodb/src/codec/mod.rs
+src/Codec/DecodeIfSupported.php	DecodeIfSupported	11	ported	crates/mongodb/src/codec/mod.rs
+src/Codec/Decoder.php	Decoder	8	ported	crates/mongodb/src/codec/mod.rs
+src/Codec/DocumentCodec.php	DocumentCodec	8	ported	crates/mongodb/src/codec/mod.rs
+src/Codec/EncodeIfSupported.php	EncodeIfSupported	11	ported	crates/mongodb/src/codec/mod.rs
+src/Codec/Encoder.php	Encoder	8	ported	crates/mongodb/src/codec/mod.rs
+src/Collection.php	Collection	497	ported	crates/mongodb/src/collection.rs crates/mongodb/src/settings.rs
 src/Command/ListCollections.php	ListCollections	58	ported	crates/mongodb/src/operation/list_collections.rs
 src/Command/ListDatabases.php	ListDatabases	64	ported	crates/mongodb/src/operation/list_databases.rs
-src/Database.php	Database	314	ported	crates/mongodb/src/database.rs
+src/Database.php	Database	314	ported	crates/mongodb/src/database.rs crates/mongodb/src/settings.rs
 src/DeleteResult.php	DeleteResult	17	ported	crates/mongodb/src/delete_result.rs
 src/Exception/BadMethodCallException.php	BadMethodCallException	10	ported	crates/mongodb/src/exception.rs
-src/Exception/CreateEncryptedCollectionException.php	CreateEncryptedCollectionException	14	pending	
+src/Exception/CreateEncryptedCollectionException.php	CreateEncryptedCollectionException	14	ported	crates/mongodb/src/exception.rs
 src/Exception/Exception.php	Exception	5	ported	crates/mongodb/src/exception.rs
 src/Exception/InvalidArgumentException.php	InvalidArgumentException	40	ported	crates/mongodb/src/exception.rs
-src/Exception/ResumeTokenException.php	ResumeTokenException	14	pending	
+src/Exception/ResumeTokenException.php	ResumeTokenException	14	ported	crates/mongodb/src/exception.rs
 src/Exception/RuntimeException.php	RuntimeException	5	ported	crates/mongodb/src/exception.rs
 src/Exception/SearchNotSupportedException.php	SearchNotSupportedException	32	ported	crates/mongodb/src/exception.rs
 src/Exception/UnexpectedValueException.php	UnexpectedValueException	5	ported	crates/mongodb/src/exception.rs
 src/Exception/UnsupportedException.php	UnsupportedException	20	ported	crates/mongodb/src/exception.rs
 src/Exception/UnsupportedValueException.php	UnsupportedValueException	23	ported	crates/mongodb/src/exception.rs
-src/GridFS/Bucket.php	Bucket	378	pending	
-src/GridFS/CollectionWrapper.php	CollectionWrapper	210	pending	
-src/GridFS/Exception/CorruptFileException.php	CorruptFileException	22	pending	
-src/GridFS/Exception/FileNotFoundException.php	FileNotFoundException	20	pending	
-src/GridFS/Exception/LogicException.php	LogicException	29	pending	
-src/GridFS/Exception/StreamException.php	StreamException	26	pending	
-src/GridFS/ReadableStream.php	ReadableStream	167	pending	
-src/GridFS/StreamWrapper.php	StreamWrapper	226	pending	
-src/GridFS/WritableStream.php	WritableStream	133	pending	
+src/GridFS/Bucket.php	Bucket	378	ported	crates/mongodb/src/gridfs/bucket.rs
+src/GridFS/CollectionWrapper.php	CollectionWrapper	210	ported	crates/mongodb/src/gridfs/collection_wrapper.rs
+src/GridFS/Exception/CorruptFileException.php	CorruptFileException	22	ported	crates/mongodb/src/gridfs/exception.rs
+src/GridFS/Exception/FileNotFoundException.php	FileNotFoundException	20	ported	crates/mongodb/src/gridfs/exception.rs
+src/GridFS/Exception/LogicException.php	LogicException	29	ported	crates/mongodb/src/gridfs/exception.rs
+src/GridFS/Exception/StreamException.php	StreamException	26	ported	crates/mongodb/src/gridfs/exception.rs
+src/GridFS/ReadableStream.php	ReadableStream	167	ported	crates/mongodb/src/gridfs/readable_stream.rs
+src/GridFS/StreamWrapper.php	StreamWrapper	226	ported	crates/mongodb/src/gridfs/stream_wrapper.rs
+src/GridFS/WritableStream.php	WritableStream	133	ported	crates/mongodb/src/gridfs/writable_stream.rs
 src/InsertManyResult.php	InsertManyResult	21	ported	crates/mongodb/src/insert_many_result.rs
 src/InsertOneResult.php	InsertOneResult	21	ported	crates/mongodb/src/insert_one_result.rs
-src/Model/AutoEncryptionOptions.php	AutoEncryptionOptions	58	pending	
+src/Model/AutoEncryptionOptions.php	AutoEncryptionOptions	58	ported	crates/mongodb/src/model/auto_encryption_options.rs
 src/Model/BSONArray.php	BSONArray	34	ported	crates/mongodb/src/model/bson_array.rs
 src/Model/BSONDocument.php	BSONDocument	39	ported	crates/mongodb/src/model/bson_document.rs
-src/Model/BSONIterator.php	BSONIterator	73	pending	
+src/Model/BSONIterator.php	BSONIterator	73	ported	crates/mongodb/src/model/bson_iterator.rs
 src/Model/CachingIterator.php	CachingIterator	80	ported	crates/mongodb/src/model/caching_iterator.rs
 src/Model/CallbackIterator.php	CallbackIterator	35	ported	crates/mongodb/src/model/callback_iterator.rs
-src/Model/ChangeStreamIterator.php	ChangeStreamIterator	162	pending	
-src/Model/CodecCursor.php	CodecCursor	71	pending	
+src/Model/ChangeStreamIterator.php	ChangeStreamIterator	162	ported	crates/mongodb/src/model/change_stream_iterator.rs
+src/Model/CodecCursor.php	CodecCursor	71	ported	crates/mongodb/src/model/codec_cursor.rs
 src/Model/CollectionInfo.php	CollectionInfo	66	ported	crates/mongodb/src/model/collection_info.rs
 src/Model/DatabaseInfo.php	DatabaseInfo	42	ported	crates/mongodb/src/model/database_info.rs
-src/Model/DriverOptions.php	DriverOptions	151	ported	crates/mongodb/src/client.rs
+src/Model/DriverOptions.php	DriverOptions	151	ported	crates/mongodb/src/model/driver_options.rs
 src/Model/IndexInfo.php	IndexInfo	68	ported	crates/mongodb/src/model/index_info.rs
 src/Model/IndexInput.php	IndexInput	51	ported	crates/mongodb/src/model/index_input.rs
-src/Model/SearchIndexInput.php	SearchIndexInput	29	pending	
+src/Model/SearchIndexInput.php	SearchIndexInput	29	ported	crates/mongodb/src/model/search_index_input.rs
 src/Operation/Aggregate.php	Aggregate	186	ported	crates/mongodb/src/operation/aggregate.rs
-src/Operation/BulkWrite.php	BulkWrite	241	pending	
-src/Operation/ClientBulkWriteCommand.php	ClientBulkWriteCommand	40	pending	
+src/Operation/BulkWrite.php	BulkWrite	241	ported	crates/mongodb/src/operation/bulk_write.rs
+src/Operation/ClientBulkWriteCommand.php	ClientBulkWriteCommand	40	ported	crates/mongodb/src/operation/client_bulk_write_command.rs
 src/Operation/Count.php	Count	107	ported	crates/mongodb/src/operation/count.rs
 src/Operation/CountDocuments.php	CountDocuments	61	ported	crates/mongodb/src/operation/count_documents.rs
 src/Operation/CreateCollection.php	CreateCollection	112	ported	crates/mongodb/src/operation/create_collection.rs
-src/Operation/CreateEncryptedCollection.php	CreateEncryptedCollection	86	pending	
+src/Operation/CreateEncryptedCollection.php	CreateEncryptedCollection	86	ported	crates/mongodb/src/operation/encrypted_collection.rs
 src/Operation/CreateIndexes.php	CreateIndexes	93	ported	crates/mongodb/src/operation/create_indexes.rs
-src/Operation/CreateSearchIndexes.php	CreateSearchIndexes	50	pending	
+src/Operation/CreateSearchIndexes.php	CreateSearchIndexes	50	ported	crates/mongodb/src/operation/search_indexes.rs
 src/Operation/DatabaseCommand.php	DatabaseCommand	48	ported	crates/mongodb/src/operation/database_command.rs
 src/Operation/Delete.php	Delete	108	ported	crates/mongodb/src/operation/delete.rs
 src/Operation/DeleteMany.php	DeleteMany	22	ported	crates/mongodb/src/operation/delete.rs
@@ -481,12 +481,12 @@ src/Operation/DeleteOne.php	DeleteOne	22	ported	crates/mongodb/src/operation/del
 src/Operation/Distinct.php	Distinct	110	ported	crates/mongodb/src/operation/distinct.rs
 src/Operation/DropCollection.php	DropCollection	59	ported	crates/mongodb/src/operation/drop_collection.rs
 src/Operation/DropDatabase.php	DropDatabase	45	ported	crates/mongodb/src/operation/drop_database.rs
-src/Operation/DropEncryptedCollection.php	DropEncryptedCollection	34	pending	
+src/Operation/DropEncryptedCollection.php	DropEncryptedCollection	34	ported	crates/mongodb/src/operation/encrypted_collection.rs
 src/Operation/DropIndexes.php	DropIndexes	62	ported	crates/mongodb/src/operation/drop_indexes.rs
-src/Operation/DropSearchIndex.php	DropSearchIndex	38	pending	
+src/Operation/DropSearchIndex.php	DropSearchIndex	38	ported	crates/mongodb/src/operation/search_indexes.rs
 src/Operation/EstimatedDocumentCount.php	EstimatedDocumentCount	43	ported	crates/mongodb/src/operation/estimated_document_count.rs
-src/Operation/Explain.php	Explain	61	pending	
-src/Operation/Explainable.php	Explainable	5	pending	
+src/Operation/Explain.php	Explain	61	ported	crates/mongodb/src/operation/explain.rs
+src/Operation/Explainable.php	Explainable	5	ported	crates/mongodb/src/operation/explain.rs
 src/Operation/Find.php	Find	184	ported	crates/mongodb/src/operation/find.rs
 src/Operation/FindAndModify.php	FindAndModify	167	ported	crates/mongodb/src/operation/find_and_modify.rs
 src/Operation/FindOne.php	FindOne	29	ported	crates/mongodb/src/operation/find_one.rs
@@ -500,16 +500,16 @@ src/Operation/ListCollections.php	ListCollections	27	ported	crates/mongodb/src/o
 src/Operation/ListDatabaseNames.php	ListDatabaseNames	22	ported	crates/mongodb/src/operation/list_databases.rs
 src/Operation/ListDatabases.php	ListDatabases	26	ported	crates/mongodb/src/operation/list_databases.rs
 src/Operation/ListIndexes.php	ListIndexes	60	ported	crates/mongodb/src/operation/list_indexes.rs
-src/Operation/ListSearchIndexes.php	ListSearchIndexes	41	pending	
-src/Operation/ModifyCollection.php	ModifyCollection	57	pending	
+src/Operation/ListSearchIndexes.php	ListSearchIndexes	41	ported	crates/mongodb/src/operation/search_indexes.rs
+src/Operation/ModifyCollection.php	ModifyCollection	57	ported	crates/mongodb/src/operation/modify_collection.rs
 src/Operation/RenameCollection.php	RenameCollection	64	ported	crates/mongodb/src/operation/rename_collection.rs
 src/Operation/ReplaceOne.php	ReplaceOne	53	ported	crates/mongodb/src/operation/update.rs
 src/Operation/Update.php	Update	137	ported	crates/mongodb/src/operation/update.rs
 src/Operation/UpdateMany.php	UpdateMany	33	ported	crates/mongodb/src/operation/update.rs
 src/Operation/UpdateOne.php	UpdateOne	33	ported	crates/mongodb/src/operation/update.rs
-src/Operation/UpdateSearchIndex.php	UpdateSearchIndex	42	pending	
-src/Operation/Watch.php	Watch	211	pending	
-src/Operation/WithTransaction.php	WithTransaction	108	pending	
-src/PsrLogAdapter.php	PsrLogAdapter	102	pending	
+src/Operation/UpdateSearchIndex.php	UpdateSearchIndex	42	ported	crates/mongodb/src/operation/search_indexes.rs
+src/Operation/Watch.php	Watch	211	ported	crates/mongodb/src/operation/watch.rs
+src/Operation/WithTransaction.php	WithTransaction	108	ported	crates/mongodb/src/operation/with_transaction.rs
+src/PsrLogAdapter.php	PsrLogAdapter	102	ported	crates/mongodb/src/psr_log_adapter.rs
 src/UpdateResult.php	UpdateResult	32	ported	crates/mongodb/src/update_result.rs
 src/functions.php	-	280	ported	crates/mongodb/src/functions.rs

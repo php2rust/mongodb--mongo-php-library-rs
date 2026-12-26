@@ -2,7 +2,7 @@
 //!
 //! Upstream: mongodb/mongodb src/Model/DatabaseInfo.php
 
-use php_value::{PhpArray, Value};
+use php2rs_compatibility_tools::value::{PhpArray, Value};
 
 use super::{Info, info_object, to_int, to_string};
 

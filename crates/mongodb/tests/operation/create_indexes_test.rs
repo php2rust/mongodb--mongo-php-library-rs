@@ -1,7 +1,7 @@
 //! Upstream: mongodb/mongodb tests/Operation/CreateIndexesTest.php
 
-use php_value::{PhpArray, Thrown, Value, php_array};
-use php2rust_mongodb::operation::CreateIndexes;
+use php2rs_compatibility_tools::value::{PhpArray, Thrown, Value, php_array};
+use php2rs_mongodb_mongodb::operation::CreateIndexes;
 
 use crate::support::*;
 

@@ -1,7 +1,7 @@
 //! Upstream: mongodb/mongodb tests/Operation/InsertOneTest.php
 
-use php_value::{PhpArray, Value, php_array};
-use php2rust_mongodb::operation::InsertOne;
+use php2rs_compatibility_tools::value::{PhpArray, Value, php_array};
+use php2rs_mongodb_mongodb::operation::InsertOne;
 
 use crate::support::*;
 
@@ -41,4 +41,9 @@ fn testConstructorOptionTypeChecks() {
         ],
         |options| InsertOne::new(&database_name(), &collection(), &x1(), options),
     );
+}
+
+#[test]
+fn testCodecRejectsInvalidDocuments() {
+    rejects_unencodable_values(|options| InsertOne::new("db", "coll", &j("{'x': 1}"), options));
 }

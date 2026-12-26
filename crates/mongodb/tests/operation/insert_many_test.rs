@@ -1,7 +1,7 @@
 //! Upstream: mongodb/mongodb tests/Operation/InsertManyTest.php
 
-use php_value::{PhpArray, Value, php_array};
-use php2rust_mongodb::operation::InsertMany;
+use php2rs_compatibility_tools::value::{PhpArray, Value, php_array};
+use php2rs_mongodb_mongodb::operation::InsertMany;
 
 use crate::support::*;
 
@@ -83,4 +83,9 @@ fn testConstructorOptionTypeChecks() {
         ],
         |options| InsertMany::new(&database_name(), &collection(), &one_document(), options),
     );
+}
+
+#[test]
+fn testCodecRejectsInvalidDocuments() {
+    rejects_unencodable_values(|options| InsertMany::new("db", "coll", &ja("[{'x': 1}]"), options));
 }

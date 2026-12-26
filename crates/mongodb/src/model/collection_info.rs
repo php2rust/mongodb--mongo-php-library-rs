@@ -3,7 +3,7 @@
 //!
 //! Upstream: mongodb/mongodb src/Model/CollectionInfo.php
 
-use php_value::{Key, PhpArray, Value};
+use php2rs_compatibility_tools::value::{Key, PhpArray, Value};
 
 use super::{Info, info_object, to_array, to_int, to_string};
 

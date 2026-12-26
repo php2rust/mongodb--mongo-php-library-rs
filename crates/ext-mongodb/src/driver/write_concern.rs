@@ -2,8 +2,11 @@
 //!
 //! Upstream: none
 
+use std::time::Duration;
+
 use mongodb::bson::{self, Bson};
-use php_value::{PhpArray, PhpObject, Thrown, Value};
+use mongodb::options::{Acknowledgment, WriteConcern as DriverWriteConcern};
+use php2rs_compatibility_tools::value::{PhpArray, PhpObject, Thrown, Value};
 
 use crate::exception;
 
@@ -38,8 +41,11 @@ impl WriteConcern {
                     "Expected w to be >= -3, {nodes} given"
                 )));
             }
-            Value::Int(nodes) => WValue::Nodes(*nodes),
-            Value::String(tag) => WValue::Tag(tag.to_string_lossy().into_owned()),
+            // libmongoc's constants for the default and the majority.
+            Value::Int(-2) => None,
+            Value::Int(-3) => Some(WValue::Tag(Self::MAJORITY.to_owned())),
+            Value::Int(nodes) => Some(WValue::Nodes(*nodes)),
+            Value::String(tag) => Some(WValue::Tag(tag.to_string_lossy().into_owned())),
             other => {
                 return Err(exception::invalid_argument(format!(
                     "Expected w to be integer or string, {} given",
@@ -53,8 +59,13 @@ impl WriteConcern {
                 "Expected wtimeout to be >= 0, {wtimeout} given"
             )));
         }
+        if journal == Some(true) && w == Some(WValue::Nodes(0)) {
+            return Err(exception::invalid_argument(
+                "Cannot enable journaling when using w = 0",
+            ));
+        }
         Ok(Self {
-            w: Some(w),
+            w,
             wtimeout,
             journal,
         })
@@ -130,6 +141,23 @@ impl WriteConcern {
             document.insert("wtimeout", self.wtimeout);
         }
         document
+    }
+
+    /// The driver's write concern.
+    pub(crate) fn driver(&self) -> DriverWriteConcern {
+        let mut concern = DriverWriteConcern::default();
+        concern.w = self.w.as_ref().map(|w| match w {
+            WValue::Nodes(nodes) => {
+                Acknowledgment::Nodes(u32::try_from(*nodes).unwrap_or_default())
+            }
+            WValue::Tag(tag) => Acknowledgment::from(tag.as_str()),
+        });
+        concern.w_timeout = u64::try_from(self.wtimeout)
+            .ok()
+            .filter(|ms| *ms > 0)
+            .map(Duration::from_millis);
+        concern.journal = self.journal;
+        concern
     }
 
     /// The write concern as a PHP value.

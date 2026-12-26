@@ -1,7 +1,7 @@
 //! Upstream: mongodb/mongodb tests/Operation/CountFunctionalTest.php
 
-use php_value::{PhpArray, Value, php_array};
-use php2rust_mongodb::operation::{Count, InsertMany};
+use php2rs_compatibility_tools::value::{PhpArray, Value, php_array};
+use php2rs_mongodb_mongodb::operation::{Count, InsertMany};
 
 use crate::support::*;
 
@@ -51,4 +51,36 @@ fn testHintOption() {
     ] {
         assert_eq!(3, count(hint));
     }
+}
+
+#[test]
+fn testSessionOption() {
+    session_option("CountFunctionalTest::testSessionOption", |f, options| {
+        Count::new(&f.database, &f.collection, &j("[]"), options)?.execute(&f.manager)?;
+        Ok(())
+    });
+}
+
+#[test]
+fn testDefaultReadConcernIsOmitted() {
+    default_read_concern_is_omitted(
+        "CountFunctionalTest::testDefaultReadConcernIsOmitted",
+        |f, options| {
+            Count::new(&f.database, &f.collection, &j("[]"), options)?.execute(&f.manager)?;
+            Ok(())
+        },
+    );
+}
+
+#[test]
+fn testFilterDocuments() {
+    filter_documents_are_sent(
+        "CountFunctionalTest::testFilterDocuments",
+        "query",
+        |f, filter| {
+            Count::new(&f.database, &f.collection, filter, &PhpArray::new())?
+                .execute(&f.manager)?;
+            Ok(())
+        },
+    );
 }

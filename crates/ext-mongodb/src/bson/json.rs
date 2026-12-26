@@ -7,8 +7,8 @@
 use std::fmt::Write;
 
 use mongodb::bson::{self, Bson};
-use php_value::base64;
-use php_value::datetime::{DateTimeImmutable, TimeZone};
+use php2rs_compatibility_tools::value::base64;
+use php2rs_compatibility_tools::value::datetime::{DateTimeImmutable, TimeZone};
 
 /// Canonical extended JSON: every number typed.
 pub fn to_canonical_extended_json(document: &bson::Document) -> String {

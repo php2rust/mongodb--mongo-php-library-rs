@@ -4,8 +4,8 @@
 
 use std::cmp;
 
-use php_value::datetime::{DateTime, DateTimeImmutable, TimeZone};
-use php_value::{PhpArray, PhpObject, PhpString, Thrown, Value, clock};
+use php2rs_compatibility_tools::value::datetime::{DateTime, DateTimeImmutable, TimeZone};
+use php2rs_compatibility_tools::value::{PhpArray, PhpObject, PhpString, Thrown, Value, clock};
 
 use crate::exception;
 

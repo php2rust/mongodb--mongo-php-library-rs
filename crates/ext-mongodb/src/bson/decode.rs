@@ -4,8 +4,8 @@
 
 use mongodb::bson::spec::BinarySubtype;
 use mongodb::bson::{self, Bson};
-use php_value::object::{StdClass, is_instance};
-use php_value::{Key, PhpArray, Thrown, Value};
+use php2rs_compatibility_tools::value::object::{StdClass, is_instance};
+use php2rs_compatibility_tools::value::{Key, Object, PhpArray, Thrown, Value};
 
 use super::type_map::{TypeMap, TypeMapEntry};
 use super::{
@@ -13,16 +13,55 @@ use super::{
     PERSISTABLE, PackedArray, Regex, Symbol, Timestamp, Undefined, UtcDateTime, registered_class,
 };
 
-/// `Document::toPHP($typeMap)`: a BSON document as a PHP value.
-pub fn to_php(document: &bson::Document, type_map: &TypeMap) -> Result<Value, Thrown> {
-    let mut path = Vec::new();
-    decode_document(document, type_map.root.as_ref(), type_map, &mut path)
+/// Where the decoder is, and how it gives 64-bit integers.
+#[derive(Default)]
+struct State {
+    path: Vec<String>,
+    /// `MongoDB\BSON\Int64` objects instead of PHP integers.
+    int64_objects: bool,
 }
 
-/// One BSON value as a PHP value, with embedded documents and arrays
-/// decoded through `type_map`.
+impl State {
+    fn with_int64_objects() -> Self {
+        Self {
+            int64_objects: true,
+            ..Self::default()
+        }
+    }
+}
+
+/// A document of the server as a PHP value: 64-bit integers are PHP
+/// integers.
+pub fn to_php(document: &bson::Document, type_map: &TypeMap) -> Result<Value, Thrown> {
+    decode_document(
+        document,
+        type_map.root.as_ref(),
+        type_map,
+        &mut State::default(),
+    )
+}
+
+/// One BSON value as [`to_php`] gives it, with embedded documents and
+/// arrays decoded through `type_map`.
 pub fn to_php_value(value: &Bson, type_map: &TypeMap) -> Result<Value, Thrown> {
-    decode(value, type_map, &mut Vec::new())
+    decode(value, type_map, &mut State::default())
+}
+
+/// `Document::toPHP($typeMap)`: 64-bit integers are `MongoDB\BSON\Int64`
+/// objects.
+pub fn document_to_php(document: &bson::Document, type_map: &TypeMap) -> Result<Value, Thrown> {
+    decode_document(
+        document,
+        type_map.root.as_ref(),
+        type_map,
+        &mut State::with_int64_objects(),
+    )
+}
+
+/// One field of a `Document` or `PackedArray`, as [`document_to_php`]
+/// gives it.
+pub fn field_to_php(value: &Bson, type_map: &TypeMap) -> Result<Value, Thrown> {
+    decode(value, type_map, &mut State::with_int64_objects())
 }
 
 /// The key of a document field as a PHP array key ("1" becomes 1, as
@@ -35,35 +74,36 @@ fn decode_document(
     document: &bson::Document,
     entry: Option<&TypeMapEntry>,
     type_map: &TypeMap,
-    path: &mut Vec<String>,
+    state: &mut State,
 ) -> Result<Value, Thrown> {
     if matches!(entry, Some(TypeMapEntry::Bson)) {
         return Ok(Document::from_document(document.clone()).object());
     }
     let mut fields = PhpArray::new();
     for (name, value) in document {
-        path.push(name.clone());
-        let decoded = decode(value, type_map, path);
-        path.pop();
+        state.path.push(name.clone());
+        let decoded = decode(value, type_map, state);
+        state.path.pop();
         fields.insert(key(name), decoded?);
     }
     match entry {
         Some(TypeMapEntry::Array) => Ok(Value::Array(fields)),
         Some(TypeMapEntry::Object) => Ok(StdClass::object(fields)),
-        Some(TypeMapEntry::Class(_, factory)) => unserialize(factory(), fields),
-        Some(TypeMapEntry::Bson) => Ok(Value::Null),
-        None => {
-            if let Some(object) = persistable(document) {
-                return unserialize(object, fields);
-            }
-            Ok(StdClass::object(fields))
+        // The class in the document goes before the one of the type map.
+        Some(TypeMapEntry::Class(_, factory)) => {
+            unserialize(persistable(document).unwrap_or_else(|| factory()), fields)
         }
+        Some(TypeMapEntry::Bson) => Ok(Value::Null),
+        None => match persistable(document) {
+            Some(object) => unserialize(object, fields),
+            None => Ok(StdClass::object(fields)),
+        },
     }
 }
 
 /// The instance of the registered `Persistable` class that `__pclass`
 /// names, if any.
-fn persistable(document: &bson::Document) -> Option<php_value::Object> {
+fn persistable(document: &bson::Document) -> Option<Object> {
     let Some(Bson::Binary(binary)) = document.get("__pclass") else {
         return None;
     };
@@ -76,27 +116,23 @@ fn persistable(document: &bson::Document) -> Option<php_value::Object> {
 }
 
 /// `bsonUnserialize($data)` on a fresh instance.
-fn unserialize(object: php_value::Object, data: PhpArray) -> Result<Value, Thrown> {
+fn unserialize(object: Object, data: PhpArray) -> Result<Value, Thrown> {
     if let Some(result) = object.call_method("bsonUnserialize", &[Value::Array(data)]) {
         result?;
     }
     Ok(Value::Object(object))
 }
 
-fn decode_array(
-    items: &[Bson],
-    type_map: &TypeMap,
-    path: &mut Vec<String>,
-) -> Result<Value, Thrown> {
-    let entry = type_map.field_path(path).or(type_map.array.as_ref());
+fn decode_array(items: &[Bson], type_map: &TypeMap, state: &mut State) -> Result<Value, Thrown> {
+    let entry = type_map.field_path(&state.path).or(type_map.array.as_ref());
     if matches!(entry, Some(TypeMapEntry::Bson)) {
         return Ok(PackedArray::from_array(items.to_vec()).object());
     }
     let mut values = PhpArray::new();
     for (index, item) in items.iter().enumerate() {
-        path.push(index.to_string());
-        let decoded = decode(item, type_map, path);
-        path.pop();
+        state.path.push(index.to_string());
+        let decoded = decode(item, type_map, state);
+        state.path.pop();
         values.insert(i64::try_from(index).unwrap_or(i64::MAX), decoded?);
     }
     match entry {
@@ -106,15 +142,17 @@ fn decode_array(
     }
 }
 
-fn decode(value: &Bson, type_map: &TypeMap, path: &mut Vec<String>) -> Result<Value, Thrown> {
+fn decode(value: &Bson, type_map: &TypeMap, state: &mut State) -> Result<Value, Thrown> {
     Ok(match value {
         Bson::Double(f) => Value::Float(*f),
         Bson::String(s) => Value::from(s.as_str()),
         Bson::Document(document) => {
-            let entry = type_map.field_path(path).or(type_map.document.as_ref());
-            decode_document(document, entry, type_map, path)?
+            let entry = type_map
+                .field_path(&state.path)
+                .or(type_map.document.as_ref());
+            decode_document(document, entry, type_map, state)?
         }
-        Bson::Array(items) => decode_array(items, type_map, path)?,
+        Bson::Array(items) => decode_array(items, type_map, state)?,
         Bson::Binary(binary) => {
             Binary::from_parts(binary.bytes.clone(), u8::from(binary.subtype)).object()
         }
@@ -137,7 +175,8 @@ fn decode(value: &Bson, type_map: &TypeMap, path: &mut Vec<String>) -> Result<Va
         Bson::Symbol(symbol) => Value::new_object(Symbol(symbol.clone())),
         Bson::Int32(i) => Value::Int(i64::from(*i)),
         Bson::Timestamp(timestamp) => Timestamp::from_bson(*timestamp).object(),
-        Bson::Int64(i) => Int64::new(*i).object(),
+        Bson::Int64(i) if state.int64_objects => Int64::new(*i).object(),
+        Bson::Int64(i) => Value::Int(*i),
         Bson::Decimal128(decimal) => Decimal128::from_decimal(*decimal).object(),
         Bson::MaxKey => MaxKey.object(),
         Bson::MinKey => MinKey.object(),

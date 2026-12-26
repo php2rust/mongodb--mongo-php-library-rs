@@ -6,7 +6,7 @@
 
 use std::sync::RwLock;
 
-use php_value::{Key, PhpArray, Thrown, Value, object};
+use php2rs_compatibility_tools::value::{Key, PhpArray, Thrown, Value, object};
 
 /// `ArrayObject::STD_PROP_LIST`.
 pub const STD_PROP_LIST: i64 = 1;

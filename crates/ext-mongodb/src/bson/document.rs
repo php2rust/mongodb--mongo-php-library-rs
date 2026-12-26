@@ -4,10 +4,12 @@
 //! Upstream: none
 
 use mongodb::bson::{self, Bson};
-use php_value::{Key, PhpArray, PhpObject, PhpString, Thrown, Value, base64};
+use php2rs_compatibility_tools::value::{
+    Key, PhpArray, PhpObject, PhpString, Thrown, Value, base64,
+};
 
 use super::type_map::{TypeMap, TypeMapEntry};
-use super::{decode, encode, json};
+use super::{decode, encode, json, json_reader};
 use crate::exception;
 
 /// The type map `get()` and iteration use: nested documents and arrays
@@ -26,6 +28,11 @@ fn bytes(document: &bson::Document) -> Vec<u8> {
     document.to_vec().unwrap_or_default()
 }
 
+/// The length that BSON data states.
+fn length(data: &[u8]) -> Option<usize> {
+    usize::try_from(u32::from_le_bytes(*data.first_chunk()?)).ok()
+}
+
 /// `MongoDB\BSON\Document`.
 #[derive(Debug, Clone, PartialEq, Eq)]
 pub struct Document(bson::Document);
@@ -37,6 +44,35 @@ impl Document {
     /// `Document::fromPHP($value)`.
     pub fn from_php(value: &Value) -> Result<Self, Thrown> {
         encode::from_php(value).map(Self)
+    }
+
+    /// `Document::fromBSON($bson)`: exactly one document.
+    pub fn from_bson(data: &[u8]) -> Result<Self, Thrown> {
+        let document = length(data)
+            .and_then(|length| data.get(..length))
+            .and_then(|data| bson::Document::from_reader(data).ok())
+            .ok_or_else(|| {
+                exception::unexpected_value("Could not read document from BSON reader")
+            })?;
+        if length(data) != Some(data.len()) {
+            return Err(exception::unexpected_value(
+                "Reading document did not exhaust input buffer",
+            ));
+        }
+        Ok(Self(document))
+    }
+
+    /// `Document::fromJSON($json)`: extended JSON. Where the text has a key
+    /// twice, the last value stays.
+    pub fn from_json(json: &[u8]) -> Result<Self, Thrown> {
+        json_reader::document(json).map(Self)
+    }
+
+    /// `(string) $document`: the BSON data.
+    pub fn to_bson(&self) -> Result<Vec<u8>, Thrown> {
+        self.0
+            .to_vec()
+            .map_err(|error| exception::unexpected_value(error.to_string()))
     }
 
     /// A document of the driver's type.
@@ -51,7 +87,7 @@ impl Document {
 
     /// `toPHP($typeMap)`.
     pub fn to_php(&self, type_map: &TypeMap) -> Result<Value, Thrown> {
-        decode::to_php(&self.0, type_map)
+        decode::document_to_php(&self.0, type_map)
     }
 
     /// `has($key)`.
@@ -64,7 +100,7 @@ impl Document {
         let value = self.0.get(key).ok_or_else(|| {
             exception::runtime(format!("Could not find key \"{key}\" in BSON document"))
         })?;
-        decode::to_php_value(value, &bson_type_map())
+        decode::field_to_php(value, &bson_type_map())
     }
 
     /// `toCanonicalExtendedJSON()`.
@@ -143,7 +179,7 @@ impl PhpObject for Document {
             self.0
                 .iter()
                 .map(|(key, value)| {
-                    decode::to_php_value(value, &bson_type_map())
+                    decode::field_to_php(value, &bson_type_map())
                         .map(|value| (Value::from(key.as_str()), value))
                 })
                 .collect(),
@@ -173,6 +209,11 @@ impl PackedArray {
             .map(Self)
     }
 
+    /// `PackedArray::fromJSON($json)`.
+    pub fn from_json(json: &[u8]) -> Result<Self, Thrown> {
+        json_reader::array(json).map(Self)
+    }
+
     /// An array of the driver's type.
     pub(crate) const fn from_array(array: Vec<Bson>) -> Self {
         Self(array)
@@ -187,7 +228,7 @@ impl PackedArray {
     pub fn to_php(&self, type_map: &TypeMap) -> Result<Value, Thrown> {
         let mut map = type_map.clone();
         map.array = type_map.root.clone().or(map.array);
-        decode::to_php_value(&Bson::Array(self.0.clone()), &map)
+        decode::field_to_php(&Bson::Array(self.0.clone()), &map)
     }
 
     /// The array as a PHP value.
@@ -237,7 +278,7 @@ impl PhpObject for PackedArray {
                 .iter()
                 .enumerate()
                 .map(|(index, value)| {
-                    decode::to_php_value(value, &bson_type_map())
+                    decode::field_to_php(value, &bson_type_map())
                         .map(|value| (Value::Int(i64::try_from(index).unwrap_or(i64::MAX)), value))
                 })
                 .collect(),

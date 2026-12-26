@@ -1,8 +1,8 @@
 //! Upstream: mongodb/mongodb tests/Operation/CountTest.php
 
-use ext_mongodb::driver::ReadConcern;
-use php_value::{PhpArray, Value, php_array};
-use php2rust_mongodb::operation::Count;
+use php2rs_compatibility_tools::value::{PhpArray, Value, php_array};
+use php2rs_ext_mongodb::driver::ReadConcern;
+use php2rs_mongodb_mongodb::operation::Count;
 
 use crate::support::*;
 

@@ -1,6 +1,6 @@
 //! Upstream: mongodb/mongodb tests/Operation/DropDatabaseTest.php
 
-use php2rust_mongodb::operation::DropDatabase;
+use php2rs_mongodb_mongodb::operation::DropDatabase;
 
 use crate::support::*;
 

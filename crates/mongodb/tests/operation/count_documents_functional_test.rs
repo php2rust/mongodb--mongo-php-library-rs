@@ -1,7 +1,7 @@
 //! Upstream: mongodb/mongodb tests/Operation/CountDocumentsFunctionalTest.php
 
-use php_value::{PhpArray, Value, php_array};
-use php2rust_mongodb::operation::{CountDocuments, InsertMany};
+use php2rs_compatibility_tools::value::{PhpArray, Value, php_array};
+use php2rs_mongodb_mongodb::operation::{CountDocuments, InsertMany};
 
 use crate::support::*;
 
@@ -45,4 +45,17 @@ fn testNonEmptyCollection() {
     .execute(&fixture.manager)
     .unwrap();
     assert_eq!(4, count(&fixture));
+}
+
+#[test]
+fn testFilterDocuments() {
+    filter_documents_are_sent(
+        "CountDocumentsFunctionalTest::testFilterDocuments",
+        "pipeline.0.$match",
+        |f, filter| {
+            CountDocuments::new(&f.database, &f.collection, filter, &PhpArray::new())?
+                .execute(&f.manager)?;
+            Ok(())
+        },
+    );
 }

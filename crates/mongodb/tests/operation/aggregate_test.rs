@@ -1,8 +1,8 @@
 //! Upstream: mongodb/mongodb tests/Operation/AggregateTest.php
 
-use ext_mongodb::driver::{ReadConcern, ReadPreference, WriteConcern};
-use php_value::{PhpArray, Value, php_array};
-use php2rust_mongodb::operation::Aggregate;
+use php2rs_compatibility_tools::value::{PhpArray, Value, php_array};
+use php2rs_ext_mongodb::driver::{ReadConcern, ReadPreference, WriteConcern};
+use php2rs_mongodb_mongodb::operation::Aggregate;
 
 use crate::support::*;
 

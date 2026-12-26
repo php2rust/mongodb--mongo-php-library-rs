@@ -2,8 +2,8 @@
 //!
 //! Upstream: mongodb/mongodb src/Operation/DropDatabase.php
 
-use ext_mongodb::driver::Manager;
-use php_value::{PhpArray, Thrown, Value};
+use php2rs_compatibility_tools::value::{PhpArray, Thrown, Value};
+use php2rs_ext_mongodb::driver::Manager;
 
 use super::{Check, pick, run_command, unset_default_write_concern, write_execute_options};
 

@@ -2,224 +2,49 @@
 //!
 //! Upstream: mongodb/mongodb src/Collection.php
 
-use ext_mongodb::driver::{Cursor, Manager, ReadConcern, ReadPreference, WriteConcern};
-use php_value::{Key, PhpArray, PhpString, Thrown, Value};
+use php2rs_compatibility_tools::value::{Key, PhpArray, PhpString, Thrown, Value};
+use php2rs_ext_mongodb::driver::{Manager, ReadConcern, ReadPreference, WriteConcern};
 
-use crate::functions::{is_in_transaction, is_last_pipeline_operator_write, option};
-use crate::model::{BsonArray, BsonDocument, IndexInfo, register_classes};
-use crate::operation::{
-    Aggregate, Count, CountDocuments, CreateIndexes, DeleteMany, DeleteOne, Distinct,
-    DropCollection, DropIndexes, EstimatedDocumentCount, Find, FindOne, FindOneAndDelete,
-    FindOneAndReplace, FindOneAndUpdate, InsertMany, InsertOne, ListIndexes, RenameCollection,
-    ReplaceOne, UpdateMany, UpdateOne,
+use crate::codec::DocumentCodecObject;
+use crate::functions::{
+    PipelineArgument, encode_pipeline, get_encrypted_fields_from_server,
+    is_last_pipeline_operator_write, option, select_server,
 };
-use crate::{DeleteResult, InsertManyResult, InsertOneResult, UpdateResult, exception};
+use crate::model::{CachingIterator, IndexInfo, ResultCursor, register_classes};
+use crate::operation::{
+    Aggregate, BulkWrite, Count, CountDocuments, CreateIndexes, CreateSearchIndexes, DeleteMany,
+    DeleteOne, Distinct, DropCollection, DropEncryptedCollection, DropIndexes, DropSearchIndex,
+    EstimatedDocumentCount, Explain, Explainable, Find, FindOne, FindOneAndDelete,
+    FindOneAndReplace, FindOneAndUpdate, InsertMany, InsertOne, ListIndexes, ListSearchIndexes,
+    RenameCollection, ReplaceOne, UpdateMany, UpdateOne, UpdateSearchIndex, Watch,
+};
+use crate::settings::{Settings, aggregate_manager};
+use crate::{
+    BulkWriteResult, ChangeStream, DeleteResult, InsertManyResult, InsertOneResult, UpdateResult,
+    exception,
+};
 
-/// `DEFAULT_TYPE_MAP`: `BSONArray`s, and `BSONDocument`s for documents
-/// and the root.
-pub fn default_type_map() -> PhpArray {
-    PhpArray::from_iter([
-        ("array", Value::from(BsonArray::CLASS)),
-        ("document", Value::from(BsonDocument::CLASS)),
-        ("root", Value::from(BsonDocument::CLASS)),
-    ])
-}
-
-/// The concerns and type map a database or collection carries, kept as
-/// the objects given (so `__debugInfo()` shows the same objects).
-#[derive(Debug, Clone)]
-pub struct Settings {
-    pub(crate) read_concern: ReadConcern,
-    pub(crate) read_preference: ReadPreference,
-    pub(crate) type_map: PhpArray,
-    pub(crate) write_concern: WriteConcern,
-    read_concern_object: Value,
-    read_preference_object: Value,
-    write_concern_object: Value,
+/// The drop of a collection: with its metadata collections when it has
+/// `encryptedFields`.
+pub fn drop_collection(
+    manager: &Manager,
+    database_name: &str,
+    collection_name: &str,
     auto_encryption_enabled: bool,
-}
-
-/// The option `name` as an object of class `T`, or a type error.
-fn object_of<'a, T: php_value::PhpObject>(
-    options: &'a PhpArray,
-    name: &str,
-    class: &str,
-) -> Result<Option<(&'a T, &'a Value)>, Thrown> {
-    match option(options, name) {
-        None => Ok(None),
-        Some(value @ Value::Object(object)) => object
-            .downcast_ref::<T>()
-            .map(|typed| Some((typed, value)))
-            .ok_or_else(|| exception::invalid_type(&format!("\"{name}\" option"), value, &[class])),
-        Some(value) => Err(exception::invalid_type(
-            &format!("\"{name}\" option"),
-            value,
-            &[class],
-        )),
+    mut options: PhpArray,
+) -> Result<(), Thrown> {
+    if auto_encryption_enabled
+        && option(&options, "encryptedFields").is_none()
+        && let Some(fields) =
+            get_encrypted_fields_from_server(database_name, collection_name, manager)?
+    {
+        options.insert("encryptedFields", fields);
     }
-}
-
-impl Settings {
-    /// The constructor checks of `Database` and `Collection` (`codec` too
-    /// for a collection).
-    pub(crate) fn from_options(
-        manager: &Manager,
-        options: &PhpArray,
-        with_codec: bool,
-    ) -> Result<Self, Thrown> {
-        if let Some(encoder) = option(options, "builderEncoder") {
-            return Err(exception::invalid_type(
-                "\"builderEncoder\" option",
-                encoder,
-                &["MongoDB\\Codec\\Encoder"],
-            ));
-        }
-        if with_codec && let Some(codec) = option(options, "codec") {
-            return Err(exception::invalid_type(
-                "\"codec\" option",
-                codec,
-                &["MongoDB\\Codec\\DocumentCodec"],
-            ));
-        }
-        let read_concern = object_of::<ReadConcern>(options, "readConcern", ReadConcern::CLASS)?;
-        let read_preference =
-            object_of::<ReadPreference>(options, "readPreference", ReadPreference::CLASS)?;
-        let type_map = match option(options, "typeMap") {
-            None => default_type_map(),
-            Some(Value::Array(type_map)) => type_map.clone(),
-            Some(other) => {
-                return Err(exception::invalid_type(
-                    "\"typeMap\" option",
-                    other,
-                    &["array"],
-                ));
-            }
-        };
-        let write_concern =
-            object_of::<WriteConcern>(options, "writeConcern", WriteConcern::CLASS)?;
-        let auto_encryption_enabled = match option(options, "autoEncryptionEnabled") {
-            None => false,
-            Some(Value::Bool(enabled)) => *enabled,
-            Some(other) => {
-                return Err(exception::invalid_type(
-                    "\"autoEncryptionEnabled\" option",
-                    other,
-                    &["boolean"],
-                ));
-            }
-        };
-        let (read_concern, read_concern_object) = read_concern.map_or_else(
-            || {
-                (
-                    manager.read_concern().clone(),
-                    manager.read_concern().clone().object(),
-                )
-            },
-            |(typed, value)| (typed.clone(), value.clone()),
-        );
-        let (read_preference, read_preference_object) = read_preference.map_or_else(
-            || {
-                (
-                    manager.read_preference().clone(),
-                    manager.read_preference().clone().object(),
-                )
-            },
-            |(typed, value)| (typed.clone(), value.clone()),
-        );
-        let (write_concern, write_concern_object) = write_concern.map_or_else(
-            || {
-                (
-                    manager.write_concern().clone(),
-                    manager.write_concern().clone().object(),
-                )
-            },
-            |(typed, value)| (typed.clone(), value.clone()),
-        );
-        Ok(Self {
-            read_concern,
-            read_preference,
-            type_map,
-            write_concern,
-            read_concern_object,
-            read_preference_object,
-            write_concern_object,
-            auto_encryption_enabled,
-        })
+    if option(&options, "encryptedFields").is_some() {
+        return DropEncryptedCollection::new(database_name, collection_name, &options)?
+            .execute(manager);
     }
-
-    /// The `__debugInfo()` entries.
-    pub(crate) fn debug_info(&self) -> PhpArray {
-        PhpArray::from_iter([
-            ("builderEncoder", Value::Null),
-            ("readConcern", self.read_concern_object.clone()),
-            ("readPreference", self.read_preference_object.clone()),
-            ("typeMap", Value::Array(self.type_map.clone())),
-            ("writeConcern", self.write_concern_object.clone()),
-        ])
-    }
-
-    /// `$options += [...]`: the options a child database or collection
-    /// inherits.
-    pub(crate) fn inherited(&self, options: &PhpArray) -> PhpArray {
-        let mut merged = options.clone();
-        for (name, value) in [
-            ("readConcern", self.read_concern_object.clone()),
-            ("readPreference", self.read_preference_object.clone()),
-            ("typeMap", Value::Array(self.type_map.clone())),
-            ("writeConcern", self.write_concern_object.clone()),
-            (
-                "autoEncryptionEnabled",
-                Value::Bool(self.auto_encryption_enabled),
-            ),
-        ] {
-            if merged.get(&Key::from(name)).is_none() {
-                merged.insert(name, value);
-            }
-        }
-        merged
-    }
-
-    /// `inheritReadConcern()`.
-    pub(crate) fn inherit_read_concern(&self, options: &PhpArray) -> PhpArray {
-        let mut options = options.clone();
-        if option(&options, "readConcern").is_none() && !is_in_transaction(&options) {
-            options.insert("readConcern", self.read_concern_object.clone());
-        }
-        options
-    }
-
-    /// `inheritReadPreference()`.
-    pub(crate) fn inherit_read_preference(&self, options: &PhpArray) -> PhpArray {
-        let mut options = options.clone();
-        if option(&options, "readPreference").is_none() && !is_in_transaction(&options) {
-            options.insert("readPreference", self.read_preference_object.clone());
-        }
-        options
-    }
-
-    /// `inheritReadOptions()`.
-    pub(crate) fn inherit_read_options(&self, options: &PhpArray) -> PhpArray {
-        self.inherit_read_preference(&self.inherit_read_concern(options))
-    }
-
-    /// `inheritWriteOptions()`.
-    pub(crate) fn inherit_write_concern(&self, options: &PhpArray) -> PhpArray {
-        let mut options = options.clone();
-        if option(&options, "writeConcern").is_none() && !is_in_transaction(&options) {
-            options.insert("writeConcern", self.write_concern_object.clone());
-        }
-        options
-    }
-
-    /// `inheritTypeMap()` (and `inheritCodecOrTypeMap()`, there being no
-    /// codecs).
-    pub(crate) fn inherit_type_map(&self, options: &PhpArray) -> PhpArray {
-        let mut options = options.clone();
-        if option(&options, "typeMap").is_none() && option(&options, "codec").is_none() {
-            options.insert("typeMap", Value::Array(self.type_map.clone()));
-        }
-        options
-    }
+    DropCollection::new(database_name, collection_name, &options)?.execute(manager)
 }
 
 /// `MongoDB\Collection`.
@@ -262,39 +87,67 @@ impl Collection {
 
     /// `__debugInfo()`.
     pub fn debug_info(&self) -> PhpArray {
-        let mut info = PhpArray::from_iter([
-            ("codec", Value::Null),
-            ("collectionName", Value::from(self.name.as_str())),
-            ("databaseName", Value::from(self.database_name.as_str())),
-            ("manager", self.manager.clone().object()),
-        ]);
-        for (key, value) in &self.settings.debug_info() {
+        let settings = self.settings.debug_info();
+        let mut info = PhpArray::new();
+        for (key, value) in &settings {
             info.insert(key.clone(), value.clone());
+            // The first entry is `builderEncoder`.
+            if info.len() == 1 {
+                info.insert("codec", self.settings.codec_value());
+                info.insert("collectionName", Value::from(self.name.as_str()));
+                info.insert("databaseName", Value::from(self.database_name.as_str()));
+                info.insert("manager", self.manager.clone().object());
+            }
         }
         info
     }
 
     /// `aggregate($pipeline, $options)`.
-    pub fn aggregate(&self, pipeline: &PhpArray, options: &PhpArray) -> Result<Cursor, Thrown> {
-        let has_write_stage = is_last_pipeline_operator_write(pipeline)?;
+    #[expect(
+        clippy::needless_pass_by_value,
+        reason = "a call gives a temporary value"
+    )]
+    pub fn aggregate(
+        &self,
+        pipeline: impl PipelineArgument,
+        options: &PhpArray,
+    ) -> Result<ResultCursor, Thrown> {
+        let pipeline = encode_pipeline(Some(&self.settings.builder_encoder), &pipeline)?;
+        let has_write_stage = is_last_pipeline_operator_write(&pipeline)?;
         let mut options = self.settings.inherit_read_preference(options);
         options = self.settings.inherit_read_concern(&options);
-        options = self.settings.inherit_type_map(&options);
+        options = self.settings.inherit_codec_or_type_map(&options);
         if has_write_stage {
             options = self.settings.inherit_write_concern(&options);
         }
-        Aggregate::new(&self.database_name, Some(&self.name), pipeline, &options)?
+        let manager = aggregate_manager(&self.manager, has_write_stage, &mut options)?;
+        Aggregate::new(&self.database_name, Some(&self.name), &pipeline, &options)?
+            .execute(&manager)
+    }
+
+    /// `bulkWrite($operations, $options)`.
+    pub fn bulk_write(
+        &self,
+        operations: &PhpArray,
+        options: &PhpArray,
+    ) -> Result<BulkWriteResult, Thrown> {
+        let mut options = self.settings.inherit_builder_encoder(options);
+        options = self.settings.inherit_write_concern(&options);
+        options = self.settings.inherit_codec(&options);
+        BulkWrite::new(&self.database_name, &self.name, operations, &options)?
             .execute(&self.manager)
     }
 
     /// `count($filter, $options)` (deprecated upstream).
     pub fn count(&self, filter: &Value, options: &PhpArray) -> Result<i64, Thrown> {
+        let filter = &self.settings.encode(filter)?;
         let options = self.settings.inherit_read_options(options);
         Count::new(&self.database_name, &self.name, filter, &options)?.execute(&self.manager)
     }
 
     /// `countDocuments($filter, $options)`.
     pub fn count_documents(&self, filter: &Value, options: &PhpArray) -> Result<i64, Thrown> {
+        let filter = &self.settings.encode(filter)?;
         let options = self.settings.inherit_read_options(options);
         CountDocuments::new(&self.database_name, &self.name, filter, &options)?
             .execute(&self.manager)
@@ -339,14 +192,45 @@ impl Collection {
             .execute(&self.manager)
     }
 
+    /// `createSearchIndex($definition, $options)`: the `name` and `type` of
+    /// the index are options.
+    pub fn create_search_index(
+        &self,
+        definition: &Value,
+        options: &PhpArray,
+    ) -> Result<String, Thrown> {
+        let mut index = PhpArray::from_iter([("definition", definition.clone())]);
+        let mut operation_options = options.clone();
+        for name in ["name", "type"].map(Key::from) {
+            if let Some(value) = operation_options.remove(&name) {
+                index.insert(name, value);
+            }
+        }
+        let names =
+            self.create_search_indexes(&PhpArray::list([Value::Array(index)]), &operation_options)?;
+        Ok(names.into_iter().next().unwrap_or_default())
+    }
+
+    /// `createSearchIndexes($indexes, $options)`.
+    pub fn create_search_indexes(
+        &self,
+        indexes: &PhpArray,
+        options: &PhpArray,
+    ) -> Result<Vec<String>, Thrown> {
+        CreateSearchIndexes::new(&self.database_name, &self.name, indexes, options)?
+            .execute(&self.manager)
+    }
+
     /// `deleteMany($filter, $options)`.
     pub fn delete_many(&self, filter: &Value, options: &PhpArray) -> Result<DeleteResult, Thrown> {
+        let filter = &self.settings.encode(filter)?;
         let options = self.settings.inherit_write_concern(options);
         DeleteMany::new(&self.database_name, &self.name, filter, &options)?.execute(&self.manager)
     }
 
     /// `deleteOne($filter, $options)`.
     pub fn delete_one(&self, filter: &Value, options: &PhpArray) -> Result<DeleteResult, Thrown> {
+        let filter = &self.settings.encode(filter)?;
         let options = self.settings.inherit_write_concern(options);
         DeleteOne::new(&self.database_name, &self.name, filter, &options)?.execute(&self.manager)
     }
@@ -358,6 +242,7 @@ impl Collection {
         filter: &Value,
         options: &PhpArray,
     ) -> Result<PhpArray, Thrown> {
+        let filter = &self.settings.encode(filter)?;
         let options = self
             .settings
             .inherit_type_map(&self.settings.inherit_read_options(options));
@@ -374,7 +259,13 @@ impl Collection {
     /// `drop($options)`.
     pub fn drop(&self, options: &PhpArray) -> Result<(), Thrown> {
         let options = self.settings.inherit_write_concern(options);
-        DropCollection::new(&self.database_name, &self.name, &options)?.execute(&self.manager)
+        drop_collection(
+            &self.manager,
+            &self.database_name,
+            &self.name,
+            self.settings.auto_encryption_enabled,
+            options,
+        )
     }
 
     /// `dropIndex($indexName, $options)`.
@@ -395,6 +286,11 @@ impl Collection {
         DropIndexes::new(&self.database_name, &self.name, "*", &options)?.execute(&self.manager)
     }
 
+    /// `dropSearchIndex($name, $options)`.
+    pub fn drop_search_index(&self, name: &str, options: &PhpArray) -> Result<(), Thrown> {
+        DropSearchIndex::new(&self.database_name, &self.name, name, options)?.execute(&self.manager)
+    }
+
     /// `estimatedDocumentCount($options)`.
     pub fn estimated_document_count(&self, options: &PhpArray) -> Result<i64, Thrown> {
         let options = self.settings.inherit_read_options(options);
@@ -402,27 +298,42 @@ impl Collection {
             .execute(&self.manager)
     }
 
-    /// `find($filter, $options)`.
-    pub fn find(&self, filter: &Value, options: &PhpArray) -> Result<Cursor, Thrown> {
+    /// `explain($explainable, $options)`.
+    pub fn explain(
+        &self,
+        explainable: &dyn Explainable,
+        options: &PhpArray,
+    ) -> Result<Value, Thrown> {
         let options = self
             .settings
-            .inherit_type_map(&self.settings.inherit_read_options(options));
+            .inherit_type_map(&self.settings.inherit_read_preference(options));
+        Explain::new(&self.database_name, explainable, &options)?.execute(&self.manager)
+    }
+
+    /// `find($filter, $options)`.
+    pub fn find(&self, filter: &Value, options: &PhpArray) -> Result<ResultCursor, Thrown> {
+        let filter = &self.settings.encode(filter)?;
+        let options = self
+            .settings
+            .inherit_codec_or_type_map(&self.settings.inherit_read_options(options));
         Find::new(&self.database_name, &self.name, filter, &options)?.execute(&self.manager)
     }
 
     /// `findOne($filter, $options)`: the document, or `null`.
     pub fn find_one(&self, filter: &Value, options: &PhpArray) -> Result<Value, Thrown> {
+        let filter = &self.settings.encode(filter)?;
         let options = self
             .settings
-            .inherit_type_map(&self.settings.inherit_read_options(options));
+            .inherit_codec_or_type_map(&self.settings.inherit_read_options(options));
         FindOne::new(&self.database_name, &self.name, filter, &options)?.execute(&self.manager)
     }
 
     /// `findOneAndDelete($filter, $options)`.
     pub fn find_one_and_delete(&self, filter: &Value, options: &PhpArray) -> Result<Value, Thrown> {
+        let filter = &self.settings.encode(filter)?;
         let options = self
             .settings
-            .inherit_type_map(&self.settings.inherit_write_concern(options));
+            .inherit_codec_or_type_map(&self.settings.inherit_write_concern(options));
         FindOneAndDelete::new(&self.database_name, &self.name, filter, &options)?
             .execute(&self.manager)
     }
@@ -434,9 +345,10 @@ impl Collection {
         replacement: &Value,
         options: &PhpArray,
     ) -> Result<Value, Thrown> {
+        let filter = &self.settings.encode(filter)?;
         let options = self
             .settings
-            .inherit_type_map(&self.settings.inherit_write_concern(options));
+            .inherit_codec_or_type_map(&self.settings.inherit_write_concern(options));
         FindOneAndReplace::new(
             &self.database_name,
             &self.name,
@@ -454,11 +366,23 @@ impl Collection {
         update: &Value,
         options: &PhpArray,
     ) -> Result<Value, Thrown> {
+        let filter = &self.settings.encode(filter)?;
+        let update = &self.settings.encode(update)?;
         let options = self
             .settings
-            .inherit_type_map(&self.settings.inherit_write_concern(options));
+            .inherit_codec_or_type_map(&self.settings.inherit_write_concern(options));
         FindOneAndUpdate::new(&self.database_name, &self.name, filter, update, &options)?
             .execute(&self.manager)
+    }
+
+    /// `getBuilderEncoder()`: an `EncoderObject`.
+    pub const fn builder_encoder(&self) -> &Value {
+        &self.settings.builder_encoder
+    }
+
+    /// `getCodec()`.
+    pub fn codec(&self) -> Option<&DocumentCodecObject> {
+        self.settings.codec()
     }
 
     /// `getCollectionName()`.
@@ -507,7 +431,9 @@ impl Collection {
         documents: &PhpArray,
         options: &PhpArray,
     ) -> Result<InsertManyResult, Thrown> {
-        let options = self.settings.inherit_write_concern(options);
+        let options = self
+            .settings
+            .inherit_codec(&self.settings.inherit_write_concern(options));
         InsertMany::new(&self.database_name, &self.name, documents, &options)?
             .execute(&self.manager)
     }
@@ -518,13 +444,21 @@ impl Collection {
         document: &Value,
         options: &PhpArray,
     ) -> Result<InsertOneResult, Thrown> {
-        let options = self.settings.inherit_write_concern(options);
+        let options = self
+            .settings
+            .inherit_codec(&self.settings.inherit_write_concern(options));
         InsertOne::new(&self.database_name, &self.name, document, &options)?.execute(&self.manager)
     }
 
     /// `listIndexes($options)`.
     pub fn list_indexes(&self, options: &PhpArray) -> Result<Vec<IndexInfo>, Thrown> {
         ListIndexes::new(&self.database_name, &self.name, options)?.execute(&self.manager)
+    }
+
+    /// `listSearchIndexes($options)`.
+    pub fn list_search_indexes(&self, options: &PhpArray) -> Result<CachingIterator, Thrown> {
+        let options = self.settings.inherit_type_map(options);
+        ListSearchIndexes::new(&self.database_name, &self.name, &options)?.execute(&self.manager)
     }
 
     /// `rename($toCollectionName, $toDatabaseName, $options)`.
@@ -552,7 +486,10 @@ impl Collection {
         replacement: &Value,
         options: &PhpArray,
     ) -> Result<UpdateResult, Thrown> {
-        let options = self.settings.inherit_write_concern(options);
+        let filter = &self.settings.encode(filter)?;
+        let options = self
+            .settings
+            .inherit_codec(&self.settings.inherit_write_concern(options));
         ReplaceOne::new(
             &self.database_name,
             &self.name,
@@ -570,6 +507,8 @@ impl Collection {
         update: &Value,
         options: &PhpArray,
     ) -> Result<UpdateResult, Thrown> {
+        let filter = &self.settings.encode(filter)?;
+        let update = &self.settings.encode(update)?;
         let options = self.settings.inherit_write_concern(options);
         UpdateMany::new(&self.database_name, &self.name, filter, update, &options)?
             .execute(&self.manager)
@@ -582,18 +521,59 @@ impl Collection {
         update: &Value,
         options: &PhpArray,
     ) -> Result<UpdateResult, Thrown> {
+        let filter = &self.settings.encode(filter)?;
+        let update = &self.settings.encode(update)?;
         let options = self.settings.inherit_write_concern(options);
         UpdateOne::new(&self.database_name, &self.name, filter, update, &options)?
             .execute(&self.manager)
     }
 
+    /// `updateSearchIndex($name, $definition, $options)`.
+    pub fn update_search_index(
+        &self,
+        name: &str,
+        definition: &Value,
+        options: &PhpArray,
+    ) -> Result<(), Thrown> {
+        UpdateSearchIndex::new(&self.database_name, &self.name, name, definition, options)?
+            .execute(&self.manager)
+    }
+
+    /// `watch($pipeline, $options)`.
+    #[expect(
+        clippy::needless_pass_by_value,
+        reason = "a call gives a temporary value"
+    )]
+    pub fn watch(
+        &self,
+        pipeline: impl PipelineArgument,
+        options: &PhpArray,
+    ) -> Result<ChangeStream, Thrown> {
+        let pipeline = encode_pipeline(Some(&self.settings.builder_encoder), &pipeline)?;
+        let options = self
+            .settings
+            .inherit_codec_or_type_map(&self.settings.inherit_read_options(options));
+        let watch = Watch::new(
+            &self.manager,
+            Some(&self.database_name),
+            Some(&self.name),
+            &pipeline,
+            &options,
+        )?;
+        watch.execute(select_server(&self.manager, &options)?.manager())
+    }
+
     /// `withOptions($options)`: a copy with other options.
     pub fn with_options(&self, options: &PhpArray) -> Result<Self, Thrown> {
+        let mut options = self.settings.inherited(options);
+        if options.get(&Key::from("codec")).is_none() {
+            options.insert("codec", self.settings.codec_value());
+        }
         Self::new(
             self.manager.clone(),
             &self.database_name,
             &self.name,
-            &self.settings.inherited(options),
+            &options,
         )
     }
 }

@@ -1,8 +1,8 @@
 //! Upstream: mongodb/mongodb tests/Model/CallbackIteratorTest.php
 
-use php_value::iteration::{PairsIterator, PhpIterator};
-use php_value::{Thrown, Value, ops};
-use php2rust_mongodb::model::CallbackIterator;
+use php2rs_compatibility_tools::value::iteration::{PairsIterator, PhpIterator};
+use php2rs_compatibility_tools::value::{Thrown, Value, ops};
+use php2rs_mongodb_mongodb::model::CallbackIterator;
 
 fn pairs(pairs: &[(Value, i64)]) -> PairsIterator {
     PairsIterator::new(

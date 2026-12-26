@@ -2,9 +2,12 @@
 //! extension's, with the library's messages.
 //!
 //! Upstream: mongodb/mongodb src/Exception/Exception.php src/Exception/InvalidArgumentException.php src/Exception/BadMethodCallException.php src/Exception/RuntimeException.php src/Exception/UnexpectedValueException.php src/Exception/UnsupportedException.php src/Exception/UnsupportedValueException.php src/Exception/SearchNotSupportedException.php
+//! Upstream: mongodb/mongodb src/Exception/CreateEncryptedCollectionException.php src/Exception/ResumeTokenException.php
 
-use ext_mongodb::exception::{self as driver, Hierarchy};
-use php_value::{PhpString, Thrown, Value};
+use php2rs_compatibility_tools::value::{PhpArray, PhpString, Thrown, Value};
+use php2rs_ext_mongodb::exception::{self as driver, Hierarchy};
+
+use crate::gridfs::exception as gridfs;
 
 /// `MongoDB\Exception\Exception`, the interface of every library
 /// exception.
@@ -24,6 +27,12 @@ pub const UNSUPPORTED_VALUE_EXCEPTION: &str = "MongoDB\\Exception\\UnsupportedVa
 /// `MongoDB\Exception\SearchNotSupportedException`.
 pub const SEARCH_NOT_SUPPORTED_EXCEPTION: &str = "MongoDB\\Exception\\SearchNotSupportedException";
 
+/// `MongoDB\Exception\ResumeTokenException`.
+pub const RESUME_TOKEN_EXCEPTION: &str = "MongoDB\\Exception\\ResumeTokenException";
+/// `MongoDB\Exception\CreateEncryptedCollectionException`.
+pub const CREATE_ENCRYPTED_COLLECTION_EXCEPTION: &str =
+    "MongoDB\\Exception\\CreateEncryptedCollectionException";
+
 /// The library's exception classes and their parents.
 pub static HIERARCHY: Hierarchy = &[
     (EXCEPTION, &["Throwable"]),
@@ -41,11 +50,17 @@ pub static HIERARCHY: Hierarchy = &[
         &[driver::UNEXPECTED_VALUE_EXCEPTION, EXCEPTION],
     ),
     (UNSUPPORTED_EXCEPTION, &[RUNTIME_EXCEPTION]),
+    (RESUME_TOKEN_EXCEPTION, &[RUNTIME_EXCEPTION]),
+    (CREATE_ENCRYPTED_COLLECTION_EXCEPTION, &[RUNTIME_EXCEPTION]),
     (
         UNSUPPORTED_VALUE_EXCEPTION,
         &[INVALID_ARGUMENT_EXCEPTION, EXCEPTION],
     ),
     (SEARCH_NOT_SUPPORTED_EXCEPTION, &[driver::SERVER_EXCEPTION]),
+    (gridfs::CORRUPT_FILE_EXCEPTION, &[RUNTIME_EXCEPTION]),
+    (gridfs::FILE_NOT_FOUND_EXCEPTION, &[RUNTIME_EXCEPTION]),
+    (gridfs::LOGIC_EXCEPTION, &["LogicException", EXCEPTION]),
+    (gridfs::STREAM_EXCEPTION, &[RUNTIME_EXCEPTION]),
 ];
 
 /// `$class` is `$parent` or a subclass of it, among the library's, the
@@ -71,6 +86,48 @@ pub fn unexpected_value(message: impl Into<PhpString>) -> Thrown {
 /// A `MongoDB\Exception\RuntimeException`.
 pub fn runtime(message: impl Into<PhpString>) -> Thrown {
     Thrown::new(RUNTIME_EXCEPTION, message, 0)
+}
+
+/// A `MongoDB\Exception\BadMethodCallException`.
+pub fn bad_method_call(message: impl Into<PhpString>) -> Thrown {
+    Thrown::new(BAD_METHOD_CALL_EXCEPTION, message, 0)
+}
+
+/// `ResumeTokenException::notFound()`.
+pub fn resume_token_not_found() -> Thrown {
+    Thrown::new(
+        RESUME_TOKEN_EXCEPTION,
+        "Resume token not found in change document",
+        0,
+    )
+}
+
+/// `ResumeTokenException::invalidType()`.
+pub fn resume_token_invalid_type(value: &Value) -> Thrown {
+    Thrown::new(
+        RESUME_TOKEN_EXCEPTION,
+        format!(
+            "Expected resume token to have type \"array or object\" but found \"{}\"",
+            value.debug_type()
+        ),
+        0,
+    )
+}
+
+/// `new CreateEncryptedCollectionException($previous, $encryptedFields)`:
+/// `getEncryptedFields()` is the property `encryptedFields`.
+pub fn create_encrypted_collection(previous: Thrown, encrypted_fields: PhpArray) -> Thrown {
+    Thrown::new(
+        CREATE_ENCRYPTED_COLLECTION_EXCEPTION,
+        format!(
+            "Creating encrypted collection failed due to previous {}: {}",
+            previous.class,
+            previous.message.to_string_lossy()
+        ),
+        0,
+    )
+    .append_previous(previous)
+    .with_property("encryptedFields", Value::Array(encrypted_fields))
 }
 
 /// `InvalidArgumentException::cannotCombineCodecAndTypeMap()`.

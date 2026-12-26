@@ -1,7 +1,7 @@
 //! Upstream: mongodb/mongodb tests/Operation/ReplaceOneTest.php
 
-use php_value::{PhpArray, Thrown, Value, php_array};
-use php2rust_mongodb::operation::ReplaceOne;
+use php2rs_compatibility_tools::value::{PhpArray, Thrown, Value, php_array};
+use php2rs_mongodb_mongodb::operation::ReplaceOne;
 
 use crate::support::*;
 
@@ -77,4 +77,11 @@ fn testConstructorOptionsTypeCheck() {
         vec![("codec", invalid_document_codec_values())],
         |options| replace(&Value::Array(php_array!["y" => 1_i64]), options),
     );
+}
+
+#[test]
+fn testCodecRejectsInvalidDocuments() {
+    rejects_unencodable_values(|options| {
+        ReplaceOne::new("db", "coll", &j("{'x': 1}"), &j("{'y': 1}"), options)
+    });
 }

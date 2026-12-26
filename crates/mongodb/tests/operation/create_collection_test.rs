@@ -1,7 +1,7 @@
 //! Upstream: mongodb/mongodb tests/Operation/CreateCollectionTest.php
 
-use php_value::php_array;
-use php2rust_mongodb::operation::CreateCollection;
+use php2rs_compatibility_tools::value::php_array;
+use php2rs_mongodb_mongodb::operation::CreateCollection;
 
 use crate::support::*;
 

@@ -1,7 +1,7 @@
 //! Upstream: mongodb/mongodb tests/Operation/RenameCollectionFunctionalTest.php
 
-use php_value::{PhpArray, Value, php_array};
-use php2rust_mongodb::operation::{FindOne, InsertOne, RenameCollection};
+use php2rs_compatibility_tools::value::{PhpArray, Value, php_array};
+use php2rs_mongodb_mongodb::operation::{FindOne, InsertOne, RenameCollection};
 
 use crate::support::*;
 
@@ -26,7 +26,7 @@ fn insert_id1(fixture: &Functional, collection: &str) {
     assert_eq!(1, result.inserted_count().unwrap());
 }
 
-fn rename(fixture: &Functional, to: &str) -> Result<(), php_value::Thrown> {
+fn rename(fixture: &Functional, to: &str) -> Result<(), php2rs_compatibility_tools::value::Thrown> {
     RenameCollection::new(
         &fixture.database,
         &fixture.collection,
@@ -91,4 +91,44 @@ fn testRenameNonexistentCollection() {
         "MongoDB\\Driver\\Exception\\CommandException",
     );
     assert_eq!(26, thrown.code);
+}
+
+#[test]
+fn testSessionOption() {
+    session_option(
+        "RenameCollectionFunctionalTest::testSessionOption",
+        |f, options| {
+            f.drop_collection(&format!("{}.renamed", f.collection));
+            f.insert_x1();
+            RenameCollection::new(
+                &f.database,
+                &f.collection,
+                &f.database,
+                &format!("{}.renamed", f.collection),
+                options,
+            )?
+            .execute(&f.manager)?;
+            Ok(())
+        },
+    );
+}
+
+#[test]
+fn testDefaultWriteConcernIsOmitted() {
+    default_write_concern_is_omitted(
+        "RenameCollectionFunctionalTest::testDefaultWriteConcernIsOmitted",
+        |f, options| {
+            f.drop_collection(&format!("{}.renamed", f.collection));
+            f.insert_x1();
+            RenameCollection::new(
+                &f.database,
+                &f.collection,
+                &f.database,
+                &format!("{}.renamed", f.collection),
+                options,
+            )?
+            .execute(&f.manager)?;
+            Ok(())
+        },
+    );
 }

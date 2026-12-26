@@ -3,12 +3,12 @@
 //!
 //! Upstream: mongodb/mongodb src/Operation/ListIndexes.php
 
-use ext_mongodb::bson::{TypeMap, TypeMapEntry};
-use ext_mongodb::driver::Manager;
-use ext_mongodb::exception::{COMMAND_EXCEPTION, is_a};
-use php_value::{PhpArray, Thrown, Value};
+use php2rs_compatibility_tools::value::{PhpArray, Thrown, Value};
+use php2rs_ext_mongodb::bson::{TypeMap, TypeMapEntry};
+use php2rs_ext_mongodb::driver::Manager;
+use php2rs_ext_mongodb::exception::{COMMAND_EXCEPTION, is_a};
 
-use super::{Check, pick, run_command};
+use super::{Check, pick, run_read_command};
 use crate::model::IndexInfo;
 
 /// The server's `NamespaceNotFound` and `DatabaseNotFound` codes.
@@ -47,7 +47,7 @@ impl ListIndexes {
         for (key, value) in &pick(&self.options, &["comment", "maxTimeMS"]) {
             command.insert(key.clone(), value.clone());
         }
-        let cursor = match run_command(
+        let cursor = match run_read_command(
             manager,
             &self.database_name,
             command,

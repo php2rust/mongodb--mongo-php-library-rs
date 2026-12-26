@@ -12,8 +12,8 @@ use std::mem;
 
 use mongodb::bson::spec::BinarySubtype;
 use mongodb::bson::{self, Bson};
-use php_value::object::{EnumCase, is_instance};
-use php_value::{Key, Object, PhpArray, PhpObject, Thrown, Value};
+use php2rs_compatibility_tools::value::object::{EnumCase, is_instance};
+use php2rs_compatibility_tools::value::{Key, Object, PhpArray, PhpObject, Thrown, Value};
 
 use super::{
     Binary, DbPointer, Decimal128, Document, Int64, Javascript, MaxKey, MinKey, ObjectId,

@@ -3,8 +3,8 @@
 //!
 //! Upstream: mongodb/mongodb src/Operation/DatabaseCommand.php
 
-use ext_mongodb::driver::{Command, Cursor, Manager};
-use php_value::{PhpArray, Thrown, Value};
+use php2rs_compatibility_tools::value::{PhpArray, Thrown, Value};
+use php2rs_ext_mongodb::driver::{Command, Cursor, Manager};
 
 use super::{Check, pick, type_map};
 use crate::exception;

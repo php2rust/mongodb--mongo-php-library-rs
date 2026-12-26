@@ -3,7 +3,7 @@
 //!
 //! Upstream: none
 
-use php_value::{PhpString, Thrown, Value};
+use php2rs_compatibility_tools::value::{PhpString, Thrown, Value};
 
 /// A class hierarchy: each class with its parent class and interfaces.
 pub type Hierarchy = &'static [(&'static str, &'static [&'static str])];
@@ -23,6 +23,9 @@ pub const EXECUTION_TIMEOUT_EXCEPTION: &str =
 pub const WRITE_EXCEPTION: &str = "MongoDB\\Driver\\Exception\\WriteException";
 /// `MongoDB\Driver\Exception\BulkWriteException`.
 pub const BULK_WRITE_EXCEPTION: &str = "MongoDB\\Driver\\Exception\\BulkWriteException";
+/// `MongoDB\Driver\Exception\BulkWriteCommandException`.
+pub const BULK_WRITE_COMMAND_EXCEPTION: &str =
+    "MongoDB\\Driver\\Exception\\BulkWriteCommandException";
 /// `MongoDB\Driver\Exception\ConnectionException`.
 pub const CONNECTION_EXCEPTION: &str = "MongoDB\\Driver\\Exception\\ConnectionException";
 /// `MongoDB\Driver\Exception\AuthenticationException`.
@@ -50,6 +53,7 @@ pub static HIERARCHY: Hierarchy = &[
     (EXECUTION_TIMEOUT_EXCEPTION, &[SERVER_EXCEPTION]),
     (WRITE_EXCEPTION, &[SERVER_EXCEPTION]),
     (BULK_WRITE_EXCEPTION, &[WRITE_EXCEPTION]),
+    (BULK_WRITE_COMMAND_EXCEPTION, &[SERVER_EXCEPTION]),
     (CONNECTION_EXCEPTION, &[RUNTIME_EXCEPTION]),
     (AUTHENTICATION_EXCEPTION, &[CONNECTION_EXCEPTION]),
     (CONNECTION_TIMEOUT_EXCEPTION, &[CONNECTION_EXCEPTION]),

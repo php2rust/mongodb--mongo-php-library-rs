@@ -2,11 +2,11 @@
 //!
 //! Upstream: mongodb/mongodb src/InsertOneResult.php
 
-use ext_mongodb::driver::WriteResult;
-use php_value::{Thrown, Value};
+use php2rs_compatibility_tools::value::{Thrown, Value};
+use php2rs_ext_mongodb::driver::WriteResult;
 
 /// `MongoDB\InsertOneResult`: the result of `insertOne()`.
-#[derive(Debug, Clone, PartialEq)]
+#[derive(Debug, Clone)]
 pub struct InsertOneResult {
     write_result: WriteResult,
     inserted_id: Value,
