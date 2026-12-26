@@ -1311,3 +1311,45 @@ pub fn rejects_unencodable_values<T: Debug>(
         "Could not encode value of type \"array\".",
     );
 }
+
+/// A manager for tests that connect to no server.
+pub fn unconnected_manager() -> Manager {
+    Manager::new(None, &PhpArray::new()).expect("the default URI is valid")
+}
+
+/// The options of the `withOptions()` tests.
+pub fn stub_options() -> PhpArray {
+    let majority = WriteConcern::new(&Value::from(WriteConcern::MAJORITY), None, None);
+    php_array![
+        "builderEncoder" => EncoderObject::new("Encoder", NoEncoder).object(),
+        "readConcern" => ReadConcern::new(Some(ReadConcern::LOCAL)).object(),
+        "readPreference" => ReadPreference::new(ReadPreference::SECONDARY_PREFERRED)
+            .unwrap()
+            .object(),
+        "typeMap" => php_array!["root" => "array"],
+        "writeConcern" => majority.unwrap().object(),
+    ]
+}
+
+/// Each option is the same value in a `__debugInfo()`.
+#[track_caller]
+pub fn assert_same_options(options: &PhpArray, debug: &PhpArray) {
+    for (name, value) in options {
+        assert!(same(value, debug.get(name).unwrap()), "{name:?}");
+    }
+}
+
+/// The private property `autoEncryptionEnabled` is `true`.
+#[track_caller]
+pub fn assert_auto_encryption_enabled(object: &impl Debug) {
+    assert!(format!("{object:?}").contains("auto_encryption_enabled: true"));
+}
+
+/// `$this->assertSame($manager, $debug['manager'])`.
+#[track_caller]
+pub fn assert_same_manager(manager: &Manager, debug: &PhpArray) {
+    let Some(Value::Object(object)) = debug.get(&Key::from("manager")) else {
+        panic!("no manager")
+    };
+    assert!(object.downcast_ref::<Manager>().unwrap().is_same(manager));
+}

@@ -25,8 +25,8 @@ use super::monitoring::{Subscriber, host_and_port};
 use super::observer::{Observer, address_name};
 use super::{
     BulkWrite, BulkWriteCommand, BulkWriteCommandResult, ClientEncryption, Command, Cursor, Query,
-    ReadConcern, ReadPreference, Session, WValue, WriteConcern, WriteConcernError, WriteError,
-    WriteResult, monitoring,
+    ReadConcern, ReadPreference, ServerApi, Session, WValue, WriteConcern, WriteConcernError,
+    WriteError, WriteResult, monitoring,
 };
 use crate::bson::{TypeMap, to_php, to_php_value};
 use crate::exception;
@@ -283,13 +283,14 @@ impl Manager {
     /// operation runs. The URI options are added to the connection
     /// string's query (an option there is overridden).
     pub fn new(uri: Option<&str>, uri_options: &PhpArray) -> Result<Self, Thrown> {
-        Self::create(uri, uri_options, None)
+        Self::create(uri, uri_options, None, None)
     }
 
     fn create(
         uri: Option<&str>,
         uri_options: &PhpArray,
         driver: Option<DriverInfo>,
+        server_api: Option<ServerApi>,
     ) -> Result<Self, Thrown> {
         let uri = uri.unwrap_or("mongodb://127.0.0.1/");
         if !uri.starts_with("mongodb://") && !uri.starts_with("mongodb+srv://") {
@@ -353,6 +354,7 @@ impl Manager {
         };
         let retry_reads = options.retry_reads.unwrap_or(true);
         options.driver_info = driver.or(options.driver_info);
+        options.server_api = server_api.map(ServerApi::to_driver);
         let observer = Observer::default();
         observer.install(&mut options);
         let client = Client::with_options(options).map_err(|error| from_driver_error(&error))?;
@@ -370,7 +372,8 @@ impl Manager {
     }
 
     /// `new Manager($uri, $uriOptions, $driverOptions)`: the `driver`
-    /// option adds a name, a version and a platform to the handshake.
+    /// option adds a name, a version and a platform to the handshake, and
+    /// `serverApi` is a [`ServerApi`].
     /// `autoEncryption` is refused, as by an extension that was compiled
     /// without libmongocrypt.
     pub fn with_driver_options(
@@ -393,7 +396,22 @@ impl Manager {
                 )));
             }
         };
-        Self::create(uri, uri_options, driver)
+        let server_api = driver_options
+            .get(&Key::from("serverApi"))
+            .map(|value| {
+                let object = value.as_object();
+                object
+                    .and_then(|object| object.downcast_ref::<ServerApi>())
+                    .copied()
+                    .ok_or_else(|| {
+                        exception::invalid_argument(format!(
+                            "Expected \"serverApi\" driver option to be MongoDB\\Driver\\ServerApi, {} given",
+                            value.debug_type()
+                        ))
+                    })
+            })
+            .transpose()?;
+        Self::create(uri, uri_options, driver, server_api)
     }
 
     /// `createClientEncryption($options)`: always an error, as with an
@@ -1204,6 +1222,11 @@ impl Server {
         }
     }
 
+    /// `isPrimary()`.
+    pub const fn is_primary(&self) -> bool {
+        matches!(self.server_type, ServerType::RsPrimary)
+    }
+
     /// `isSecondary()`.
     pub const fn is_secondary(&self) -> bool {
         matches!(self.server_type, ServerType::RsSecondary)
@@ -1258,7 +1281,7 @@ impl PhpObject for Server {
             "getport" => Ok(Value::Int(self.port())),
             "gettype" => Ok(Value::Int(self.server_type())),
             "getinfo" => self.info(),
-            "isprimary" => Ok(Value::Bool(self.server_type == ServerType::RsPrimary)),
+            "isprimary" => Ok(Value::Bool(self.is_primary())),
             "issecondary" => Ok(Value::Bool(self.is_secondary())),
             "isarbiter" => Ok(Value::Bool(self.server_type == ServerType::RsArbiter)),
             _ => return None,

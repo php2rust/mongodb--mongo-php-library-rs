@@ -15,9 +15,16 @@
 mod builder;
 mod client_functional_test;
 mod client_test;
+mod collection {
+    mod builder_collection_functional_test;
+    mod codec_collection_functional_test;
+    mod collection_functional_test;
+}
 mod database {
     mod collection_management_functional_test;
+    mod database_functional_test;
 }
+mod documentation_examples_test;
 mod exception {
     mod exceptions_test;
 }
