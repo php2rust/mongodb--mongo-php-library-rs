@@ -122,6 +122,7 @@ mod operation {
     mod watch_functional_test;
     mod watch_test;
 }
+mod overrides_test;
 mod psr_log_adapter_test;
 mod spec {
     mod crud_prose_test;

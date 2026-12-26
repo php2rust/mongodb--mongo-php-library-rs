@@ -18,6 +18,7 @@ use crate::operation::{
     FindOneAndReplace, FindOneAndUpdate, InsertMany, InsertOne, ListIndexes, ListSearchIndexes,
     RenameCollection, ReplaceOne, UpdateMany, UpdateOne, UpdateSearchIndex, Watch,
 };
+use crate::overrides::{CollectionOverrides, Overridden};
 use crate::settings::{Settings, aggregate_manager};
 use crate::{
     BulkWriteResult, ChangeStream, DeleteResult, InsertManyResult, InsertOneResult, UpdateResult,
@@ -54,6 +55,7 @@ pub struct Collection {
     database_name: String,
     name: String,
     settings: Settings,
+    overrides: Overridden<dyn CollectionOverrides>,
 }
 
 impl Collection {
@@ -82,7 +84,16 @@ impl Collection {
             database_name: database_name.to_owned(),
             name: collection_name.to_owned(),
             settings,
+            overrides: Overridden::default(),
         })
+    }
+
+    /// `class Child extends Collection` with the methods of `overrides` in the
+    /// place of the class's own.
+    #[must_use]
+    pub fn with_overrides(mut self, overrides: impl CollectionOverrides + 'static) -> Self {
+        self.overrides = Overridden::<dyn CollectionOverrides>::new(overrides);
+        self
     }
 
     /// `__debugInfo()`.
@@ -131,6 +142,12 @@ impl Collection {
         operations: &PhpArray,
         options: &PhpArray,
     ) -> Result<BulkWriteResult, Thrown> {
+        if let Some(answer) = self
+            .overrides
+            .ask(|overrides| overrides.bulk_write(operations, options))
+        {
+            return answer;
+        }
         let mut options = self.settings.inherit_builder_encoder(options);
         options = self.settings.inherit_write_concern(&options);
         options = self.settings.inherit_codec(&options);
@@ -140,6 +157,12 @@ impl Collection {
 
     /// `count($filter, $options)` (deprecated upstream).
     pub fn count(&self, filter: &Value, options: &PhpArray) -> Result<i64, Thrown> {
+        if let Some(answer) = self
+            .overrides
+            .ask(|overrides| overrides.count(filter, options))
+        {
+            return answer;
+        }
         let filter = &self.settings.encode(filter)?;
         let options = self.settings.inherit_read_options(options);
         Count::new(&self.database_name, &self.name, filter, &options)?.execute(&self.manager)
@@ -147,6 +170,12 @@ impl Collection {
 
     /// `countDocuments($filter, $options)`.
     pub fn count_documents(&self, filter: &Value, options: &PhpArray) -> Result<i64, Thrown> {
+        if let Some(answer) = self
+            .overrides
+            .ask(|overrides| overrides.count_documents(filter, options))
+        {
+            return answer;
+        }
         let filter = &self.settings.encode(filter)?;
         let options = self.settings.inherit_read_options(options);
         CountDocuments::new(&self.database_name, &self.name, filter, &options)?
@@ -163,6 +192,13 @@ impl Collection {
             "session",
             "writeConcern",
         ];
+
+        if let Some(answer) = self
+            .overrides
+            .ask(|overrides| overrides.create_index(key, options))
+        {
+            return answer;
+        }
         let mut index = PhpArray::from_iter([("key", key.clone())]);
         let mut operation_options = PhpArray::new();
         for (name, value) in options {
@@ -187,6 +223,12 @@ impl Collection {
         indexes: &PhpArray,
         options: &PhpArray,
     ) -> Result<Vec<String>, Thrown> {
+        if let Some(answer) = self
+            .overrides
+            .ask(|overrides| overrides.create_indexes(indexes, options))
+        {
+            return answer;
+        }
         let options = self.settings.inherit_write_concern(options);
         CreateIndexes::new(&self.database_name, &self.name, indexes, &options)?
             .execute(&self.manager)
@@ -199,6 +241,12 @@ impl Collection {
         definition: &Value,
         options: &PhpArray,
     ) -> Result<String, Thrown> {
+        if let Some(answer) = self
+            .overrides
+            .ask(|overrides| overrides.create_search_index(definition, options))
+        {
+            return answer;
+        }
         let mut index = PhpArray::from_iter([("definition", definition.clone())]);
         let mut operation_options = options.clone();
         for name in ["name", "type"].map(Key::from) {
@@ -217,12 +265,24 @@ impl Collection {
         indexes: &PhpArray,
         options: &PhpArray,
     ) -> Result<Vec<String>, Thrown> {
+        if let Some(answer) = self
+            .overrides
+            .ask(|overrides| overrides.create_search_indexes(indexes, options))
+        {
+            return answer;
+        }
         CreateSearchIndexes::new(&self.database_name, &self.name, indexes, options)?
             .execute(&self.manager)
     }
 
     /// `deleteMany($filter, $options)`.
     pub fn delete_many(&self, filter: &Value, options: &PhpArray) -> Result<DeleteResult, Thrown> {
+        if let Some(answer) = self
+            .overrides
+            .ask(|overrides| overrides.delete_many(filter, options))
+        {
+            return answer;
+        }
         let filter = &self.settings.encode(filter)?;
         let options = self.settings.inherit_write_concern(options);
         DeleteMany::new(&self.database_name, &self.name, filter, &options)?.execute(&self.manager)
@@ -230,6 +290,12 @@ impl Collection {
 
     /// `deleteOne($filter, $options)`.
     pub fn delete_one(&self, filter: &Value, options: &PhpArray) -> Result<DeleteResult, Thrown> {
+        if let Some(answer) = self
+            .overrides
+            .ask(|overrides| overrides.delete_one(filter, options))
+        {
+            return answer;
+        }
         let filter = &self.settings.encode(filter)?;
         let options = self.settings.inherit_write_concern(options);
         DeleteOne::new(&self.database_name, &self.name, filter, &options)?.execute(&self.manager)
@@ -242,6 +308,12 @@ impl Collection {
         filter: &Value,
         options: &PhpArray,
     ) -> Result<PhpArray, Thrown> {
+        if let Some(answer) = self
+            .overrides
+            .ask(|overrides| overrides.distinct(field_name, filter, options))
+        {
+            return answer;
+        }
         let filter = &self.settings.encode(filter)?;
         let options = self
             .settings
@@ -258,6 +330,9 @@ impl Collection {
 
     /// `drop($options)`.
     pub fn drop(&self, options: &PhpArray) -> Result<(), Thrown> {
+        if let Some(answer) = self.overrides.ask(|overrides| overrides.drop(options)) {
+            return answer;
+        }
         let options = self.settings.inherit_write_concern(options);
         drop_collection(
             &self.manager,
@@ -270,6 +345,12 @@ impl Collection {
 
     /// `dropIndex($indexName, $options)`.
     pub fn drop_index(&self, index_name: &str, options: &PhpArray) -> Result<(), Thrown> {
+        if let Some(answer) = self
+            .overrides
+            .ask(|overrides| overrides.drop_index(index_name, options))
+        {
+            return answer;
+        }
         if index_name == "*" {
             return Err(exception::invalid_argument(
                 "dropIndexes() must be used to drop multiple indexes",
@@ -282,17 +363,35 @@ impl Collection {
 
     /// `dropIndexes($options)`: every index but `_id`'s.
     pub fn drop_indexes(&self, options: &PhpArray) -> Result<(), Thrown> {
+        if let Some(answer) = self
+            .overrides
+            .ask(|overrides| overrides.drop_indexes(options))
+        {
+            return answer;
+        }
         let options = self.settings.inherit_write_concern(options);
         DropIndexes::new(&self.database_name, &self.name, "*", &options)?.execute(&self.manager)
     }
 
     /// `dropSearchIndex($name, $options)`.
     pub fn drop_search_index(&self, name: &str, options: &PhpArray) -> Result<(), Thrown> {
+        if let Some(answer) = self
+            .overrides
+            .ask(|overrides| overrides.drop_search_index(name, options))
+        {
+            return answer;
+        }
         DropSearchIndex::new(&self.database_name, &self.name, name, options)?.execute(&self.manager)
     }
 
     /// `estimatedDocumentCount($options)`.
     pub fn estimated_document_count(&self, options: &PhpArray) -> Result<i64, Thrown> {
+        if let Some(answer) = self
+            .overrides
+            .ask(|overrides| overrides.estimated_document_count(options))
+        {
+            return answer;
+        }
         let options = self.settings.inherit_read_options(options);
         EstimatedDocumentCount::new(&self.database_name, &self.name, &options)?
             .execute(&self.manager)
@@ -312,6 +411,12 @@ impl Collection {
 
     /// `find($filter, $options)`.
     pub fn find(&self, filter: &Value, options: &PhpArray) -> Result<ResultCursor, Thrown> {
+        if let Some(answer) = self
+            .overrides
+            .ask(|overrides| overrides.find(filter, options))
+        {
+            return answer;
+        }
         let filter = &self.settings.encode(filter)?;
         let options = self
             .settings
@@ -321,6 +426,12 @@ impl Collection {
 
     /// `findOne($filter, $options)`: the document, or `null`.
     pub fn find_one(&self, filter: &Value, options: &PhpArray) -> Result<Value, Thrown> {
+        if let Some(answer) = self
+            .overrides
+            .ask(|overrides| overrides.find_one(filter, options))
+        {
+            return answer;
+        }
         let filter = &self.settings.encode(filter)?;
         let options = self
             .settings
@@ -330,6 +441,12 @@ impl Collection {
 
     /// `findOneAndDelete($filter, $options)`.
     pub fn find_one_and_delete(&self, filter: &Value, options: &PhpArray) -> Result<Value, Thrown> {
+        if let Some(answer) = self
+            .overrides
+            .ask(|overrides| overrides.find_one_and_delete(filter, options))
+        {
+            return answer;
+        }
         let filter = &self.settings.encode(filter)?;
         let options = self
             .settings
@@ -345,6 +462,12 @@ impl Collection {
         replacement: &Value,
         options: &PhpArray,
     ) -> Result<Value, Thrown> {
+        if let Some(answer) = self
+            .overrides
+            .ask(|overrides| overrides.find_one_and_replace(filter, replacement, options))
+        {
+            return answer;
+        }
         let filter = &self.settings.encode(filter)?;
         let options = self
             .settings
@@ -366,6 +489,12 @@ impl Collection {
         update: &Value,
         options: &PhpArray,
     ) -> Result<Value, Thrown> {
+        if let Some(answer) = self
+            .overrides
+            .ask(|overrides| overrides.find_one_and_update(filter, update, options))
+        {
+            return answer;
+        }
         let filter = &self.settings.encode(filter)?;
         let update = &self.settings.encode(update)?;
         let options = self
@@ -431,6 +560,12 @@ impl Collection {
         documents: &PhpArray,
         options: &PhpArray,
     ) -> Result<InsertManyResult, Thrown> {
+        if let Some(answer) = self
+            .overrides
+            .ask(|overrides| overrides.insert_many(documents, options))
+        {
+            return answer;
+        }
         let options = self
             .settings
             .inherit_codec(&self.settings.inherit_write_concern(options));
@@ -444,6 +579,12 @@ impl Collection {
         document: &Value,
         options: &PhpArray,
     ) -> Result<InsertOneResult, Thrown> {
+        if let Some(answer) = self
+            .overrides
+            .ask(|overrides| overrides.insert_one(document, options))
+        {
+            return answer;
+        }
         let options = self
             .settings
             .inherit_codec(&self.settings.inherit_write_concern(options));
@@ -452,11 +593,23 @@ impl Collection {
 
     /// `listIndexes($options)`.
     pub fn list_indexes(&self, options: &PhpArray) -> Result<Vec<IndexInfo>, Thrown> {
+        if let Some(answer) = self
+            .overrides
+            .ask(|overrides| overrides.list_indexes(options))
+        {
+            return answer;
+        }
         ListIndexes::new(&self.database_name, &self.name, options)?.execute(&self.manager)
     }
 
     /// `listSearchIndexes($options)`.
     pub fn list_search_indexes(&self, options: &PhpArray) -> Result<CachingIterator, Thrown> {
+        if let Some(answer) = self
+            .overrides
+            .ask(|overrides| overrides.list_search_indexes(options))
+        {
+            return answer;
+        }
         let options = self.settings.inherit_type_map(options);
         ListSearchIndexes::new(&self.database_name, &self.name, &options)?.execute(&self.manager)
     }
@@ -468,6 +621,12 @@ impl Collection {
         to_database_name: Option<&str>,
         options: &PhpArray,
     ) -> Result<(), Thrown> {
+        if let Some(answer) = self
+            .overrides
+            .ask(|overrides| overrides.rename(to_collection_name, to_database_name, options))
+        {
+            return answer;
+        }
         let options = self.settings.inherit_write_concern(options);
         RenameCollection::new(
             &self.database_name,
@@ -486,6 +645,12 @@ impl Collection {
         replacement: &Value,
         options: &PhpArray,
     ) -> Result<UpdateResult, Thrown> {
+        if let Some(answer) = self
+            .overrides
+            .ask(|overrides| overrides.replace_one(filter, replacement, options))
+        {
+            return answer;
+        }
         let filter = &self.settings.encode(filter)?;
         let options = self
             .settings
@@ -507,6 +672,12 @@ impl Collection {
         update: &Value,
         options: &PhpArray,
     ) -> Result<UpdateResult, Thrown> {
+        if let Some(answer) = self
+            .overrides
+            .ask(|overrides| overrides.update_many(filter, update, options))
+        {
+            return answer;
+        }
         let filter = &self.settings.encode(filter)?;
         let update = &self.settings.encode(update)?;
         let options = self.settings.inherit_write_concern(options);
@@ -521,6 +692,12 @@ impl Collection {
         update: &Value,
         options: &PhpArray,
     ) -> Result<UpdateResult, Thrown> {
+        if let Some(answer) = self
+            .overrides
+            .ask(|overrides| overrides.update_one(filter, update, options))
+        {
+            return answer;
+        }
         let filter = &self.settings.encode(filter)?;
         let update = &self.settings.encode(update)?;
         let options = self.settings.inherit_write_concern(options);
@@ -535,6 +712,12 @@ impl Collection {
         definition: &Value,
         options: &PhpArray,
     ) -> Result<(), Thrown> {
+        if let Some(answer) = self
+            .overrides
+            .ask(|overrides| overrides.update_search_index(name, definition, options))
+        {
+            return answer;
+        }
         UpdateSearchIndex::new(&self.database_name, &self.name, name, definition, options)?
             .execute(&self.manager)
     }

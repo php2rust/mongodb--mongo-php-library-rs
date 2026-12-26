@@ -18,6 +18,7 @@ use crate::operation::{
     Aggregate, CreateCollection, CreateEncryptedCollection, DatabaseCommand, DropDatabase,
     ListCollectionNames, ListCollections, ModifyCollection, RenameCollection, Watch,
 };
+use crate::overrides::{DatabaseOverrides, Overridden};
 use crate::settings::{Settings, aggregate_manager};
 use crate::{ChangeStream, exception};
 
@@ -27,6 +28,7 @@ pub struct Database {
     manager: Manager,
     name: String,
     settings: Settings,
+    overrides: Overridden<dyn DatabaseOverrides>,
 }
 
 impl Database {
@@ -45,7 +47,16 @@ impl Database {
             manager,
             name: database_name.to_owned(),
             settings,
+            overrides: Overridden::default(),
         })
+    }
+
+    /// `class Child extends Database` with the methods of `overrides` in the
+    /// place of the class's own.
+    #[must_use]
+    pub fn with_overrides(mut self, overrides: impl DatabaseOverrides + 'static) -> Self {
+        self.overrides = Overridden::<dyn DatabaseOverrides>::new(overrides);
+        self
     }
 
     /// `__debugInfo()`.
@@ -86,6 +97,12 @@ impl Database {
 
     /// `command($command, $options)`.
     pub fn command(&self, command: &Value, options: &PhpArray) -> Result<Cursor, Thrown> {
+        if let Some(answer) = self
+            .overrides
+            .ask(|overrides| overrides.command(command, options))
+        {
+            return answer;
+        }
         let options = self.settings.default_type_map(options);
         DatabaseCommand::new(&self.name, command, &options)?.execute(&self.manager)
     }
@@ -96,6 +113,12 @@ impl Database {
         collection_name: &str,
         options: &PhpArray,
     ) -> Result<(), Thrown> {
+        if let Some(answer) = self
+            .overrides
+            .ask(|overrides| overrides.create_collection(collection_name, options))
+        {
+            return answer;
+        }
         let options = self.settings.inherit_write_concern(options);
         if option(&options, "encryptedFields").is_some() {
             return CreateEncryptedCollection::new(&self.name, collection_name, &options)?
@@ -128,12 +151,21 @@ impl Database {
 
     /// `drop($options)`.
     pub fn drop(&self, options: &PhpArray) -> Result<(), Thrown> {
+        if let Some(answer) = self.overrides.ask(|overrides| overrides.drop(options)) {
+            return answer;
+        }
         let options = self.settings.inherit_write_concern(options);
         DropDatabase::new(&self.name, &options)?.execute(&self.manager)
     }
 
     /// `dropCollection($collectionName, $options)`.
     pub fn drop_collection(&self, collection_name: &str, options: &PhpArray) -> Result<(), Thrown> {
+        if let Some(answer) = self
+            .overrides
+            .ask(|overrides| overrides.drop_collection(collection_name, options))
+        {
+            return answer;
+        }
         drop_collection(
             &self.manager,
             &self.name,
@@ -150,6 +182,12 @@ impl Database {
         collection_name: &str,
         options: &PhpArray,
     ) -> Result<Collection, Thrown> {
+        if let Some(answer) = self
+            .overrides
+            .ask(|overrides| overrides.get_collection(collection_name, options))
+        {
+            return answer;
+        }
         Collection::new(
             self.manager.clone(),
             &self.name,
@@ -169,6 +207,12 @@ impl Database {
 
     /// `getGridFSBucket($options)`.
     pub fn get_grid_fs_bucket(&self, options: &PhpArray) -> Result<Bucket, Thrown> {
+        if let Some(answer) = self
+            .overrides
+            .ask(|overrides| overrides.get_grid_fs_bucket(options))
+        {
+            return answer;
+        }
         Bucket::new(
             self.manager.clone(),
             &self.name,
@@ -213,11 +257,23 @@ impl Database {
 
     /// `listCollectionNames($options)`.
     pub fn list_collection_names(&self, options: &PhpArray) -> Result<Vec<String>, Thrown> {
+        if let Some(answer) = self
+            .overrides
+            .ask(|overrides| overrides.list_collection_names(options))
+        {
+            return answer;
+        }
         ListCollectionNames::new(&self.name, options)?.execute(&self.manager)
     }
 
     /// `listCollections($options)`.
     pub fn list_collections(&self, options: &PhpArray) -> Result<Vec<CollectionInfo>, Thrown> {
+        if let Some(answer) = self
+            .overrides
+            .ask(|overrides| overrides.list_collections(options))
+        {
+            return answer;
+        }
         ListCollections::new(&self.name, options)?.execute(&self.manager)
     }
 
@@ -228,6 +284,11 @@ impl Database {
         collection_options: &PhpArray,
         options: &PhpArray,
     ) -> Result<Value, Thrown> {
+        if let Some(answer) = self.overrides.ask(|overrides| {
+            overrides.modify_collection(collection_name, collection_options, options)
+        }) {
+            return answer;
+        }
         let options = self
             .settings
             .inherit_write_concern(&self.settings.default_type_map(options));
@@ -244,6 +305,16 @@ impl Database {
         to_database_name: Option<&str>,
         options: &PhpArray,
     ) -> Result<(), Thrown> {
+        if let Some(answer) = self.overrides.ask(|overrides| {
+            overrides.rename_collection(
+                from_collection_name,
+                to_collection_name,
+                to_database_name,
+                options,
+            )
+        }) {
+            return answer;
+        }
         let options = self.settings.inherit_write_concern(options);
         RenameCollection::new(
             &self.name,

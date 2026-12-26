@@ -71,6 +71,13 @@ impl CollectionWrapper {
         })
     }
 
+    /// The wrapper with other collections.
+    pub(super) fn with_collections(mut self, files: Collection, chunks: Collection) -> Self {
+        self.files = files;
+        self.chunks = chunks;
+        self
+    }
+
     /// `deleteChunksByFilesId($id)`.
     pub fn delete_chunks_by_files_id(&self, id: &Value) -> Result<(), Thrown> {
         self.chunks
