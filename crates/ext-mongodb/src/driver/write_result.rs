@@ -4,6 +4,7 @@
 
 use php2rs_compatibility_tools::value::{PhpArray, PhpObject, Thrown, Value};
 
+use super::Server;
 use crate::exception;
 
 /// `MongoDB\Driver\WriteError`: one write the server refused.
@@ -79,7 +80,7 @@ impl PhpObject for WriteConcernError {
 }
 
 /// `MongoDB\Driver\WriteResult`: what a bulk write did.
-#[derive(Debug, Clone, PartialEq, Default)]
+#[derive(Debug, Clone, Default)]
 pub struct WriteResult {
     pub(crate) inserted: i64,
     pub(crate) matched: i64,
@@ -89,6 +90,9 @@ pub struct WriteResult {
     pub(crate) write_errors: Vec<WriteError>,
     pub(crate) write_concern_error: Option<WriteConcernError>,
     pub(crate) acknowledged: bool,
+    /// The error labels of the replies.
+    pub(crate) labels: Vec<String>,
+    pub(crate) server: Option<Server>,
 }
 
 impl WriteResult {
@@ -155,6 +159,11 @@ impl WriteResult {
         self.write_concern_error.as_ref()
     }
 
+    /// `getServer()`.
+    pub const fn server(&self) -> Option<&Server> {
+        self.server.as_ref()
+    }
+
     /// `isAcknowledged()`.
     pub const fn is_acknowledged(&self) -> bool {
         self.acknowledged
@@ -205,6 +214,7 @@ impl PhpObject for WriteResult {
 impl WriteResult {
     fn other_method(&self, name: &str) -> Option<Result<Value, Thrown>> {
         Some(Ok(match name.to_ascii_lowercase().as_str() {
+            "getserver" => self.server.clone().map_or(Value::Null, Value::new_object),
             "isacknowledged" => Value::Bool(self.acknowledged),
             "getwriteerrors" => Value::Array(PhpArray::list(
                 self.write_errors.iter().cloned().map(Value::new_object),

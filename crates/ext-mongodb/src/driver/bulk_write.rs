@@ -29,6 +29,18 @@ impl Write {
             Self::Delete(_) => "delete",
         }
     }
+
+    /// The write's document in its command.
+    pub const fn document(&self) -> &bson::Document {
+        match self {
+            Self::Insert(document) | Self::Update(document) | Self::Delete(document) => document,
+        }
+    }
+
+    /// The size of the document in a message.
+    pub fn size(&self) -> usize {
+        bson::serialize_to_vec(self.document()).map_or(0, |bytes| bytes.len())
+    }
 }
 
 /// `MongoDB\Driver\BulkWrite`.

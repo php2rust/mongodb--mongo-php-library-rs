@@ -4,12 +4,24 @@
 
 use std::fmt;
 use std::sync::{Mutex, MutexGuard};
+use std::time::Duration;
 
-use mongodb::sync::ClientSession;
-use php2rs_compatibility_tools::value::{PhpArray, PhpObject, Thrown, Value};
+use mongodb::ClusterTime;
+use mongodb::bson::{self, Bson};
+use mongodb::options::{ReadConcernLevel, SessionOptions, TransactionOptions};
+use mongodb::sync::{Client, ClientSession};
+use php2rs_compatibility_tools::value::object::StdClass;
+use php2rs_compatibility_tools::value::{Key, PhpArray, PhpObject, Thrown, Value, ops};
 
+use super::command::object_option;
 use super::error::from_driver_error;
+use super::observer::Observer;
+use super::{ReadConcern, ReadPreference, WriteConcern};
+use crate::bson::{Timestamp, TypeMap, from_php, to_php};
 use crate::exception;
+
+/// libmongoc's `MONGOC_ERROR_TRANSACTION_INVALID_STATE`.
+const INVALID_STATE: i64 = 53;
 
 /// The transaction state `getTransactionState()` names.
 #[derive(Debug, Clone, Copy, PartialEq, Eq)]
@@ -25,6 +37,8 @@ struct State {
     session: Option<ClientSession>,
     transaction: TransactionState,
     transaction_options: Option<PhpArray>,
+    /// The newest `operationTime` of the session's replies.
+    operation_time: Option<bson::Timestamp>,
 }
 
 impl fmt::Debug for State {
@@ -39,24 +53,160 @@ impl fmt::Debug for State {
 /// `MongoDB\Driver\Session`: a client session, which can run a
 /// transaction.
 #[derive(Debug)]
-pub struct Session(Mutex<State>);
+pub struct Session {
+    state: Mutex<State>,
+    observer: Observer,
+    causal_consistency: bool,
+    default_options: PhpArray,
+}
+
+/// The error of a transaction method in the wrong state.
+fn invalid_state(message: &str) -> Thrown {
+    Thrown::new(exception::RUNTIME_EXCEPTION, message, INVALID_STATE)
+}
+
+/// `$options[$name]` as a boolean, if the option is there.
+fn flag(options: &PhpArray, name: &str) -> Option<bool> {
+    options.get(&Key::from(name)).map(Value::is_truthy)
+}
+
+/// The transaction options that are set, checked as the extension does.
+fn checked_transaction_options(options: &PhpArray) -> Result<PhpArray, Thrown> {
+    let mut checked = PhpArray::new();
+    if let Some(value) = options.get(&Key::from("maxCommitTimeMS")) {
+        let ms = ops::to_int(value);
+        if ms < 0 {
+            return Err(exception::invalid_argument(format!(
+                "Expected \"maxCommitTimeMS\" option to be >= 0, {ms} given"
+            )));
+        }
+        if ms > 0 {
+            checked.insert("maxCommitTimeMS", Value::Int(ms));
+        }
+    }
+    object_option::<ReadConcern>(options, "readConcern", ReadConcern::CLASS)?;
+    object_option::<ReadPreference>(options, "readPreference", ReadPreference::CLASS)?;
+    object_option::<WriteConcern>(options, "writeConcern", WriteConcern::CLASS)?;
+    for name in ["readConcern", "readPreference", "writeConcern"] {
+        if let Some(value) = options.get(&Key::from(name)) {
+            if value.is_null() {
+                return Err(exception::invalid_argument(format!(
+                    "Expected \"{name}\" option to be MongoDB\\Driver\\{}{}, null given",
+                    name[..1].to_ascii_uppercase(),
+                    &name[1..]
+                )));
+            }
+            checked.insert(name, value.clone());
+        }
+    }
+    Ok(checked)
+}
+
+/// The driver's read concern level.
+fn driver_level(level: &str) -> ReadConcernLevel {
+    match level {
+        ReadConcern::LOCAL => ReadConcernLevel::Local,
+        ReadConcern::MAJORITY => ReadConcernLevel::Majority,
+        ReadConcern::LINEARIZABLE => ReadConcernLevel::Linearizable,
+        ReadConcern::AVAILABLE => ReadConcernLevel::Available,
+        ReadConcern::SNAPSHOT => ReadConcernLevel::Snapshot,
+        other => ReadConcernLevel::Custom(other.to_owned()),
+    }
+}
+
+/// The driver's options for checked transaction options.
+fn driver_transaction_options(options: &PhpArray) -> Result<TransactionOptions, Thrown> {
+    let mut transaction = TransactionOptions::default();
+    if let Some(Value::Int(ms)) = options.get(&Key::from("maxCommitTimeMS")) {
+        transaction.max_commit_time = u64::try_from(*ms).ok().map(Duration::from_millis);
+    }
+    if let Some(concern) = object_option::<ReadConcern>(options, "readConcern", ReadConcern::CLASS)?
+    {
+        transaction.read_concern = concern.level().map(|level| driver_level(level).into());
+    }
+    if let Some(preference) =
+        object_option::<ReadPreference>(options, "readPreference", ReadPreference::CLASS)?
+    {
+        transaction.selection_criteria = Some(preference.criteria());
+    }
+    if let Some(concern) =
+        object_option::<WriteConcern>(options, "writeConcern", WriteConcern::CLASS)?
+    {
+        if !concern.is_acknowledged() {
+            return Err(invalid_state(
+                "Transactions do not support unacknowledged write concern",
+            ));
+        }
+        transaction.write_concern = Some(concern.driver());
+    }
+    Ok(transaction)
+}
 
 impl Session {
     /// The class name.
     pub const CLASS: &'static str = "MongoDB\\Driver\\Session";
 
-    pub(crate) const fn new(session: ClientSession) -> Self {
-        Self(Mutex::new(State {
-            session: Some(session),
-            transaction: TransactionState::None,
-            transaction_options: None,
-        }))
+    /// `Manager::startSession($options)`: `causalConsistency` (default
+    /// `true`), `snapshot` and `defaultTransactionOptions`.
+    pub(crate) fn start(
+        client: &Client,
+        observer: Observer,
+        options: &PhpArray,
+    ) -> Result<Self, Thrown> {
+        let causal = flag(options, "causalConsistency");
+        let snapshot = flag(options, "snapshot").unwrap_or(false);
+        if causal == Some(true) && snapshot {
+            return Err(exception::invalid_argument(
+                "Only one of \"causalConsistency\" and \"snapshot\" can be enabled",
+            ));
+        }
+        let default_options = match options.get(&Key::from("defaultTransactionOptions")) {
+            None => PhpArray::new(),
+            Some(Value::Array(defaults)) => checked_transaction_options(defaults)?,
+            Some(other) => {
+                return Err(exception::invalid_argument(format!(
+                    "Expected \"defaultTransactionOptions\" option to be an array, {} given",
+                    other.debug_type()
+                )));
+            }
+        };
+        let causal_consistency = causal.unwrap_or(!snapshot);
+        let mut session_options = SessionOptions::default();
+        session_options.causal_consistency = Some(causal_consistency);
+        session_options.snapshot = Some(snapshot);
+        let session = client
+            .start_session()
+            .with_options(session_options)
+            .run()
+            .map_err(|error| from_driver_error(&error))?;
+        Ok(Self {
+            state: Mutex::new(State {
+                session: Some(session),
+                transaction: TransactionState::None,
+                transaction_options: None,
+                operation_time: None,
+            }),
+            observer,
+            causal_consistency,
+            default_options,
+        })
     }
 
     fn state(&self) -> Result<MutexGuard<'_, State>, Thrown> {
-        self.0
+        self.state
             .lock()
             .map_err(|_| exception::runtime("The session is unusable after a panic"))
+    }
+
+    /// The state for `method`, if the session has not ended.
+    fn active(&self, method: &str) -> Result<MutexGuard<'_, State>, Thrown> {
+        let state = self.state()?;
+        if state.session.is_none() {
+            return Err(exception::logic(format!(
+                "Cannot call '{method}', as the session has already been ended."
+            )));
+        }
+        Ok(state)
     }
 
     /// Runs `f` with the driver's session.
@@ -67,6 +217,11 @@ impl Session {
         let mut state = self.state()?;
         if state.transaction == TransactionState::Starting {
             state.transaction = TransactionState::InProgress;
+        } else if matches!(
+            state.transaction,
+            TransactionState::Committed | TransactionState::Aborted
+        ) {
+            state.transaction = TransactionState::None;
         }
         let session = state
             .session
@@ -87,7 +242,26 @@ impl Session {
         })
     }
 
-    /// `getTransactionOptions()`.
+    /// The operation time that a read must wait for, in a session with
+    /// causal consistency and no transaction.
+    pub(crate) fn after_cluster_time(&self) -> Option<bson::Timestamp> {
+        if !self.causal_consistency || self.is_in_transaction() {
+            return None;
+        }
+        self.state().ok()?.operation_time
+    }
+
+    /// Keeps the `operationTime` of a reply.
+    pub(crate) fn record_reply(&self, reply: &bson::Document) {
+        if let Some(Bson::Timestamp(time)) = reply.get("operationTime")
+            && let Ok(mut state) = self.state()
+        {
+            state.operation_time = state.operation_time.max(Some(*time));
+        }
+    }
+
+    /// `getTransactionOptions()`: the options of the transaction in
+    /// progress.
     pub fn transaction_options(&self) -> Option<PhpArray> {
         self.state()
             .ok()
@@ -96,57 +270,87 @@ impl Session {
 
     /// `startTransaction($options)`.
     pub fn start_transaction(&self, options: &PhpArray) -> Result<(), Thrown> {
-        let mut state = self.state()?;
+        let mut state = self.active("startTransaction")?;
+        let mut checked = checked_transaction_options(options)?;
+        for (name, value) in &self.default_options {
+            if checked.get(name).is_none() {
+                checked.insert(name.clone(), value.clone());
+            }
+        }
         if matches!(
             state.transaction,
             TransactionState::Starting | TransactionState::InProgress
         ) {
-            return Err(exception::runtime("Transaction already in progress"));
+            return Err(invalid_state("Transaction already in progress"));
         }
-        let session = state
-            .session
-            .as_mut()
-            .ok_or_else(|| exception::logic("Cannot use ended session"))?;
-        session
-            .start_transaction()
-            .run()
-            .map_err(|error| from_driver_error(&error))?;
+        let driver_options = driver_transaction_options(&checked)?;
+        if let Some(session) = state.session.as_mut() {
+            session
+                .start_transaction()
+                .with_options(driver_options)
+                .run()
+                .map_err(|error| from_driver_error(&error))?;
+        }
+        if checked.get(&Key::from("readPreference")).is_none() {
+            checked.insert("readPreference", ReadPreference::default().object());
+        }
         state.transaction = TransactionState::Starting;
-        state.transaction_options = Some(options.clone());
+        state.transaction_options = Some(checked);
         drop(state);
         Ok(())
     }
 
     /// `commitTransaction()`.
     pub fn commit_transaction(&self) -> Result<(), Thrown> {
-        let mut state = self.state()?;
-        let session = state
-            .session
-            .as_mut()
-            .ok_or_else(|| exception::logic("Cannot use ended session"))?;
-        session
-            .commit_transaction()
-            .run()
-            .map_err(|error| from_driver_error(&error))?;
-        state.transaction = TransactionState::Committed;
-        drop(state);
-        Ok(())
+        self.observer.observe(|| {
+            let mut state = self.active("commitTransaction")?;
+            match state.transaction {
+                TransactionState::None => return Err(invalid_state("No transaction started")),
+                TransactionState::Aborted => {
+                    return Err(invalid_state(
+                        "Cannot call commitTransaction after calling abortTransaction",
+                    ));
+                }
+                _ => state.transaction = TransactionState::Committed,
+            }
+            state.transaction_options = None;
+            if let Some(session) = state.session.as_mut() {
+                session
+                    .commit_transaction()
+                    .run()
+                    .map_err(|error| from_driver_error(&error))?;
+            }
+            drop(state);
+            Ok(())
+        })
     }
 
     /// `abortTransaction()`.
     pub fn abort_transaction(&self) -> Result<(), Thrown> {
-        let mut state = self.state()?;
-        let session = state
-            .session
-            .as_mut()
-            .ok_or_else(|| exception::logic("Cannot use ended session"))?;
-        session
-            .abort_transaction()
-            .run()
-            .map_err(|error| from_driver_error(&error))?;
-        state.transaction = TransactionState::Aborted;
-        drop(state);
-        Ok(())
+        self.observer.observe(|| {
+            let mut state = self.active("abortTransaction")?;
+            match state.transaction {
+                TransactionState::None => return Err(invalid_state("No transaction started")),
+                TransactionState::Committed => {
+                    return Err(invalid_state(
+                        "Cannot call abortTransaction after calling commitTransaction",
+                    ));
+                }
+                TransactionState::Aborted => {
+                    return Err(invalid_state("Cannot call abortTransaction twice"));
+                }
+                _ => state.transaction = TransactionState::Aborted,
+            }
+            state.transaction_options = None;
+            if let Some(session) = state.session.as_mut() {
+                session
+                    .abort_transaction()
+                    .run()
+                    .map_err(|error| from_driver_error(&error))?;
+            }
+            drop(state);
+            Ok(())
+        })
     }
 
     /// `endSession()`.
@@ -166,6 +370,57 @@ impl Session {
             _ => "none",
         }
     }
+
+    /// `getLogicalSessionId()`: `{id: <UUID>}`.
+    pub fn logical_session_id(&self) -> Result<Value, Thrown> {
+        let state = self.active("getLogicalSessionId")?;
+        state.session.as_ref().map_or(Ok(Value::Null), |session| {
+            to_php(session.id(), &TypeMap::default())
+        })
+    }
+
+    /// `getClusterTime()`.
+    pub fn cluster_time(&self) -> Result<Value, Thrown> {
+        let state = self.active("getClusterTime")?;
+        state
+            .session
+            .as_ref()
+            .and_then(ClientSession::cluster_time)
+            .and_then(|time| bson::serialize_to_document(time).ok())
+            .map_or(Ok(Value::Null), |time| to_php(&time, &TypeMap::default()))
+    }
+
+    /// `getOperationTime()`.
+    pub fn operation_time(&self) -> Result<Value, Thrown> {
+        let state = self.active("getOperationTime")?;
+        Ok(state
+            .operation_time
+            .map_or(Value::Null, |time| Timestamp::from_bson(time).object()))
+    }
+
+    /// `advanceClusterTime($clusterTime)`.
+    pub fn advance_cluster_time(&self, time: &Value) -> Result<(), Thrown> {
+        let document = from_php(time)?;
+        let mut state = self.active("advanceClusterTime")?;
+        if let Ok(time) = bson::deserialize_from_document::<ClusterTime>(document)
+            && let Some(session) = state.session.as_mut()
+        {
+            session.advance_cluster_time(&time);
+        }
+        drop(state);
+        Ok(())
+    }
+
+    /// `advanceOperationTime($operationTime)`.
+    pub fn advance_operation_time(&self, time: &Value) -> Result<(), Thrown> {
+        let time = from_php(&Value::Array(PhpArray::from_iter([("t", time.clone())])))?;
+        let mut state = self.active("advanceOperationTime")?;
+        if let Some(Bson::Timestamp(time)) = time.get("t") {
+            state.operation_time = state.operation_time.max(Some(*time));
+        }
+        drop(state);
+        Ok(())
+    }
 }
 
 impl PhpObject for Session {
@@ -174,18 +429,50 @@ impl PhpObject for Session {
     }
 
     fn properties(&self) -> PhpArray {
-        PhpArray::new()
+        let ended = || Value::Null;
+        PhpArray::from_iter([
+            (
+                "logicalSessionId",
+                self.logical_session_id().unwrap_or_else(|_| ended()),
+            ),
+            (
+                "clusterTime",
+                self.cluster_time().unwrap_or_else(|_| ended()),
+            ),
+            ("causalConsistency", Value::Bool(self.causal_consistency)),
+            (
+                "operationTime",
+                self.operation_time().unwrap_or_else(|_| ended()),
+            ),
+            ("server", Value::Null),
+            ("inTransaction", Value::Bool(self.is_in_transaction())),
+            ("transactionState", Value::from(self.transaction_state())),
+            (
+                "transactionOptions",
+                self.transaction_options().map_or(Value::Null, Value::Array),
+            ),
+        ])
     }
 
     fn call_method(&self, name: &str, arguments: &[Value]) -> Option<Result<Value, Thrown>> {
+        let first = arguments.first();
         Some(match name.to_ascii_lowercase().as_str() {
             "isintransaction" => Ok(Value::Bool(self.is_in_transaction())),
             "gettransactionoptions" => {
                 Ok(self.transaction_options().map_or(Value::Null, Value::Array))
             }
             "gettransactionstate" => Ok(Value::from(self.transaction_state())),
+            "getlogicalsessionid" => self.logical_session_id(),
+            "getclustertime" => self.cluster_time(),
+            "getoperationtime" => self.operation_time(),
+            "advanceclustertime" => self
+                .advance_cluster_time(first.unwrap_or(&StdClass::object(PhpArray::new())))
+                .map(|()| Value::Null),
+            "advanceoperationtime" => self
+                .advance_operation_time(first.unwrap_or(&Value::Null))
+                .map(|()| Value::Null),
             "starttransaction" => {
-                let options = match arguments.first() {
+                let options = match first {
                     Some(Value::Array(options)) => options.clone(),
                     _ => PhpArray::new(),
                 };
@@ -198,6 +485,7 @@ impl PhpObject for Session {
                 Ok(Value::Null)
             }
             "getserver" => Ok(Value::Null),
+            "isdirty" => Ok(Value::Bool(false)),
             _ => return None,
         })
     }

@@ -6,7 +6,7 @@ use php2rs_compatibility_tools::value::Thrown;
 use php2rs_ext_mongodb::driver::WriteResult;
 
 /// `MongoDB\DeleteResult`: the result of a delete.
-#[derive(Debug, Clone, PartialEq)]
+#[derive(Debug, Clone)]
 pub struct DeleteResult {
     write_result: WriteResult,
 }

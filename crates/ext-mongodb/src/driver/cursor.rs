@@ -7,115 +7,225 @@ use std::collections::VecDeque;
 use std::fmt;
 use std::sync::{Arc, Mutex, MutexGuard};
 
-use mongodb::{bson, sync};
+use mongodb::bson::{self, Bson};
+use mongodb::sync::ClientSession;
 use php2rs_compatibility_tools::value::iteration::PhpIterator;
 use php2rs_compatibility_tools::value::{Object, PhpArray, PhpObject, Thrown, Value};
 
-use super::Session;
-use super::error::from_driver_error;
+use super::{Manager, Server, Session};
 use crate::bson::{Int64, TypeMap, to_php};
 use crate::exception;
 
-/// Where a cursor's documents come from.
-pub enum Source {
-    /// Documents already read: a command's reply.
-    Batch(VecDeque<bson::Document>),
-    /// A server-side cursor.
-    Driver(sync::Cursor<bson::Document>),
-    /// A server-side cursor of a session (a `Session` object).
-    Session(sync::SessionCursor<bson::Document>, Object),
+/// libmongoc's `MONGOC_ERROR_CURSOR_INVALID_CURSOR`.
+const CURSOR_INVALID: i64 = 16;
+
+/// The session of a cursor: each getMore command must be in the session
+/// of the command that opened the cursor.
+pub enum CursorSession {
+    /// A session of the cursor alone.
+    Own(Box<ClientSession>),
+    /// The `Session` object of the execute options.
+    Given(Object),
 }
 
-impl fmt::Debug for Source {
-    fn fmt(&self, f: &mut fmt::Formatter<'_>) -> fmt::Result {
-        match self {
-            Self::Batch(batch) => write!(f, "Batch({})", batch.len()),
-            Self::Driver(_) => f.write_str("Driver"),
-            Self::Session(..) => f.write_str("Session"),
+/// How a cursor reads its next batches.
+pub struct GetMore {
+    pub manager: Manager,
+    pub database: String,
+    pub collection: String,
+    pub session: Option<CursorSession>,
+    /// The `batchSize`, or 0.
+    pub batch_size: i64,
+    /// The number of documents that the cursor can give, or 0.
+    pub limit: i64,
+    pub max_await_time_ms: Option<i64>,
+    pub comment: Option<Bson>,
+}
+
+impl GetMore {
+    /// Runs a command of the cursor on the cursor's server.
+    fn run(&mut self, command: bson::Document) -> Result<bson::Document, Thrown> {
+        let Self {
+            manager,
+            database,
+            session,
+            ..
+        } = self;
+        match session {
+            Some(CursorSession::Own(session)) => {
+                manager.run_in_session(database, command, None, session)
+            }
+            Some(CursorSession::Given(object)) => {
+                let session = object
+                    .downcast_ref::<Session>()
+                    .ok_or_else(|| exception::logic("The cursor's session is not a session"))?;
+                let reply = session
+                    .with(|session| manager.run_in_session(database, command, None, session))?;
+                session.record_reply(&reply);
+                Ok(reply)
+            }
+            None => manager.run_plain(database, command, None),
         }
     }
 }
 
-/// How far a cursor has been iterated.
-#[derive(Debug, Clone, Copy, PartialEq, Eq)]
-enum Phase {
-    /// Nothing read yet.
-    Fresh,
-    /// At the first document (`rewind()` ran).
-    First,
-    /// Past the first document: the cursor cannot rewind.
-    Advanced,
+struct State {
+    /// The documents of the current batch that are not read yet.
+    batch: VecDeque<bson::Document>,
+    /// The server's cursor id; 0 when the server has no more batches.
+    id: i64,
+    more: Option<GetMore>,
+    server: Option<Server>,
+    type_map: TypeMap,
+    /// The number of documents read.
+    count: i64,
+    /// The document at the cursor's position, and its PHP value once
+    /// `rewind()` or `next()` made it.
+    document: Option<bson::Document>,
+    current: Option<Value>,
+    /// The position, as `key()` gives it.
+    index: i64,
+    /// Whether the first document was asked for.
+    advanced: bool,
+    /// Whether the last batch is used, or a getMore command failed.
+    done: bool,
 }
 
-#[derive(Debug)]
-struct State {
-    source: Source,
-    type_map: TypeMap,
-    key: i64,
-    current: Option<Value>,
-    phase: Phase,
-    dead: bool,
+impl fmt::Debug for State {
+    fn fmt(&self, f: &mut fmt::Formatter<'_>) -> fmt::Result {
+        f.debug_struct("State")
+            .field("id", &self.id)
+            .field("batch", &self.batch.len())
+            .field("index", &self.index)
+            .field("done", &self.done)
+            .finish_non_exhaustive()
+    }
+}
+
+/// The id and the documents of a reply's `cursor` document.
+pub fn cursor_reply(reply: &bson::Document, batch: &str) -> Option<(i64, Vec<bson::Document>)> {
+    let cursor = reply.get_document("cursor").ok()?;
+    let id = match cursor.get("id") {
+        Some(Bson::Int64(id)) => *id,
+        Some(Bson::Int32(id)) => i64::from(*id),
+        _ => return None,
+    };
+    let documents = cursor
+        .get_array(batch)
+        .ok()?
+        .iter()
+        .filter_map(|document| document.as_document().cloned())
+        .collect();
+    Some((id, documents))
 }
 
 impl State {
-    fn fetch(&mut self) -> Result<(), Thrown> {
-        let document = match &mut self.source {
-            Source::Batch(batch) => batch.pop_front(),
-            Source::Driver(cursor) => cursor
-                .next()
-                .transpose()
-                .map_err(|error| from_driver_error(&error))?,
-            Source::Session(cursor, session) => {
-                let session = session
-                    .downcast_ref::<Session>()
-                    .ok_or_else(|| exception::logic("The cursor's session is not a session"))?;
-                session.with(|session| {
-                    cursor
-                        .next(session)
-                        .transpose()
-                        .map_err(|error| from_driver_error(&error))
-                })?
+    /// Moves to the next document, with one getMore command at most.
+    fn advance(&mut self) -> Result<(), Thrown> {
+        self.document = None;
+        if self.done {
+            return Err(Thrown::new(
+                exception::RUNTIME_EXCEPTION,
+                "Cannot advance a completed or failed cursor.",
+                CURSOR_INVALID,
+            ));
+        }
+        self.document = self.batch.pop_front();
+        if self.document.is_none() && self.id != 0 {
+            if let Err(thrown) = self.get_more() {
+                self.done = true;
+                return Err(thrown);
             }
+            self.document = self.batch.pop_front();
+        }
+        if self.document.is_some() {
+            self.count += 1;
+        } else if self.id == 0 {
+            self.done = true;
+        }
+        Ok(())
+    }
+
+    fn get_more(&mut self) -> Result<(), Thrown> {
+        let Some(more) = &mut self.more else {
+            self.id = 0;
+            return Ok(());
         };
-        self.current = if let Some(document) = document {
-            Some(to_php(&document, &self.type_map)?)
-        } else {
-            self.dead = true;
-            None
-        };
+        let mut command = bson::doc! { "getMore": self.id, "collection": more.collection.as_str() };
+        let mut size = more.batch_size;
+        if more.limit > 0 {
+            let remaining = more.limit - self.count;
+            size = if size == 0 {
+                remaining
+            } else {
+                size.min(remaining)
+            };
+        }
+        if size > 0 {
+            command.insert("batchSize", size);
+        }
+        if let Some(ms) = more.max_await_time_ms {
+            command.insert("maxTimeMS", ms);
+        }
+        if let Some(comment) = &more.comment {
+            command.insert("comment", comment.clone());
+        }
+        let reply = more.run(command)?;
+        let (id, documents) = cursor_reply(&reply, "nextBatch")
+            .ok_or_else(|| exception::unexpected_value("The getMore reply has no cursor"))?;
+        self.id = id;
+        self.batch = documents.into();
+        Ok(())
+    }
+
+    fn decode(&mut self) -> Result<(), Thrown> {
+        self.current = None;
+        if let Some(document) = &self.document {
+            self.current = Some(to_php(document, &self.type_map)?);
+        }
         Ok(())
     }
 
     fn rewind(&mut self) -> Result<(), Thrown> {
-        if self.phase == Phase::Advanced {
+        if !self.advanced {
+            self.advanced = true;
+            self.advance()?;
+        }
+        if self.index > 0 {
             return Err(exception::logic(
                 "Cursors cannot rewind after starting iteration",
             ));
         }
-        if self.phase == Phase::Fresh {
-            self.phase = Phase::First;
-            self.fetch()?;
-        }
-        Ok(())
+        self.decode()
     }
 
     fn next(&mut self) -> Result<(), Thrown> {
-        if self.phase == Phase::Fresh {
-            self.rewind()?;
+        self.current = None;
+        if self.advanced {
+            self.index += 1;
+        } else {
+            self.advanced = true;
         }
-        self.phase = Phase::Advanced;
-        if self.current.is_some() {
-            self.key += 1;
-            self.fetch()?;
-        }
-        Ok(())
+        self.advance()?;
+        self.decode()
     }
 }
 
-/// `MongoDB\Driver\CursorId` (ext-mongodb 2 gives an `Int64` from
-/// `getId()`; this class remains for `CursorInterface` users).
-#[derive(Debug, Clone, Copy, PartialEq, Eq)]
-pub struct CursorId(pub i64);
+impl Drop for State {
+    /// Tells the server to close a cursor that still has batches.
+    fn drop(&mut self) {
+        if self.id != 0
+            && !self.done
+            && let Some(more) = &self.more
+        {
+            let command =
+                bson::doc! { "killCursors": more.collection.as_str(), "cursors": [self.id] };
+            // The driver refuses a session for this command. PHP's
+            // extension also ignores an error here.
+            drop(more.manager.run_plain(&more.database, command, None));
+        }
+    }
+}
 
 /// `MongoDB\Driver\Cursor`.
 #[derive(Debug, Clone)]
@@ -125,31 +235,43 @@ pub struct Cursor {
         reason = "the PHP object, its `foreach` iterators and Rust iterators read one server cursor"
     )]
     state: Arc<Mutex<State>>,
-    id: i64,
 }
 
 impl Cursor {
     /// The class name.
     pub const CLASS: &'static str = "MongoDB\\Driver\\Cursor";
 
-    pub(crate) fn new(source: Source, id: i64) -> Self {
+    /// A cursor whose first batch is `batch`.
+    pub(crate) fn new(
+        batch: Vec<bson::Document>,
+        id: i64,
+        more: Option<GetMore>,
+        server: Option<Server>,
+    ) -> Self {
         #[expect(clippy::disallowed_types, reason = "see `Cursor::state`")]
         Self {
             state: Arc::new(Mutex::new(State {
-                source,
+                batch: batch.into(),
+                id,
+                more,
+                server,
                 type_map: TypeMap::default(),
-                key: 0,
+                count: 0,
+                document: None,
                 current: None,
-                phase: Phase::Fresh,
-                dead: false,
+                index: 0,
+                advanced: false,
+                done: false,
             })),
-            id,
         }
     }
 
-    /// A cursor over documents already read.
-    pub(crate) fn from_documents(documents: Vec<bson::Document>) -> Self {
-        Self::new(Source::Batch(documents.into()), 0)
+    /// Moves to the first document, as the extension does when it runs a
+    /// query (but not a command).
+    pub(crate) fn prime(&self) -> Result<(), Thrown> {
+        let mut state = self.state()?;
+        state.advanced = true;
+        state.advance()
     }
 
     fn state(&self) -> Result<MutexGuard<'_, State>, Thrown> {
@@ -180,18 +302,55 @@ impl Cursor {
     pub fn documents(&self) -> CursorIter {
         CursorIter {
             cursor: self.clone(),
-            started: false,
+            step: Step::Start,
         }
     }
 
-    /// `getId()`: the server's cursor id when the cursor was created.
+    /// `getId()`: the server's cursor id, 0 when the server has no more
+    /// batches.
     pub fn id(&self) -> Value {
-        Int64::new(self.id).object()
+        Int64::new(self.id_number()).object()
     }
 
-    /// `isDead()`: every document has been read.
+    /// `(int) $cursor->getId()`.
+    pub fn id_number(&self) -> i64 {
+        self.state().map_or(0, |state| state.id)
+    }
+
+    /// `isDead()`: every document has been read, or a read failed.
     pub fn is_dead(&self) -> bool {
-        self.state().is_ok_and(|state| state.dead)
+        self.state().is_ok_and(|state| state.done)
+    }
+
+    /// `getServer()`: the server that has the cursor.
+    pub fn server(&self) -> Option<Server> {
+        self.state().ok()?.server.clone()
+    }
+
+    /// `rewind()`.
+    pub fn rewind(&self) -> Result<(), Thrown> {
+        self.state()?.rewind()
+    }
+
+    /// `valid()`.
+    pub fn valid(&self) -> bool {
+        self.state().is_ok_and(|state| state.current.is_some())
+    }
+
+    /// `current()`.
+    pub fn current(&self) -> Option<Value> {
+        self.state().ok()?.current.clone()
+    }
+
+    /// `key()`.
+    pub fn key(&self) -> Option<i64> {
+        let state = self.state().ok()?;
+        state.current.as_ref().map(|_| state.index)
+    }
+
+    /// `next()`.
+    pub fn next(&self) -> Result<(), Thrown> {
+        self.state()?.next()
     }
 
     /// The `\Iterator` of `foreach ($cursor ...)`.
@@ -205,32 +364,41 @@ impl Cursor {
     }
 }
 
+/// Where a [`CursorIter`] is.
+#[derive(Debug, Clone, Copy, PartialEq, Eq)]
+enum Step {
+    Start,
+    Running,
+    End,
+}
+
 /// A Rust iterator over a cursor's documents (`rewind()`, then `valid()`,
 /// `current()` and `next()`).
 #[derive(Debug)]
 pub struct CursorIter {
     cursor: Cursor,
-    started: bool,
+    step: Step,
 }
 
 impl Iterator for CursorIter {
     type Item = Result<Value, Thrown>;
 
     fn next(&mut self) -> Option<Self::Item> {
-        let mut state = match self.cursor.state() {
-            Ok(state) => state,
-            Err(thrown) => return Some(Err(thrown)),
+        let moved = match self.step {
+            Step::Start => self.cursor.rewind(),
+            Step::Running => self.cursor.next(),
+            Step::End => return None,
         };
-        let step = if self.started {
-            state.next()
-        } else {
-            self.started = true;
-            state.rewind()
-        };
-        if let Err(thrown) = step {
+        self.step = Step::Running;
+        if let Err(thrown) = moved {
+            self.step = Step::End;
             return Some(Err(thrown));
         }
-        state.current.clone().map(Ok)
+        let current = self.cursor.current();
+        if current.is_none() {
+            self.step = Step::End;
+        }
+        current.map(Ok)
     }
 }
 
@@ -239,28 +407,23 @@ struct CursorIterator(Cursor);
 
 impl PhpIterator for CursorIterator {
     fn rewind(&mut self) -> Result<(), Thrown> {
-        self.0.state()?.rewind()
+        self.0.rewind()
     }
 
     fn valid(&mut self) -> Result<bool, Thrown> {
-        Ok(self.0.state()?.current.is_some())
+        Ok(self.0.valid())
     }
 
     fn current(&mut self) -> Result<Value, Thrown> {
-        Ok(self.0.state()?.current.clone().unwrap_or_default())
+        Ok(self.0.current().unwrap_or_default())
     }
 
     fn key(&mut self) -> Result<Value, Thrown> {
-        let state = self.0.state()?;
-        Ok(if state.current.is_some() {
-            Value::Int(state.key)
-        } else {
-            Value::Null
-        })
+        Ok(self.0.key().map_or(Value::Null, Value::Int))
     }
 
     fn next(&mut self) -> Result<(), Thrown> {
-        self.0.state()?.next()
+        self.0.next()
     }
 }
 
@@ -301,6 +464,7 @@ impl PhpObject for Cursor {
                 .to_array()
                 .map(|values| Value::Array(PhpArray::list(values))),
             "getid" => Ok(self.id()),
+            "getserver" => Ok(self.server().map_or(Value::Null, Value::new_object)),
             "isdead" => Ok(Value::Bool(self.is_dead())),
             "rewind" => iterator.rewind().map(|()| Value::Null),
             "valid" => iterator.valid().map(Value::Bool),

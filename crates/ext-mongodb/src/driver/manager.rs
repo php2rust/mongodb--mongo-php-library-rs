@@ -2,20 +2,24 @@
 //!
 //! Upstream: none
 
-use std::time::Duration;
+#[expect(clippy::disallowed_types, reason = "the driver's type of a predicate")]
+use std::sync::Arc;
 
+use mongodb::ServerType;
 use mongodb::bson::{self, Bson};
-use mongodb::options::{
-    Acknowledgment, ClientOptions, ReadConcernLevel, ReadPreference as DriverReadPreference,
-    SelectionCriteria,
+use mongodb::error::{Error, ErrorKind};
+use mongodb::options::{Acknowledgment, ClientOptions, ReadConcernLevel, SelectionCriteria};
+use mongodb::sync::{Client, ClientSession};
+use php2rs_compatibility_tools::value::{
+    Key, Object, PhpArray, PhpObject, Thrown, Value, numeric, ops,
 };
-use mongodb::sync::Client;
-use php2rs_compatibility_tools::value::{Key, Object, PhpArray, PhpObject, Thrown, Value, numeric};
 
 use super::bulk_write::Write;
 use super::command::object_option;
-use super::cursor::Source;
-use super::error::from_driver_error;
+use super::cursor::{CursorSession, GetMore, cursor_reply};
+use super::error::{from_driver_error, with_labels};
+use super::monitoring::{Subscriber, host_and_port};
+use super::observer::{Observer, address_name};
 use super::{
     BulkWrite, Command, Cursor, Query, ReadConcern, ReadPreference, Session, WValue, WriteConcern,
     WriteConcernError, WriteError, WriteResult,
@@ -23,8 +27,8 @@ use super::{
 use crate::bson::{TypeMap, to_php, to_php_value};
 use crate::exception;
 
-/// The commands whose reply is a cursor, which `executeCommand()`
-/// iterates.
+/// The commands whose reply is a cursor: they run in a session of their
+/// own, which the cursor keeps for its getMore commands.
 const CURSOR_COMMANDS: [&str; 5] = [
     "aggregate",
     "find",
@@ -33,6 +37,25 @@ const CURSOR_COMMANDS: [&str; 5] = [
     "listSearchIndexes",
 ];
 
+/// The commands that read and that run once more after some errors.
+const RETRYABLE_READS: [&str; 6] = [
+    "aggregate",
+    "count",
+    "distinct",
+    "find",
+    "listCollections",
+    "listIndexes",
+];
+
+/// The server errors of a read that can run once more.
+const RETRYABLE_READ_CODES: [i32; 13] = [
+    6, 7, 89, 91, 134, 189, 262, 9001, 10107, 11600, 11602, 13435, 13436,
+];
+
+/// The largest number of writes and the largest size of a write command.
+const MAX_WRITE_BATCH: usize = 100_000;
+const MAX_MESSAGE_BYTES: usize = 48_000_000 - 16_384;
+
 /// `MongoDB\Driver\Manager`: a connection pool for a connection string.
 ///
 /// Servers are selected when an operation runs, as with libmongoc, so a
@@ -40,11 +63,27 @@ const CURSOR_COMMANDS: [&str; 5] = [
 #[derive(Debug, Clone)]
 pub struct Manager {
     client: Client,
+    observer: Observer,
+    /// The server that runs the commands, if there is one only.
+    pinned: Option<String>,
     address: String,
     uri: String,
+    retry_reads: bool,
     write_concern: WriteConcern,
     read_concern: ReadConcern,
     read_preference: ReadPreference,
+}
+
+/// The commands that wait for the operation time of a session with causal
+/// consistency.
+const CAUSAL_READS: [&str; 4] = ["aggregate", "count", "distinct", "find"];
+
+/// The sizes of a cursor's batches.
+#[derive(Clone, Copy)]
+struct Batches {
+    size: i64,
+    limit: i64,
+    max_await_time_ms: Option<i64>,
 }
 
 /// The execute options: a session, and the concerns of the operation.
@@ -66,10 +105,59 @@ impl<'a> ExecuteOptions<'a> {
         })
     }
 
-    fn criteria(&self) -> Option<SelectionCriteria> {
-        self.read_preference
+    fn criteria(&self) -> Result<Option<SelectionCriteria>, Thrown> {
+        let Some(preference) = self
+            .read_preference
             .filter(|preference| preference.mode() != ReadPreference::PRIMARY)
-            .map(ReadPreference::criteria)
+        else {
+            return Ok(None);
+        };
+        if self.session.is_some_and(Session::is_in_transaction) {
+            return Err(Thrown::new(
+                exception::RUNTIME_EXCEPTION,
+                "Read preference in a transaction must be primary",
+                16,
+            ));
+        }
+        Ok(Some(preference.criteria()))
+    }
+
+    /// The checks of a write concern with a session.
+    fn check_write_concern(&self) -> Result<(), Thrown> {
+        let (Some(session), Some(concern)) = (self.session, self.write_concern) else {
+            return Ok(());
+        };
+        if !concern.is_acknowledged() {
+            return Err(exception::invalid_argument(
+                "Cannot combine \"session\" option with an unacknowledged write concern",
+            ));
+        }
+        if session.is_in_transaction() {
+            return Err(Thrown::new(
+                exception::INVALID_ARGUMENT_EXCEPTION,
+                "Cannot set write concern after starting transaction",
+                22,
+            ));
+        }
+        Ok(())
+    }
+}
+
+/// Any server at `address`.
+fn at_address(address: &str) -> SelectionCriteria {
+    let address = address.to_owned();
+    #[expect(clippy::disallowed_types, reason = "the driver's type of a predicate")]
+    SelectionCriteria::Predicate(Arc::new(move |server| {
+        address_name(server.address()) == address
+    }))
+}
+
+/// Whether a read that failed with `error` runs once more.
+fn is_retryable_read(error: &Error) -> bool {
+    match &*error.kind {
+        ErrorKind::Command(command) => RETRYABLE_READ_CODES.contains(&command.code),
+        ErrorKind::Io(_) | ErrorKind::ConnectionPoolCleared { .. } => true,
+        _ => false,
     }
 }
 
@@ -169,7 +257,7 @@ impl Manager {
             ));
         }
         let full_uri = with_uri_options(uri, uri_options);
-        let options = ClientOptions::parse(full_uri.as_str())
+        let mut options = ClientOptions::parse(full_uri.as_str())
             .run()
             .map_err(|error| {
                 exception::invalid_argument(format!(
@@ -210,29 +298,24 @@ impl Manager {
                         _ => ReadConcern::LOCAL,
                     }))
                 });
-        let address = options.hosts.first().map_or_default(ToString::to_string);
+        let address = options.hosts.first().map_or_default(address_name);
         let read_preference = match &options.selection_criteria {
             Some(SelectionCriteria::ReadPreference(preference)) => {
-                ReadPreference::new(match preference {
-                    DriverReadPreference::PrimaryPreferred { .. } => {
-                        ReadPreference::PRIMARY_PREFERRED
-                    }
-                    DriverReadPreference::Secondary { .. } => ReadPreference::SECONDARY,
-                    DriverReadPreference::SecondaryPreferred { .. } => {
-                        ReadPreference::SECONDARY_PREFERRED
-                    }
-                    DriverReadPreference::Nearest { .. } => ReadPreference::NEAREST,
-                    // Primary, and modes added later.
-                    _ => ReadPreference::PRIMARY,
-                })?
+                ReadPreference::from_driver(preference)
             }
             _ => ReadPreference::default(),
         };
+        let retry_reads = options.retry_reads.unwrap_or(true);
+        let observer = Observer::default();
+        observer.install(&mut options);
         let client = Client::with_options(options).map_err(|error| from_driver_error(&error))?;
         Ok(Self {
             client,
+            observer,
+            pinned: None,
             address,
             uri: uri.to_owned(),
+            retry_reads,
             write_concern,
             read_concern,
             read_preference,
@@ -259,27 +342,146 @@ impl Manager {
         &self.read_preference
     }
 
-    /// `startSession($options)`.
-    pub fn start_session(&self) -> Result<Session, Thrown> {
-        self.client
-            .start_session()
-            .run()
-            .map(Session::new)
-            .map_err(|error| from_driver_error(&error))
+    /// `addSubscriber($subscriber)`: the subscriber receives the command
+    /// events of this manager.
+    pub fn add_subscriber(&self, subscriber: Subscriber) -> Result<(), Thrown> {
+        self.observer.add_subscriber(subscriber)
     }
 
-    /// `selectServer()`: the server the operations of a read preference
-    /// use, checking the connection with a `ping`.
-    pub fn select_server(&self) -> Result<Server, Thrown> {
-        let reply = self
-            .client
+    /// `removeSubscriber($subscriber)`.
+    pub fn remove_subscriber(&self, subscriber: &Subscriber) -> Result<(), Thrown> {
+        self.observer.remove_subscriber(subscriber)
+    }
+
+    /// `startSession($options)`.
+    pub fn start_session(&self, options: &PhpArray) -> Result<Session, Thrown> {
+        Session::start(&self.client, self.observer.clone(), options)
+    }
+
+    /// `getServers()`: the servers that the manager knows. It knows none
+    /// before its first operation.
+    pub fn servers(&self) -> Result<Vec<Server>, Thrown> {
+        Ok(self
+            .observer
+            .servers()?
+            .into_iter()
+            .map(|server| self.server(server.address, server.server_type))
+            .collect())
+    }
+
+    /// The server at `address`.
+    fn server(&self, address: String, server_type: ServerType) -> Server {
+        Server {
+            manager: Self {
+                pinned: Some(address.clone()),
+                ..self.clone()
+            },
+            address,
+            server_type,
+        }
+    }
+
+    /// The server at `address`, with the type that the manager knows.
+    fn known_server(&self, address: String) -> Result<Server, Thrown> {
+        let server_type = self
+            .observer
+            .servers()?
+            .into_iter()
+            .find(|server| server.address == address)
+            .map_or(ServerType::Unknown, |server| server.server_type);
+        Ok(self.server(address, server_type))
+    }
+
+    /// `selectServer($readPreference)`: a server for the read preference
+    /// (default: primary). The connection is made if there is none.
+    pub fn select_server(
+        &self,
+        read_preference: Option<&ReadPreference>,
+    ) -> Result<Server, Thrown> {
+        if let Some(address) = &self.pinned {
+            return self.known_server(address.clone());
+        }
+        let criteria = read_preference
+            .filter(|preference| preference.mode() != ReadPreference::PRIMARY)
+            .map(ReadPreference::criteria);
+        self.client
             .database("admin")
             .run_command(bson::doc! { "hello": 1 })
+            .optional(criteria, |action, criteria| {
+                action.selection_criteria(criteria)
+            })
             .run()
             .map_err(|error| from_driver_error(&error))?;
-        Ok(Server {
-            address: self.address.clone(),
-            info: reply,
+        let address = self
+            .observer
+            .last_address()?
+            .unwrap_or_else(|| self.address.clone());
+        self.known_server(address)
+    }
+
+    /// The criteria of a command: the given ones, or the pinned server.
+    fn criteria(&self, criteria: Option<SelectionCriteria>) -> Option<SelectionCriteria> {
+        self.pinned.as_deref().map(at_address).or(criteria)
+    }
+
+    /// Runs `command` in no session of the caller.
+    pub(crate) fn run_plain(
+        &self,
+        database: &str,
+        command: bson::Document,
+        criteria: Option<SelectionCriteria>,
+    ) -> Result<bson::Document, Thrown> {
+        self.retry(&command, |command| {
+            self.client
+                .database(database)
+                .run_command(command)
+                .optional(self.criteria(criteria.clone()), |action, criteria| {
+                    action.selection_criteria(criteria)
+                })
+                .run()
+        })
+    }
+
+    /// Runs `command` in `session`.
+    pub(crate) fn run_in_session(
+        &self,
+        database: &str,
+        command: bson::Document,
+        criteria: Option<SelectionCriteria>,
+        session: &mut ClientSession,
+    ) -> Result<bson::Document, Thrown> {
+        self.retry(&command, |command| {
+            self.client
+                .database(database)
+                .run_command(command)
+                .optional(self.criteria(criteria.clone()), |action, criteria| {
+                    action.selection_criteria(criteria)
+                })
+                .session(&mut *session)
+                .run()
+        })
+    }
+
+    /// Runs `run` and calls the subscribers. A read runs once more after
+    /// a network error or an error of a server that changes its state.
+    fn retry(
+        &self,
+        command: &bson::Document,
+        mut run: impl FnMut(bson::Document) -> Result<bson::Document, Error>,
+    ) -> Result<bson::Document, Thrown> {
+        let retryable = self.retry_reads
+            && !command.contains_key("autocommit")
+            && command
+                .keys()
+                .next()
+                .is_some_and(|name| RETRYABLE_READS.contains(&name.as_str()))
+            && !has_write_stage(command);
+        self.observer.observe(|| {
+            match run(command.clone()) {
+                Err(error) if retryable && is_retryable_read(&error) => run(command.clone()),
+                result => result,
+            }
+            .map_err(|error| from_driver_error(&error))
         })
     }
 
@@ -290,60 +492,96 @@ impl Manager {
         command: bson::Document,
         options: &ExecuteOptions<'_>,
     ) -> Result<bson::Document, Thrown> {
-        let db = self.client.database(database);
-        let criteria = options.criteria();
-        let action = db
-            .run_command(command)
-            .optional(criteria, |action, criteria| {
-                action.selection_criteria(criteria)
-            });
-        match options.session {
-            Some(session) => session.with(|session| {
-                action
-                    .session(session)
-                    .run()
-                    .map_err(|error| from_driver_error(&error))
-            }),
-            None => action.run().map_err(|error| from_driver_error(&error)),
-        }
+        let criteria = options.criteria()?;
+        let Some(session) = options.session else {
+            return self.run_plain(database, command, criteria);
+        };
+        let reply =
+            session.with(|session| self.run_in_session(database, command, criteria, session))?;
+        session.record_reply(&reply);
+        Ok(reply)
     }
 
-    /// Runs a command whose reply is a cursor.
+    /// Runs a command that can open a cursor: its session and its server
+    /// are kept for the getMore commands.
     fn run_cursor(
         &self,
         database: &str,
         command: bson::Document,
-        batch_size: Option<u32>,
-        max_await_time_ms: Option<i64>,
+        batches: Batches,
         options: &ExecuteOptions<'_>,
         session_object: Option<Object>,
     ) -> Result<Cursor, Thrown> {
-        let db = self.client.database(database);
         let comment = command.get("comment").cloned();
-        let mut action = db.run_cursor_command(command);
-        if let Some(criteria) = options.criteria() {
-            action = action.selection_criteria(criteria);
-        }
-        if let Some(size) = batch_size {
-            action = action.batch_size(size);
-        }
-        if let Some(ms) = max_await_time_ms.and_then(|ms| u64::try_from(ms).ok()) {
-            action = action.max_time(Duration::from_millis(ms));
-        }
-        if let Some(comment) = comment {
-            action = action.comment(comment);
-        }
-        if let (Some(session), Some(object)) = (options.session, session_object) {
-            let cursor = session.with(|session| {
-                action
-                    .session(session)
+        let criteria = options.criteria()?;
+        let (reply, session, address) =
+            if let (Some(session), Some(object)) = (options.session, session_object) {
+                let (reply, address) = session.with(|session| {
+                    self.observer.watch_session(session.id())?;
+                    let reply = self.run_in_session(database, command, criteria, session);
+                    Ok((reply?, self.observer.session_address(session.id())?))
+                })?;
+                session.record_reply(&reply);
+                (reply, CursorSession::Given(object), address)
+            } else {
+                let mut session = self
+                    .client
+                    .start_session()
+                    .causal_consistency(false)
                     .run()
-                    .map_err(|error| from_driver_error(&error))
-            })?;
-            Ok(Cursor::new(Source::Session(cursor, object), 0))
+                    .map_err(|error| from_driver_error(&error))?;
+                self.observer.watch_session(session.id())?;
+                let reply = self.run_in_session(database, command, criteria, &mut session);
+                let address = self.observer.session_address(session.id())?;
+                (reply?, CursorSession::Own(Box::new(session)), address)
+            };
+        check_write_concern_error(&reply)?;
+        let server = self.known_server(
+            address
+                .or_else(|| self.pinned.clone())
+                .unwrap_or_else(|| self.address.clone()),
+        )?;
+        let Some((id, documents)) = cursor_reply(&reply, "firstBatch") else {
+            return Ok(Cursor::new(vec![reply], 0, None, Some(server)));
+        };
+        let collection = reply
+            .get_document("cursor")
+            .ok()
+            .and_then(|cursor| cursor.get_str("ns").ok())
+            .and_then(|namespace| namespace.split_once('.'))
+            .map_or_default(|(_, collection)| collection.to_owned());
+        // In a transaction the driver selects the server.
+        let manager = if options.session.is_some_and(Session::is_in_transaction) {
+            self.clone()
         } else {
-            let cursor = action.run().map_err(|error| from_driver_error(&error))?;
-            Ok(Cursor::new(Source::Driver(cursor), 0))
+            server.manager.clone()
+        };
+        let more = (id != 0).then(|| GetMore {
+            manager,
+            database: database.to_owned(),
+            collection,
+            session: Some(session),
+            batch_size: batches.size,
+            limit: batches.limit,
+            max_await_time_ms: batches.max_await_time_ms,
+            comment,
+        });
+        Ok(Cursor::new(documents, id, more, Some(server)))
+    }
+
+    /// Adds the operation time that a read in a session waits for.
+    fn add_cluster_time(command: &mut bson::Document, options: &ExecuteOptions<'_>) {
+        let reads = command
+            .keys()
+            .next()
+            .is_some_and(|name| CAUSAL_READS.contains(&name.as_str()));
+        if reads && let Some(time) = options.session.and_then(Session::after_cluster_time) {
+            let mut concern = command
+                .get_document("readConcern")
+                .cloned()
+                .unwrap_or_default();
+            concern.insert("afterClusterTime", time);
+            command.insert("readConcern", concern);
         }
     }
 
@@ -356,36 +594,50 @@ impl Manager {
         options: &PhpArray,
     ) -> Result<Cursor, Thrown> {
         let parsed = ExecuteOptions::parse(options)?;
+        parsed.check_write_concern()?;
         let mut document = command.document().clone();
+        if document.is_empty() {
+            return Err(Thrown::new(
+                exception::INVALID_ARGUMENT_EXCEPTION,
+                "Empty command document",
+                22,
+            ));
+        }
         if let Some(concern) = parsed.write_concern {
             document.insert("writeConcern", concern.to_document());
         }
         if let Some(concern) = parsed.read_concern.filter(|concern| !concern.is_default()) {
             document.insert("readConcern", concern.to_document());
         }
+        Self::add_cluster_time(&mut document, &parsed);
         let name = document.keys().next().cloned().unwrap_or_default();
-        let explain = document.contains_key("explain");
-        if CURSOR_COMMANDS.contains(&name.as_str()) && !explain {
-            let batch_size = document
-                .get_document("cursor")
-                .ok()
-                .and_then(|cursor| u32::try_from(reply_int(cursor, "batchSize")).ok())
-                .filter(|size| *size > 0);
+        if CURSOR_COMMANDS.contains(&name.as_str()) {
+            let batches = Batches {
+                size: document
+                    .get_document("cursor")
+                    .map_or(0, |cursor| reply_int(cursor, "batchSize")),
+                limit: 0,
+                max_await_time_ms: command.max_await_time_ms(),
+            };
             return self.run_cursor(
                 database,
                 document,
-                batch_size,
-                command.max_await_time_ms(),
+                batches,
                 &parsed,
                 session_object(options),
             );
         }
         let reply = self.run(database, document, &parsed)?;
-        Ok(Cursor::from_documents(vec![reply]))
+        check_write_concern_error(&reply)?;
+        let server = self
+            .observer
+            .last_address()?
+            .map(|address| self.known_server(address))
+            .transpose()?;
+        Ok(Cursor::new(vec![reply], 0, None, server))
     }
 
-    /// `executeReadCommand()`, `executeWriteCommand()` and
-    /// `executeReadWriteCommand()` run as `executeCommand()`.
+    /// `executeQuery($namespace, $query, $options)`.
     pub fn execute_query(
         &self,
         namespace: &str,
@@ -394,14 +646,17 @@ impl Manager {
     ) -> Result<Cursor, Thrown> {
         let (database, collection) = split_namespace(namespace)?;
         let parsed = ExecuteOptions::parse(options)?;
-        self.run_cursor(
-            database,
-            query.command(collection),
-            query.batch_size(),
-            query.max_await_time_ms(),
-            &parsed,
-            session_object(options),
-        )
+        let mut command = query.command(collection);
+        Self::add_cluster_time(&mut command, &parsed);
+        let batches = Batches {
+            size: query.batch_size(),
+            limit: query.limit(),
+            max_await_time_ms: query.max_await_time_ms(),
+        };
+        let cursor =
+            self.run_cursor(database, command, batches, &parsed, session_object(options))?;
+        cursor.prime()?;
+        Ok(cursor)
     }
 
     /// `executeBulkWrite($namespace, $bulk, $options)`: the writes, as
@@ -425,25 +680,32 @@ impl Manager {
             ));
         }
         let parsed = ExecuteOptions::parse(options)?;
+        parsed.check_write_concern()?;
+        let in_transaction = parsed.session.is_some_and(Session::is_in_transaction);
         let write_concern = parsed.write_concern.unwrap_or(&self.write_concern);
+        let acknowledged = write_concern.is_acknowledged();
+        if !acknowledged
+            && bulk.writes.iter().any(
+                |write| matches!(write, Write::Update(w) | Write::Delete(w) if w.contains_key("collation")),
+            )
+        {
+            return Err(Thrown::new(
+                exception::INVALID_ARGUMENT_EXCEPTION,
+                "Cannot set collation for unacknowledged writes",
+                22,
+            ));
+        }
         let mut result = WriteResult {
-            acknowledged: write_concern.is_acknowledged(),
+            acknowledged,
             ..WriteResult::default()
         };
         let mut start = 0;
         while start < bulk.writes.len() {
             let kind = bulk.writes[start].kind();
-            let end = bulk.writes[start..]
-                .iter()
-                .position(|write| write.kind() != kind)
-                .map_or(bulk.writes.len(), |length| start + length);
+            let end = batch_end(&bulk.writes, start);
             let statements: Vec<Bson> = bulk.writes[start..end]
                 .iter()
-                .map(|write| match write {
-                    Write::Insert(document) | Write::Update(document) | Write::Delete(document) => {
-                        Bson::Document(document.clone())
-                    }
-                })
+                .map(|write| Bson::Document(write.document().clone()))
                 .collect();
             let field = match kind {
                 "insert" => "documents",
@@ -452,7 +714,7 @@ impl Manager {
             };
             let mut command =
                 bson::doc! { kind: collection, field: statements, "ordered": bulk.ordered };
-            if !write_concern.is_default() {
+            if !write_concern.is_default() && !in_transaction {
                 command.insert("writeConcern", write_concern.to_document());
             }
             if let Some(bypass) = bulk.bypass_document_validation.filter(|_| kind != "delete") {
@@ -464,7 +726,10 @@ impl Manager {
             if let Some(let_) = bulk.let_.as_ref().filter(|_| kind != "insert") {
                 command.insert("let", let_.clone());
             }
-            let reply = self.run(database, command, &parsed)?;
+            let reply = match self.run(database, command, &parsed) {
+                Ok(reply) => reply,
+                Err(thrown) => return Err(command_failed(thrown, result)),
+            };
             merge_reply(
                 &mut result,
                 kind,
@@ -476,6 +741,9 @@ impl Manager {
             }
             start = end;
         }
+        if let Some(address) = self.observer.last_address()? {
+            result.server = Some(self.known_server(address)?);
+        }
         if !result.write_errors.is_empty() || result.write_concern_error.is_some() {
             return Err(bulk_write_exception(result));
         }
@@ -486,6 +754,96 @@ impl Manager {
     pub fn object(self) -> Value {
         Value::new_object(self)
     }
+}
+
+/// The end of the write command that starts at `start`: writes of one
+/// kind, in the limits of a command.
+fn batch_end(writes: &[Write], start: usize) -> usize {
+    let kind = writes[start].kind();
+    let mut bytes = 0_usize;
+    writes[start..]
+        .iter()
+        .take(MAX_WRITE_BATCH)
+        .enumerate()
+        .take_while(|(index, write)| {
+            bytes = bytes.saturating_add(write.size());
+            write.kind() == kind && (*index == 0 || bytes <= MAX_MESSAGE_BYTES)
+        })
+        .last()
+        .map_or(start + 1, |(index, _)| start + index + 1)
+}
+
+/// Whether an `aggregate` command writes (`$merge` or `$out`).
+fn has_write_stage(command: &bson::Document) -> bool {
+    command
+        .get_array("pipeline")
+        .ok()
+        .and_then(|pipeline| pipeline.last())
+        .and_then(Bson::as_document)
+        .is_some_and(|stage| stage.contains_key("$merge") || stage.contains_key("$out"))
+}
+
+/// The labels of a reply.
+fn reply_labels(reply: &bson::Document) -> Vec<String> {
+    reply
+        .get_array("errorLabels")
+        .map_or_default(Vec::as_slice)
+        .iter()
+        .filter_map(|label| label.as_str().map(str::to_owned))
+        .collect()
+}
+
+/// The `CommandException` of a reply with a write concern error.
+fn check_write_concern_error(reply: &bson::Document) -> Result<(), Thrown> {
+    let Ok(error) = reply.get_document("writeConcernError") else {
+        return Ok(());
+    };
+    let thrown = exception::command(
+        format!(
+            "Write Concern error: {}",
+            error.get_str("errmsg").unwrap_or_default()
+        ),
+        reply_int(error, "code"),
+        to_php(reply, &TypeMap::default())?,
+    );
+    Err(with_labels(thrown, reply_labels(reply)))
+}
+
+/// The `BulkWriteException` of a write command that failed as a whole:
+/// with the server's message, or after the exception of another error.
+fn command_failed(thrown: Thrown, result: WriteResult) -> Thrown {
+    let labels: Vec<String> = match thrown.property("errorLabels") {
+        Some(Value::Array(labels)) => labels
+            .values()
+            .filter_map(|label| ops::to_string(label).ok())
+            .map(|label| label.to_string_lossy().into_owned())
+            .collect(),
+        _ => Vec::new(),
+    };
+    let server = exception::is_a(&thrown.class, exception::SERVER_EXCEPTION);
+    if !server && exception::is_a(&thrown.class, exception::INVALID_ARGUMENT_EXCEPTION) {
+        return thrown;
+    }
+    let result = Value::new_object(result);
+    let failed = if server {
+        Thrown::new(
+            exception::BULK_WRITE_EXCEPTION,
+            thrown.message.clone(),
+            thrown.code,
+        )
+    } else {
+        Thrown::new(
+            exception::BULK_WRITE_EXCEPTION,
+            format!(
+                "Bulk write failed due to previous {}: {}",
+                thrown.class,
+                thrown.message.to_string_lossy()
+            ),
+            thrown.code,
+        )
+        .append_previous(thrown)
+    };
+    with_labels(failed, labels).with_property("writeResult", result)
 }
 
 /// Adds the counts and errors of a write command's `reply` to `result`;
@@ -517,6 +875,7 @@ fn merge_reply(
         }
         _ => result.deleted += n,
     }
+    result.labels.extend(reply_labels(reply));
     if let Ok(errors) = reply.get_array("writeErrors") {
         for error in errors {
             if let Bson::Document(error) = error {
@@ -554,14 +913,11 @@ fn bulk_write_exception(result: WriteResult) -> Thrown {
         [] => {
             let error = result.write_concern_error.as_ref();
             (
-                format!(
-                    "Write Concern error: {}",
-                    error.map_or("", |error| error.message.as_str())
-                ),
+                error.map_or_default(|error| error.message.clone()),
                 error.map_or(0, |error| error.code),
             )
         }
-        errors => (
+        errors @ [first, ..] => (
             format!(
                 "Multiple write errors: {}",
                 errors
@@ -570,11 +926,14 @@ fn bulk_write_exception(result: WriteResult) -> Thrown {
                     .collect::<Vec<_>>()
                     .join(", ")
             ),
-            0,
+            first.code,
         ),
     };
-    Thrown::new(exception::BULK_WRITE_EXCEPTION, message, code)
-        .with_property("writeResult", Value::new_object(result))
+    with_labels(
+        Thrown::new(exception::BULK_WRITE_EXCEPTION, message, code),
+        result.labels.iter().cloned(),
+    )
+    .with_property("writeResult", Value::new_object(result))
 }
 
 /// Sets an option of a driver action when `value` is set.
@@ -603,63 +962,107 @@ impl PhpObject for Manager {
             "getwriteconcern" => self.write_concern.clone().object(),
             "getreadconcern" => self.read_concern.clone().object(),
             "getreadpreference" => self.read_preference.clone().object(),
+            "getservers" => {
+                return Some(self.servers().map(|servers| {
+                    Value::Array(PhpArray::list(servers.into_iter().map(Value::new_object)))
+                }));
+            }
             _ => return None,
         }))
     }
 }
 
-/// `MongoDB\Driver\Server`: a server of the topology, as `selectServer()`
-/// found it.
+/// `MongoDB\Driver\Server`: a server of the topology. The operations run
+/// on the server through [`Server::manager()`].
 #[derive(Debug, Clone)]
 pub struct Server {
+    manager: Manager,
     address: String,
-    info: bson::Document,
+    server_type: ServerType,
 }
 
 impl Server {
     /// The class name.
     pub const CLASS: &'static str = "MongoDB\\Driver\\Server";
+    /// `Server::TYPE_UNKNOWN`.
+    pub const TYPE_UNKNOWN: i64 = 0;
     /// `Server::TYPE_STANDALONE`.
     pub const TYPE_STANDALONE: i64 = 1;
-    /// `Server::TYPE_RS_PRIMARY`.
-    pub const TYPE_RS_PRIMARY: i64 = 4;
     /// `Server::TYPE_MONGOS`.
     pub const TYPE_MONGOS: i64 = 2;
+    /// `Server::TYPE_POSSIBLE_PRIMARY`.
+    pub const TYPE_POSSIBLE_PRIMARY: i64 = 3;
+    /// `Server::TYPE_RS_PRIMARY`.
+    pub const TYPE_RS_PRIMARY: i64 = 4;
+    /// `Server::TYPE_RS_SECONDARY`.
+    pub const TYPE_RS_SECONDARY: i64 = 5;
+    /// `Server::TYPE_RS_ARBITER`.
+    pub const TYPE_RS_ARBITER: i64 = 6;
+    /// `Server::TYPE_RS_OTHER`.
+    pub const TYPE_RS_OTHER: i64 = 7;
+    /// `Server::TYPE_RS_GHOST`.
+    pub const TYPE_RS_GHOST: i64 = 8;
+    /// `Server::TYPE_LOAD_BALANCER`.
+    pub const TYPE_LOAD_BALANCER: i64 = 9;
+
+    /// A manager whose operations all run on this server.
+    pub const fn manager(&self) -> &Manager {
+        &self.manager
+    }
 
     /// `getHost()`.
     pub fn host(&self) -> &str {
-        self.address
-            .rsplit_once(':')
-            .map_or(self.address.as_str(), |(host, _)| host)
+        host_and_port(&self.address).0
     }
 
     /// `getPort()`.
     pub fn port(&self) -> i64 {
-        self.address
-            .rsplit_once(':')
-            .and_then(|(_, port)| port.parse().ok())
-            .unwrap_or(27017)
+        host_and_port(&self.address).1
     }
 
     /// `getType()`.
-    pub fn server_type(&self) -> i64 {
-        if self.info.get_str("msg").ok() == Some("isdbgrid") {
-            Self::TYPE_MONGOS
-        } else if self.info.contains_key("setName") {
-            Self::TYPE_RS_PRIMARY
-        } else {
-            Self::TYPE_STANDALONE
+    pub const fn server_type(&self) -> i64 {
+        match self.server_type {
+            ServerType::Standalone => Self::TYPE_STANDALONE,
+            ServerType::Mongos => Self::TYPE_MONGOS,
+            ServerType::RsPrimary => Self::TYPE_RS_PRIMARY,
+            ServerType::RsSecondary => Self::TYPE_RS_SECONDARY,
+            ServerType::RsArbiter => Self::TYPE_RS_ARBITER,
+            ServerType::RsOther => Self::TYPE_RS_OTHER,
+            ServerType::RsGhost => Self::TYPE_RS_GHOST,
+            ServerType::LoadBalancer => Self::TYPE_LOAD_BALANCER,
+            _ => Self::TYPE_UNKNOWN,
         }
+    }
+
+    /// `isSecondary()`.
+    pub const fn is_secondary(&self) -> bool {
+        matches!(self.server_type, ServerType::RsSecondary)
+    }
+
+    /// The server's `hello` reply.
+    fn hello(&self) -> Result<bson::Document, Thrown> {
+        self.manager
+            .client
+            .database("admin")
+            .run_command(bson::doc! { "hello": 1 })
+            .selection_criteria(at_address(&self.address))
+            .run()
+            .map_err(|error| from_driver_error(&error))
     }
 
     /// `getInfo()`: the server's `hello` reply.
     pub fn info(&self) -> Result<Value, Thrown> {
-        to_php(&self.info, &TypeMap::all_arrays())
+        to_php(&self.hello()?, &TypeMap::all_arrays())
     }
 
-    /// `getMaxWireVersion`: the newest wire protocol the server speaks.
-    pub fn max_wire_version(&self) -> i64 {
-        reply_int(&self.info, "maxWireVersion")
+    /// The oldest and the newest wire version that the server has.
+    pub fn wire_versions(&self) -> Result<(i64, i64), Thrown> {
+        let hello = self.hello()?;
+        Ok((
+            reply_int(&hello, "minWireVersion"),
+            reply_int(&hello, "maxWireVersion"),
+        ))
     }
 }
 
@@ -669,10 +1072,14 @@ impl PhpObject for Server {
     }
 
     fn properties(&self) -> PhpArray {
+        let is = |server_type| Value::Bool(self.server_type == server_type);
         PhpArray::from_iter([
             ("host", Value::from(self.host())),
             ("port", Value::Int(self.port())),
             ("type", Value::Int(self.server_type())),
+            ("is_primary", is(ServerType::RsPrimary)),
+            ("is_secondary", is(ServerType::RsSecondary)),
+            ("is_arbiter", is(ServerType::RsArbiter)),
         ])
     }
 
@@ -682,6 +1089,9 @@ impl PhpObject for Server {
             "getport" => Ok(Value::Int(self.port())),
             "gettype" => Ok(Value::Int(self.server_type())),
             "getinfo" => self.info(),
+            "isprimary" => Ok(Value::Bool(self.server_type == ServerType::RsPrimary)),
+            "issecondary" => Ok(Value::Bool(self.is_secondary())),
+            "isarbiter" => Ok(Value::Bool(self.server_type == ServerType::RsArbiter)),
             _ => return None,
         })
     }

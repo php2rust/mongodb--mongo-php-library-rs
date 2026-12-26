@@ -6,7 +6,7 @@ use php2rs_compatibility_tools::value::{PhpArray, Thrown};
 use php2rs_ext_mongodb::driver::WriteResult;
 
 /// `MongoDB\InsertManyResult`: the result of `insertMany()`.
-#[derive(Debug, Clone, PartialEq)]
+#[derive(Debug, Clone)]
 pub struct InsertManyResult {
     write_result: WriteResult,
     inserted_ids: PhpArray,

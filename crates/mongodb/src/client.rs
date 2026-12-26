@@ -232,7 +232,7 @@ impl Client {
     }
 
     /// `startSession($options)`.
-    pub fn start_session(&self) -> Result<Session, Thrown> {
-        self.manager.start_session()
+    pub fn start_session(&self, options: &PhpArray) -> Result<Session, Thrown> {
+        self.manager.start_session(options)
     }
 }

@@ -7,6 +7,8 @@ mod command;
 mod cursor;
 mod error;
 mod manager;
+pub mod monitoring;
+mod observer;
 mod query;
 mod read_concern;
 mod read_preference;
@@ -16,7 +18,8 @@ mod write_result;
 
 pub use bulk_write::BulkWrite;
 pub use command::Command;
-pub use cursor::{Cursor, CursorId};
+pub use cursor::Cursor;
+pub use error::has_error_label;
 pub use manager::{Manager, Server};
 pub use query::Query;
 pub use read_concern::ReadConcern;
