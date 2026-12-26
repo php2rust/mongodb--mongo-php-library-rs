@@ -16,6 +16,7 @@ mod registry;
 mod scalars;
 mod type_map;
 mod utc_date_time;
+mod vector;
 
 pub use binary::Binary;
 pub(crate) use decode::{to_php, to_php_value};
@@ -28,6 +29,7 @@ pub use scalars::{
 };
 pub use type_map::{TypeMap, TypeMapEntry};
 pub use utc_date_time::UtcDateTime;
+pub use vector::VectorType;
 
 /// `MongoDB\BSON\Type`, the interface of every BSON class.
 pub const TYPE: &str = "MongoDB\\BSON\\Type";
