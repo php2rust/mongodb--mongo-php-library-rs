@@ -20,6 +20,7 @@ use crate::model::{AutoEncryptionOptions, DatabaseInfo, DriverOptions, register_
 use crate::operation::{
     ClientBulkWriteCommand, DropDatabase, ListDatabaseNames, ListDatabases, Watch,
 };
+use crate::overrides::{ClientOverrides, Overridden};
 use crate::{ChangeStream, ClientBulkWrite};
 
 /// The argument of [`Client::bulk_write`].
@@ -49,6 +50,7 @@ pub struct Client {
     read_concern: ReadConcern,
     read_preference: ReadPreference,
     write_concern: WriteConcern,
+    overrides: Overridden<dyn ClientOverrides>,
 }
 
 impl Client {
@@ -77,7 +79,16 @@ impl Client {
             manager,
             uri: uri.unwrap_or(Self::DEFAULT_URI).to_owned(),
             driver_options,
+            overrides: Overridden::default(),
         })
+    }
+
+    /// `class Child extends Client` with the methods of `overrides` in the
+    /// place of the class's own.
+    #[must_use]
+    pub fn with_overrides(mut self, overrides: impl ClientOverrides + 'static) -> Self {
+        self.overrides = Overridden::<dyn ClientOverrides>::new(overrides);
+        self
     }
 
     /// `__debugInfo()`.
@@ -142,6 +153,12 @@ impl Client {
 
     /// `dropDatabase($databaseName, $options)`.
     pub fn drop_database(&self, database_name: &str, options: &PhpArray) -> Result<(), Thrown> {
+        if let Some(answer) = self
+            .overrides
+            .ask(|overrides| overrides.drop_database(database_name, options))
+        {
+            return answer;
+        }
         DropDatabase::new(database_name, &self.inherit_write_concern(options))?
             .execute(&self.manager)
     }
@@ -185,6 +202,12 @@ impl Client {
         collection_name: &str,
         options: &PhpArray,
     ) -> Result<Collection, Thrown> {
+        if let Some(answer) = self
+            .overrides
+            .ask(|overrides| overrides.get_collection(database_name, collection_name, options))
+        {
+            return answer;
+        }
         Collection::new(
             self.manager.clone(),
             database_name,
@@ -199,6 +222,12 @@ impl Client {
         database_name: &str,
         options: &PhpArray,
     ) -> Result<Database, Thrown> {
+        if let Some(answer) = self
+            .overrides
+            .ask(|overrides| overrides.get_database(database_name, options))
+        {
+            return answer;
+        }
         Database::new(
             self.manager.clone(),
             database_name,
@@ -252,11 +281,23 @@ impl Client {
 
     /// `listDatabaseNames($options)`.
     pub fn list_database_names(&self, options: &PhpArray) -> Result<Vec<Value>, Thrown> {
+        if let Some(answer) = self
+            .overrides
+            .ask(|overrides| overrides.list_database_names(options))
+        {
+            return answer;
+        }
         ListDatabaseNames::new(options)?.execute(&self.manager)
     }
 
     /// `listDatabases($options)`.
     pub fn list_databases(&self, options: &PhpArray) -> Result<Vec<DatabaseInfo>, Thrown> {
+        if let Some(answer) = self
+            .overrides
+            .ask(|overrides| overrides.list_databases(options))
+        {
+            return answer;
+        }
         ListDatabases::new(options)?.execute(&self.manager)
     }
 

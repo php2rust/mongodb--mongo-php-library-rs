@@ -26,6 +26,7 @@ official crate `mongodb` 3.11.
 | 7 | Loggers (`add_logger()`), global subscribers, and the aliases of the GridFS stream wrapper belong to the PHP request. | They belong to the thread. | A Rust program has many threads and no request. | `psr_log_adapter_test.rs`, `stream_wrapper_functional_test.rs` |
 | 8 | An exception of a GridFS stream that closes at the end of the script is an error of PHP. | A stream that is dropped without `fclose()` loses its exception. | Rust's `Drop` cannot return an error. | None |
 | 9 | The message of a `TypeError` ends with ", called in FILE on line N". | It does not have this part. | A Rust function does not know the file of its caller in PHP. | None |
+| 27 | A project can extend `Client`, `Database`, `Collection` and `Bucket`, and override all their methods. | `with_overrides()` replaces the methods of `ClientOverrides`, `DatabaseOverrides` and `CollectionOverrides`: not `aggregate()`, `explain()`, `watch()`, `bulkWrite()` of a client, and the methods that only give a property. A `Bucket` can get other collections (`with_collections()`). | Rust has no class inheritance. | `overrides_test.rs` |
 
 ## ext-mongodb
 

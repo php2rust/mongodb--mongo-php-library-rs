@@ -14,7 +14,7 @@ use php2rs_compatibility_tools::value::{Object, PhpArray, PhpObject, Thrown, Val
 
 use super::observer::Operation;
 use super::{Manager, Server, Session};
-use crate::bson::{Int64, TypeMap, to_php};
+use crate::bson::{Int64, TypeMap, from_php, to_php};
 use crate::exception;
 
 /// libmongoc's `MONGOC_ERROR_CURSOR_INVALID_CURSOR`.
@@ -277,6 +277,15 @@ impl Cursor {
                 failure: None,
             })),
         }
+    }
+
+    /// A cursor over these documents, without a server: the answer of a
+    /// child class of `MongoDB\Collection` that overrides `find()`.
+    pub fn from_documents(documents: &[Value]) -> Result<Self, Thrown> {
+        let documents = documents.iter().map(from_php).collect::<Result<_, _>>()?;
+        let cursor = Self::new(documents, 0, None, None);
+        cursor.prime()?;
+        Ok(cursor)
     }
 
     /// Moves to the first document, as the extension does when it runs a

@@ -150,6 +150,14 @@ impl Bucket {
         })
     }
 
+    /// `class Child extends Bucket` whose `getFilesCollection()` and
+    /// `getChunksCollection()` give these collections.
+    #[must_use]
+    pub fn with_collections(mut self, files: Collection, chunks: Collection) -> Self {
+        self.collection_wrapper = self.collection_wrapper.with_collections(files, chunks);
+        self
+    }
+
     /// `__debugInfo()`.
     pub fn debug_info(&self) -> PhpArray {
         let mut info = PhpArray::from_iter([
