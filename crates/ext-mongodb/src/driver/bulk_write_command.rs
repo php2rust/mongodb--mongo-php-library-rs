@@ -24,9 +24,9 @@ const INVALID_ARG: i64 = 22;
 /// The largest number of writes in one command.
 const MAX_WRITES: usize = 100_000;
 /// The largest document (`maxBsonObjectSize`).
-const MAX_DOCUMENT: usize = 16_777_216;
+pub const MAX_DOCUMENT: usize = 16_777_216;
 /// The largest message (`maxMessageSizeBytes`).
-const MAX_MESSAGE: usize = 48_000_000;
+pub const MAX_MESSAGE: usize = 48_000_000;
 /// The largest command: servers refuse a body over 16 MiB + 32 KiB.
 /// libmongoc fills a message with the writes outside the body (a document
 /// sequence), which the Rust driver does not offer for a command. So large

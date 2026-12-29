@@ -130,7 +130,11 @@ pub fn from_driver_error(error: &Error) -> Thrown {
             13053,
         ),
         ErrorKind::Authentication { message, .. } => {
-            Thrown::new(exception::AUTHENTICATION_EXCEPTION, message.as_str(), 11)
+            // The driver puts "SCRAM failure: " before the server's message.
+            let message = message
+                .split_once(" failure: ")
+                .map_or(message.as_str(), |(_, message)| message);
+            Thrown::new(exception::AUTHENTICATION_EXCEPTION, message, 11)
         }
         _ if is_network_error(error) => Thrown::new(
             exception::CONNECTION_TIMEOUT_EXCEPTION,

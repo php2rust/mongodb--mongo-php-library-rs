@@ -1085,7 +1085,7 @@ impl Functional {
 }
 
 /// The application name of a test's manager: at most 128 bytes.
-fn app_name(collection: &str) -> &str {
+pub fn app_name(collection: &str) -> &str {
     collection.get(..100).unwrap_or(collection)
 }
 
