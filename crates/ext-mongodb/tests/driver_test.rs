@@ -16,6 +16,7 @@ use php2rs_ext_mongodb::driver::{
     BulkWrite, Command, Cursor, Manager, Query, ReadConcern, ReadPreference, Session, WriteConcern,
     WriteResult, has_error_label,
 };
+use php2rs_ext_mongodb::exception;
 
 const DATABASE: &str = "phplib_test_ext";
 
@@ -766,4 +767,162 @@ fn read_preference_of_a_transaction() {
     let cursor = manager.execute_query(&namespace, &read, &options).unwrap();
     assert_eq!(1, cursor.to_array().unwrap().len());
     typed.abort_transaction().unwrap();
+}
+
+/// The messages of ext-mongodb 2.6.0 for the credentials of `$uriOptions`.
+#[test]
+fn username_and_password_options() {
+    let new = |options: &PhpArray| Manager::new(Some("mongodb://127.0.0.1:1/"), options);
+    let expected =
+        |given: &str| format!("Expected string for \"username\" URI option, {given} given");
+    for (value, message) in [
+        (Value::Null, expected("null")),
+        (true.into(), expected("boolean")),
+        (Value::Int(1), expected("32-bit integer")),
+        (Value::Int(1 << 40), expected("64-bit integer")),
+        (Value::Float(1.5), expected("double")),
+        (PhpArray::new().into(), expected("array")),
+        (php_array!["a" => 1].into(), expected("document")),
+        (
+            "".into(),
+            "Failed to parse URI options: 'default' authentication mechanism requires a username"
+                .to_owned(),
+        ),
+    ] {
+        let error = new(&php_array!["username" => value]).unwrap_err();
+        assert_eq!(exception::INVALID_ARGUMENT_EXCEPTION, error.class);
+        assert_eq!(message, error.message.to_string_lossy());
+    }
+    new(&php_array!["password" => "alone"]).unwrap();
+    new(&php_array!["UserName" => "a%b@c/d", "PASSWORD" => "p:%@/"]).unwrap();
+}
+
+/// A server checks the credentials that it gets, also without `--auth`.
+#[test]
+fn username_and_password_with_a_server() {
+    const NAME: &str = "port";
+    const PASSWORD: &str = "p:%@/";
+    let Some(manager) = manager() else { return };
+    let none = PhpArray::new();
+    let _ = manager.execute_command(DATABASE, &command(php_array!["dropUser" => NAME]), &none);
+    let create = php_array!["createUser" => NAME, "pwd" => PASSWORD, "roles" => PhpArray::new()];
+    manager
+        .execute_command(DATABASE, &command(create), &none)
+        .unwrap();
+
+    let uri = env::var("MONGODB_URI").unwrap();
+    let hosts = uri.strip_prefix("mongodb://").unwrap();
+    let run = |user: &str, mut options: PhpArray| {
+        options.insert("authSource", Value::from(DATABASE));
+        Manager::new(Some(&format!("mongodb://{user}{hosts}")), &options)?
+            .execute_command(DATABASE, &command(php_array!["ping" => 1]), &none)
+            .map(drop)
+    };
+    run("", php_array!["username" => NAME, "password" => PASSWORD]).unwrap();
+    run("", php_array!["UserName" => NAME, "PASSWORD" => PASSWORD]).unwrap();
+    run("nobody:p%3A%25%40%2F@", php_array!["username" => NAME]).unwrap();
+    run("port:wrong@", php_array!["password" => PASSWORD]).unwrap();
+    run("port@", php_array!["password" => PASSWORD]).unwrap();
+    // without a user name, the password has no effect
+    run("", php_array!["password" => "wrong"]).unwrap();
+    for (user, options) in [
+        ("port:wrong@", php_array![]),
+        ("port:p%3A%25%40%2F@", php_array!["username" => "nobody"]),
+        ("", php_array!["username" => NAME]),
+        (
+            "",
+            php_array!["username" => "a%b@c/d", "password" => PASSWORD],
+        ),
+    ] {
+        let error = run(user, options).unwrap_err();
+        assert_eq!(
+            (exception::AUTHENTICATION_EXCEPTION, 11),
+            (error.class.as_str(), error.code)
+        );
+        assert_eq!("Authentication failed.", error.message.to_string_lossy());
+    }
+    manager
+        .execute_command(DATABASE, &command(php_array!["dropUser" => NAME]), &none)
+        .unwrap();
+}
+
+/// Writes that are larger than a document can be, as ext-mongodb 2.6.0
+/// answers: the class, the code, the text after the prefix, and the inserted
+/// documents.
+#[test]
+fn writes_that_are_too_large() {
+    const COLLECTION: &str = "too_large";
+    let Some(manager) = manager() else { return };
+    let big = "x".repeat(17 * 1024 * 1024);
+    let ten = "x".repeat(10_000_000);
+    let document = |id: i64| php_array!["_id" => id].into();
+    let large = |id: i64| php_array!["_id" => id, "b" => big.as_str()].into();
+    let too_large = |index: usize| {
+        format!(
+            "Document {index} is too large for the cluster. Document is 17825814 bytes, max is 16777216."
+        )
+    };
+    let none = PhpArray::new();
+
+    for ordered in [true, false] {
+        let new = || BulkWrite::new(&php_array!["ordered" => ordered]).unwrap();
+        let run = |bulk: &BulkWrite| {
+            let error = write(&manager, COLLECTION, bulk, &none).unwrap_err();
+            assert_eq!(exception::BULK_WRITE_EXCEPTION, error.class);
+            let result = error
+                .property("writeResult")
+                .and_then(Value::as_object)
+                .unwrap();
+            let result = result.downcast_ref::<WriteResult>().unwrap();
+            let message = error.message.to_string_lossy().into_owned();
+            let prefix =
+                "Bulk write failed due to previous MongoDB\\Driver\\Exception\\RuntimeException: ";
+            let text = message.strip_prefix(prefix).unwrap_or(&message).to_owned();
+            (error.code, text, result.inserted_count().unwrap())
+        };
+        let clear = || {
+            let _ = manager.execute_command(
+                DATABASE,
+                &command(php_array!["drop" => COLLECTION]),
+                &none,
+            );
+        };
+
+        clear();
+        let mut bulk = new();
+        bulk.insert(&document(1)).unwrap();
+        bulk.insert(&large(2)).unwrap();
+        bulk.insert(&document(3)).unwrap();
+        assert_eq!((0, too_large(0), 0), run(&bulk));
+
+        // The writes of another kind come first.
+        let mut bulk = new();
+        bulk.delete(&document(1), &none).unwrap();
+        bulk.delete(&document(2), &none).unwrap();
+        bulk.insert(&large(2)).unwrap();
+        assert_eq!((0, too_large(2), 0), run(&bulk));
+
+        // The text is lost when another message goes.
+        let mut bulk = new();
+        for id in 0..6 {
+            bulk.insert(&php_array!["_id" => id, "t" => ten.as_str()].into())
+                .unwrap();
+        }
+        bulk.insert(&large(9)).unwrap();
+        assert_eq!((0, String::new(), 4), run(&bulk));
+
+        let mut bulk = new();
+        bulk.insert(&large(9)).unwrap();
+        bulk.delete(&document(1), &none).unwrap();
+        let text = if ordered { too_large(0) } else { String::new() };
+        assert_eq!((0, text, 0), run(&bulk));
+
+        // An error of the server comes before.
+        let mut bulk = new();
+        bulk.insert(&large(9)).unwrap();
+        bulk.delete(&document(7), &none).unwrap();
+        bulk.insert(&document(0)).unwrap();
+        assert_eq!(if ordered { 0 } else { 11000 }, run(&bulk).0);
+        clear();
+    }
 }

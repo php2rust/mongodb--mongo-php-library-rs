@@ -2,6 +2,8 @@
 //!
 //! Upstream: none
 
+use std::borrow::Cow;
+use std::ops::Range;
 #[expect(clippy::disallowed_types, reason = "the driver's type of a predicate")]
 use std::sync::Arc;
 use std::thread;
@@ -21,7 +23,9 @@ use php2rs_compatibility_tools::value::{
 };
 
 use super::bulk_write::Write;
-use super::bulk_write_command::{MAX_COMMAND, Outcome, element_overhead};
+use super::bulk_write_command::{
+    MAX_COMMAND, MAX_DOCUMENT, MAX_MESSAGE, Outcome, element_overhead,
+};
 use super::command::object_option;
 use super::cursor::{CursorSession, GetMore, cursor_reply};
 use super::error::{from_command_error, from_driver_error, is_network_error, with_labels};
@@ -52,6 +56,11 @@ const RETRYABLE_READ_CODES: [i32; 13] = [
 
 /// The largest number of writes in a write command.
 const MAX_WRITE_BATCH: usize = 100_000;
+/// The largest write of a message: a document of 16 MiB, and 16 KiB for the
+/// other fields of an update.
+const LARGEST_WRITE: usize = MAX_DOCUMENT + 16 * 1024;
+/// `MONGOC_ERROR_BSON_INVALID`.
+const BSON_INVALID: i64 = 18;
 
 /// `MongoDB\Driver\Manager`: a connection pool for a connection string.
 ///
@@ -289,11 +298,79 @@ fn uri_hosts(uri: &str) -> impl Iterator<Item = &str> {
         .map(|host| host.split_once(':').map_or(host, |(name, _)| name))
 }
 
+/// A `username` or `password` of the URI options, which must be a string.
+fn credential<'a>(name: &str, value: &'a Value) -> Result<Cow<'a, str>, Thrown> {
+    let given = match value {
+        Value::String(text) => return Ok(text.to_string_lossy()),
+        Value::Null => "null",
+        Value::Bool(_) => "boolean",
+        Value::Int(number) if i32::try_from(*number).is_ok() => "32-bit integer",
+        Value::Int(_) => "64-bit integer",
+        Value::Float(_) => "double",
+        Value::Array(array) if array.is_list() => "array",
+        _ => "document",
+    };
+    Err(exception::invalid_argument(format!(
+        "Expected string for \"{name}\" URI option, {given} given"
+    )))
+}
+
+/// The connection string with the `username` and the `password` of
+/// `uri_options`, which replace its own. A password without a user name has
+/// no effect.
+fn with_credentials<'a>(uri: &'a str, uri_options: &PhpArray) -> Result<Cow<'a, str>, Thrown> {
+    let (mut username, mut password) = (None, None);
+    for (key, value) in uri_options {
+        let name = String::from_utf8_lossy(&key.bytes()).into_owned();
+        if name.eq_ignore_ascii_case("username") {
+            username = Some(credential(&name, value)?);
+        } else if name.eq_ignore_ascii_case("password") {
+            password = Some(credential(&name, value)?);
+        }
+    }
+    if username.as_deref() == Some("") {
+        return Err(exception::invalid_argument(
+            "Failed to parse URI options: 'default' authentication mechanism requires a username",
+        ));
+    }
+    let (Some((scheme, rest)), true) = (
+        uri.split_once("://"),
+        username.is_some() || password.is_some(),
+    ) else {
+        return Ok(uri.into());
+    };
+    let authority = &rest[..rest.find(['/', '?']).unwrap_or(rest.len())];
+    let own = authority.rsplit_once('@').map(|(user, _)| user);
+    let hosts = own.map_or(rest, |own| &rest[own.len() + 1..]);
+    let (own_username, own_password) = match own.map(|own| own.split_once(':')) {
+        Some(Some((username, password))) => (Some(username), Some(password)),
+        Some(None) => (own, None),
+        None => (None, None),
+    };
+    let encode = |text: Cow<'_, str>| Cow::Owned(percent_encode(&text));
+    let password = password
+        .map(encode)
+        .or_else(|| own_password.map(Cow::Borrowed));
+    let Some(username) = username
+        .map(encode)
+        .or_else(|| own_username.map(Cow::Borrowed))
+    else {
+        return Ok(uri.into());
+    };
+    let password = password.map_or_else(String::new, |password| format!(":{password}"));
+    Ok(format!("{scheme}://{username}{password}@{hosts}").into())
+}
+
 /// The connection string with `uri_options` added to its query: strings
-/// percent-encoded, booleans as `true`/`false`; arrays are skipped.
+/// percent-encoded, booleans as `true`/`false`; arrays are skipped, and so
+/// are the credentials (see [`with_credentials`]).
 fn with_uri_options(uri: &str, uri_options: &PhpArray) -> String {
     let mut query = Vec::new();
     for (key, value) in uri_options {
+        let name = key.bytes();
+        if name.eq_ignore_ascii_case(b"username") || name.eq_ignore_ascii_case(b"password") {
+            continue;
+        }
         let text = match value {
             Value::Bool(b) => b.to_string(),
             Value::Int(i) => i.to_string(),
@@ -301,7 +378,7 @@ fn with_uri_options(uri: &str, uri_options: &PhpArray) -> String {
             Value::String(s) => percent_encode(&s.to_string_lossy()),
             _ => continue,
         };
-        query.push(format!("{}={text}", String::from_utf8_lossy(&key.bytes())));
+        query.push(format!("{}={text}", String::from_utf8_lossy(&name)));
     }
     if query.is_empty() {
         return uri.to_owned();
@@ -425,7 +502,8 @@ impl Manager {
                 break;
             }
         }
-        let full_uri = without_try_once(&with_uri_options(uri, uri_options));
+        let with_credentials = with_credentials(uri, uri_options)?;
+        let full_uri = without_try_once(&with_uri_options(&with_credentials, uri_options));
         let mut options = ClientOptions::parse(full_uri.as_str())
             .run()
             .map_err(|error| {
@@ -492,6 +570,12 @@ impl Manager {
         options.server_monitoring_mode = Some(ServerMonitoringMode::Poll);
         options.driver_info = driver.or(options.driver_info);
         options.server_api = server_api.map(ServerApi::to_driver);
+        // libmongoc sends an empty password, which the server refuses.
+        if let Some(credential) = &mut options.credential
+            && credential.mechanism.is_none()
+        {
+            credential.password.get_or_insert_default();
+        }
         let observer = Observer::default();
         observer.install(&mut options);
         let client = Client::with_options(options).map_err(|error| from_driver_error(&error))?;
@@ -1213,31 +1297,26 @@ impl Manager {
             ..WriteResult::default()
         };
         let mut start = 0;
+        let mut message = Message::default();
+        let mut refused = None;
         while start < bulk.writes.len() {
             let kind = bulk.writes[start].kind();
-            let end = batch_end(&bulk.writes, start);
-            let statements: Vec<Bson> = bulk.writes[start..end]
-                .iter()
-                .map(|write| Bson::Document(write.document().clone()))
-                .collect();
-            let field = match kind {
-                "insert" => "documents",
-                "update" => "updates",
-                _ => "deletes",
-            };
-            let mut command =
-                bson::doc! { kind: collection, field: statements, "ordered": bulk.ordered };
+            if start == message.end {
+                message = message.next(&bulk.writes);
+                if let Some(thrown) = message.too_large(&bulk.writes) {
+                    refused = Some(thrown);
+                    if bulk.ordered {
+                        break;
+                    }
+                    message.skip_kind(&bulk.writes);
+                    start = message.end;
+                    continue;
+                }
+            }
+            let end = batch_end(&bulk.writes[..message.end], start);
+            let mut command = bulk_command(collection, bulk, start..end);
             if !write_concern.is_default() && !in_transaction {
                 command.insert("writeConcern", write_concern.to_document());
-            }
-            if let Some(bypass) = bulk.bypass_document_validation.filter(|_| kind != "delete") {
-                command.insert("bypassDocumentValidation", bypass);
-            }
-            if let Some(comment) = &bulk.comment {
-                command.insert("comment", comment.clone());
-            }
-            if let Some(let_) = bulk.let_.as_ref().filter(|_| kind != "insert") {
-                command.insert("let", let_.clone());
             }
             parsed.retry = if bulk.writes[start..end].iter().any(Write::is_multi) {
                 Retry::Never
@@ -1258,6 +1337,11 @@ impl Manager {
             if bulk.ordered && !result.write_errors.is_empty() {
                 break;
             }
+            // The extension loses the text of the error when it sends the next
+            // message.
+            if let Some(thrown) = &mut refused {
+                *thrown = exception::runtime("");
+            }
             start = end;
         }
         if let Some(address) = self.observer.last_address()? {
@@ -1265,6 +1349,9 @@ impl Manager {
         }
         if !result.write_errors.is_empty() || result.write_concern_error.is_some() {
             return Err(bulk_write_exception(result));
+        }
+        if let Some(thrown) = refused {
+            return Err(command_failed(thrown, result));
         }
         Ok(result)
     }
@@ -1357,6 +1444,94 @@ fn overload_backoff(attempt: u32) -> Duration {
         .saturating_mul(2_u32.saturating_pow(attempt))
         .min(Duration::from_secs(10));
     longest.mul_f64(jitter)
+}
+
+/// The command of the `writes` of `bulk`, which are of one kind.
+fn bulk_command(collection: &str, bulk: &BulkWrite, writes: Range<usize>) -> bson::Document {
+    let kind = bulk.writes[writes.start].kind();
+    let statements: Vec<Bson> = bulk.writes[writes]
+        .iter()
+        .map(|write| Bson::Document(write.document().clone()))
+        .collect();
+    let field = match kind {
+        "insert" => "documents",
+        "update" => "updates",
+        _ => "deletes",
+    };
+    let mut command = bson::doc! { kind: collection, field: statements, "ordered": bulk.ordered };
+    if let Some(bypass) = bulk.bypass_document_validation.filter(|_| kind != "delete") {
+        command.insert("bypassDocumentValidation", bypass);
+    }
+    if let Some(comment) = &bulk.comment {
+        command.insert("comment", comment.clone());
+    }
+    if let Some(let_) = bulk.let_.as_ref().filter(|_| kind != "insert") {
+        command.insert("let", let_.clone());
+    }
+    command
+}
+
+/// The writes that the extension sends in one message. A write that is too
+/// large stops its whole message.
+#[derive(Debug, Clone, Copy, Default)]
+struct Message {
+    /// The first of the writes of one kind.
+    first_of_kind: usize,
+    start: usize,
+    end: usize,
+}
+
+impl Message {
+    /// The next message of `writes`, which has a write at least.
+    fn next(self, writes: &[Write]) -> Self {
+        let start = self.end;
+        let kind = writes[start].kind();
+        let same_kind = start > 0 && writes[start - 1].kind() == kind;
+        let mut bytes = 0_usize;
+        let count = writes[start..]
+            .iter()
+            .take(MAX_WRITE_BATCH)
+            .take_while(|write| {
+                let size = write.size();
+                bytes = bytes.saturating_add(size);
+                write.kind() == kind && (bytes <= MAX_MESSAGE || size > LARGEST_WRITE)
+            })
+            .count();
+        Self {
+            first_of_kind: if same_kind { self.first_of_kind } else { start },
+            start,
+            end: start + count.max(1),
+        }
+    }
+
+    /// Leaves out the other writes of the same kind.
+    fn skip_kind(&mut self, writes: &[Write]) {
+        let kind = writes[self.start].kind();
+        self.end += writes[self.end..]
+            .iter()
+            .take_while(|write| write.kind() == kind)
+            .count();
+    }
+
+    /// The error of a write that no server takes. Its text is lost when a
+    /// message of the same writes went before.
+    fn too_large(self, writes: &[Write]) -> Option<Thrown> {
+        let size = writes[self.start..self.end]
+            .iter()
+            .map(Write::size)
+            .find(|size| *size > LARGEST_WRITE)?;
+        if self.start != self.first_of_kind {
+            return Some(exception::runtime(""));
+        }
+        Some(Thrown::new(
+            exception::RUNTIME_EXCEPTION,
+            format!(
+                "Document {} is too large for the cluster. Document is {size} bytes, max is {MAX_DOCUMENT}.",
+                self.start
+            ),
+            BSON_INVALID,
+        ))
+    }
 }
 
 /// The end of the write command that starts at `start`: writes of one

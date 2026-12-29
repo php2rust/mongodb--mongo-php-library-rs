@@ -135,13 +135,17 @@ fn testNoWritesPerformedErrorReturnsOriginalError() {
     client
         .add_subscriber(Arc::new(SecondFailPoint {
             manager: fixture.manager.clone(),
-            command: j("{
-                'configureFailPoint': 'failCommand', 'mode': {'times': 1},
-                'data': {
-                    'failCommands': ['insert'], 'errorCode': 10107,
-                    'errorLabels': ['RetryableWriteError', 'NoWritesPerformed']
-                }
-            }"),
+            // Only for this client: the other tests insert at the same time.
+            command: jv(
+                "{
+                    'configureFailPoint': 'failCommand', 'mode': {'times': 1},
+                    'data': {
+                        'failCommands': ['insert'], 'errorCode': 10107, 'appName': '?0',
+                        'errorLabels': ['RetryableWriteError', 'NoWritesPerformed']
+                    }
+                }",
+                &[app_name(&fixture.collection).into()],
+            ),
         }))
         .unwrap();
     // Step 4.
