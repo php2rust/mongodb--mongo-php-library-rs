@@ -7,7 +7,7 @@ use php2rs_ext_mongodb::driver::Manager;
 
 use super::Find;
 
-/// `MongoDB\Operation\FindOne`.
+/// `MongoDB\Operation\FindOne`: the first document `find` gives.
 #[derive(Debug, Clone)]
 pub struct FindOne(Find);
 

@@ -137,7 +137,7 @@ impl FluentPipelineFactory {
         self
     }
 
-    /// [`match`](r#match).
+    /// `match`.
     pub fn r#match(self, queries: impl Into<PhpArray>) -> Result<Self, Thrown> {
         Ok(self.stage(r#match(queries)?))
     }

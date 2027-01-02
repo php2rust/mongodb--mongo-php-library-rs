@@ -13,7 +13,7 @@ use super::{
 use crate::exception;
 use crate::functions::{create_field_path_type_map, is_document, option};
 
-/// `MongoDB\Operation\Distinct`.
+/// `MongoDB\Operation\Distinct`: the `distinct` command.
 #[derive(Debug, Clone)]
 pub struct Distinct {
     database_name: String,

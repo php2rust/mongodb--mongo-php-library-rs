@@ -13,7 +13,7 @@ use crate::settings::{default_builder_encoder, default_type_map};
 /// The version of the PHP library that this crate ports.
 const VERSION: &str = "2.6.0";
 
-/// `MongoDB\Model\DriverOptions`.
+/// `MongoDB\Model\DriverOptions`: the checked driver options of a client.
 #[derive(Debug, Clone)]
 pub struct DriverOptions {
     type_map: PhpArray,

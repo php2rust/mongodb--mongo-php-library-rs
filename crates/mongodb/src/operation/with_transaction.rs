@@ -19,7 +19,8 @@ type JitterGenerator = Box<dyn Fn() -> f64>;
 /// The largest integer that a float holds without a loss.
 const LARGEST: i64 = 1 << 53;
 
-/// `MongoDB\Operation\WithTransaction`.
+/// `MongoDB\Operation\WithTransaction`: runs a callback in a transaction, and
+/// runs it again after an error that passes.
 pub struct WithTransaction<'a> {
     callback: Callback<'a>,
     transaction_options: PhpArray,

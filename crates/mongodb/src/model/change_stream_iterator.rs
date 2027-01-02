@@ -106,7 +106,8 @@ impl CommandSubscriber for BatchSubscriber {
     }
 }
 
-/// `MongoDB\Model\ChangeStreamIterator`.
+/// `MongoDB\Model\ChangeStreamIterator`: the cursor of a change stream with its
+/// resume token.
 #[derive(Debug)]
 #[expect(clippy::struct_excessive_bools, reason = "the fields of the PHP class")]
 pub struct ChangeStreamIterator {

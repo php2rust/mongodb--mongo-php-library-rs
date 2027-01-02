@@ -14,7 +14,8 @@ use super::{CollectionWrapper, DEFAULT_CHUNK_SIZE_BYTES};
 use crate::exception;
 use crate::functions::{is_document, option};
 
-/// `MongoDB\GridFS\WritableStream`.
+/// `MongoDB\GridFS\WritableStream`: writes a file's chunks, and its document at
+/// the end.
 #[derive(Debug)]
 pub struct WritableStream {
     collection_wrapper: CollectionWrapper,

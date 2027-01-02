@@ -13,7 +13,7 @@ use super::{
 use crate::functions::{create_namespace, is_document, option};
 use crate::{DeleteResult, exception};
 
-/// `MongoDB\Operation\Delete`.
+/// `MongoDB\Operation\Delete`: the `delete` command.
 #[derive(Debug, Clone)]
 pub struct Delete {
     namespace: String,

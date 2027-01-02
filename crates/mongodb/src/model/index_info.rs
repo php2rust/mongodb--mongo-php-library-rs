@@ -6,7 +6,7 @@ use php2rs_compatibility_tools::value::{PhpArray, PhpString, Value};
 
 use super::{Info, info_object, to_array, to_int, to_string};
 
-/// `MongoDB\Model\IndexInfo`.
+/// `MongoDB\Model\IndexInfo`: an index's entry of `listIndexes`.
 #[derive(Debug, Clone, PartialEq)]
 pub struct IndexInfo(Info);
 

@@ -10,7 +10,7 @@ use super::{
 };
 use crate::exception;
 
-/// `MongoDB\Operation\ModifyCollection`.
+/// `MongoDB\Operation\ModifyCollection`: the `collMod` command.
 #[derive(Debug, Clone)]
 pub struct ModifyCollection {
     database_name: String,

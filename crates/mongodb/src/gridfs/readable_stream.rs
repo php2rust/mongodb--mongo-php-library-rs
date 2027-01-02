@@ -10,7 +10,7 @@ use super::{CollectionWrapper, exception as gridfs};
 use crate::exception;
 use crate::model::ResultCursor;
 
-/// `MongoDB\GridFS\ReadableStream`.
+/// `MongoDB\GridFS\ReadableStream`: reads a file's chunks.
 #[derive(Debug)]
 pub struct ReadableStream {
     collection_wrapper: CollectionWrapper,

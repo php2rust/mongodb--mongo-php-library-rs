@@ -41,7 +41,8 @@ impl BulkWriteArgument for &ClientBulkWrite {
     }
 }
 
-/// `MongoDB\Client`.
+/// `MongoDB\Client`: the entry point, which selects databases and collections
+/// on one `Manager`.
 #[derive(Debug, Clone)]
 pub struct Client {
     manager: Manager,

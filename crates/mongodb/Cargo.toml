@@ -3,15 +3,17 @@ name = "php2rs-mongodb-mongodb"
 # This crate's own version, then the version of mongodb/mongodb it ports.
 version = "0.1.0+2.6.0"
 edition = "2024"
+rust-version = "1.100"
 license = "Apache-2.0"
 # Not published before the owner's decision.
 publish = false
 autotests = false
-description = "Port of mongodb/mongodb to Rust, with the behaviour of the PHP package"
+description = "Unofficial Rust port of mongodb/mongodb: the MongoDB library of PHP, with collections, the aggregation builder, codecs, change streams and GridFS. Part of https://php2rust.io. Source: https://github.com/php2rust/mongodb--mongo-php-library-rs. Original: https://github.com/mongodb/mongo-php-library"
 repository = "https://github.com/php2rust/mongodb--mongo-php-library-rs"
 homepage = "https://www.php2rust.io/"
 readme = "README.md"
 keywords = ["php", "php2rust", "mongodb", "database"]
+categories = ["database"]
 include = ["/src", "/README.md", "/LICENSE*", "/NOTICE*"]
 
 [dependencies]

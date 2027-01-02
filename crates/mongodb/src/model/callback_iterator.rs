@@ -11,7 +11,7 @@ use php2rs_compatibility_tools::value::{Thrown, Value};
 /// The callback: the inner value and key to the value given.
 pub type Callback = Box<dyn Fn(Value, Value) -> Result<Value, Thrown> + Send + Sync>;
 
-/// `MongoDB\Model\CallbackIterator`.
+/// `MongoDB\Model\CallbackIterator`: an iterator whose values a callback maps.
 pub struct CallbackIterator {
     iterator: Box<dyn PhpIterator + Send>,
     callback: Callback,

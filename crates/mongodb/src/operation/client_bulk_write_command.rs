@@ -9,7 +9,8 @@ use php2rs_ext_mongodb::driver::{BulkWriteCommand, BulkWriteCommandResult, Manag
 use super::{Check, check_write_concern_in_transaction, unset_default_write_concern};
 use crate::exception;
 
-/// `MongoDB\Operation\ClientBulkWriteCommand`.
+/// `MongoDB\Operation\ClientBulkWriteCommand`: writes on several collections
+/// with the `bulkWrite` command.
 #[derive(Debug, Clone)]
 pub struct ClientBulkWriteCommand {
     bulk: BulkWriteCommand,

@@ -15,7 +15,8 @@ use super::{
 /// The server's `NamespaceNotFound` code.
 const ERROR_CODE_NAMESPACE_NOT_FOUND: i64 = 26;
 
-/// `MongoDB\Operation\DropCollection`.
+/// `MongoDB\Operation\DropCollection`: the `drop` command; a missing collection
+/// is not an error.
 #[derive(Debug, Clone)]
 pub struct DropCollection {
     database_name: String,

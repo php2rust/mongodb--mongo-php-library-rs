@@ -26,7 +26,7 @@ use crate::{Collection, exception};
 const DEFAULT_BUCKET_NAME: &str = "fs";
 const STREAM_WRAPPER_PROTOCOL: &str = "gridfs";
 
-/// `MongoDB\GridFS\Bucket`.
+/// `MongoDB\GridFS\Bucket`: the public API of `GridFS`.
 ///
 /// Its streams are PHP streams: use them with the functions of
 /// [`php2rs_compatibility_tools::value::stream`].

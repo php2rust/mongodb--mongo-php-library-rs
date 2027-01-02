@@ -13,7 +13,7 @@ use crate::exception;
 use crate::functions::{create_namespace, is_document, option};
 use crate::model::ResultCursor;
 
-/// `MongoDB\Operation\Find`.
+/// `MongoDB\Operation\Find`: the `find` command, as a cursor.
 #[derive(Debug, Clone)]
 pub struct Find {
     namespace: String,

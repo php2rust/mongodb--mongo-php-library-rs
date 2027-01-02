@@ -43,7 +43,7 @@ explainable! {
     UpdateOne => |this| Self::command_document(this),
 }
 
-/// `MongoDB\Operation\Explain`.
+/// `MongoDB\Operation\Explain`: the `explain` command for an operation.
 #[derive(Debug, Clone)]
 pub struct Explain {
     database_name: String,

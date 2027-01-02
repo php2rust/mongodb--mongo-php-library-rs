@@ -10,7 +10,8 @@ use php2rs_ext_mongodb::bson;
 use crate::exception;
 use crate::functions::{document_to_array, is_document};
 
-/// `MongoDB\Model\IndexInput`.
+/// `MongoDB\Model\IndexInput`: an index specification for `createIndexes`, with
+/// a generated name.
 #[derive(Debug, Clone, PartialEq)]
 pub struct IndexInput {
     index: PhpArray,

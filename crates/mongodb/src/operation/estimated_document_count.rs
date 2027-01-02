@@ -8,7 +8,8 @@ use php2rs_ext_mongodb::driver::Manager;
 
 use super::{Check, Count, intersect};
 
-/// `MongoDB\Operation\EstimatedDocumentCount`.
+/// `MongoDB\Operation\EstimatedDocumentCount`: `count` without a filter, from
+/// the collection's metadata.
 #[derive(Debug, Clone)]
 pub struct EstimatedDocumentCount {
     database_name: String,

@@ -11,7 +11,7 @@ use super::{
 };
 use crate::exception;
 
-/// `MongoDB\Operation\DropIndexes`.
+/// `MongoDB\Operation\DropIndexes`: the `dropIndexes` command.
 #[derive(Debug, Clone)]
 pub struct DropIndexes {
     database_name: String,

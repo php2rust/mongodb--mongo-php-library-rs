@@ -12,7 +12,7 @@ use super::{
 use crate::exception;
 use crate::functions::{is_document, option};
 
-/// `MongoDB\Operation\Count`.
+/// `MongoDB\Operation\Count`: the `count` command.
 #[derive(Debug, Clone)]
 pub struct Count {
     database_name: String,

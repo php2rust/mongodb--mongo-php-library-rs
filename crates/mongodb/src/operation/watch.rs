@@ -94,7 +94,8 @@ impl CommandSubscriber for ReplySubscriber {
     }
 }
 
-/// `MongoDB\Operation\Watch`.
+/// `MongoDB\Operation\Watch`: an `aggregate` command with a `$changeStream`
+/// stage.
 #[derive(Debug, Clone)]
 pub struct Watch {
     manager: Manager,
