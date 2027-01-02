@@ -10,7 +10,8 @@ use super::{Check, pick, type_map};
 use crate::exception;
 use crate::functions::is_document;
 
-/// `MongoDB\Operation\DatabaseCommand`.
+/// `MongoDB\Operation\DatabaseCommand`: any command, as a cursor over its
+/// results.
 #[derive(Debug, Clone)]
 pub struct DatabaseCommand {
     database_name: String,

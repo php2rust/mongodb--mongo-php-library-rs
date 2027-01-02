@@ -10,7 +10,8 @@ use php2rs_ext_mongodb::bson;
 use crate::exception;
 use crate::functions::{is_document, option};
 
-/// `MongoDB\Model\SearchIndexInput`.
+/// `MongoDB\Model\SearchIndexInput`: a search index specification for
+/// `createSearchIndexes`.
 #[derive(Debug, Clone, PartialEq)]
 pub struct SearchIndexInput {
     index: PhpArray,

@@ -7,7 +7,7 @@ use php2rs_compatibility_tools::value::{Key, PhpArray, Value};
 
 use super::{Info, info_object, to_array, to_int, to_string};
 
-/// `MongoDB\Model\CollectionInfo`.
+/// `MongoDB\Model\CollectionInfo`: a collection's entry of `listCollections`.
 #[derive(Debug, Clone, PartialEq)]
 pub struct CollectionInfo(Info);
 

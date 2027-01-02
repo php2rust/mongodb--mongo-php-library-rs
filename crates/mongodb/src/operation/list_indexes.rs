@@ -14,7 +14,8 @@ use crate::model::IndexInfo;
 /// The server's `NamespaceNotFound` and `DatabaseNotFound` codes.
 const NOT_FOUND: [i64; 2] = [26, 60];
 
-/// `MongoDB\Operation\ListIndexes`.
+/// `MongoDB\Operation\ListIndexes`: the `listIndexes` command; a missing
+/// collection or database has no indexes.
 #[derive(Debug, Clone)]
 pub struct ListIndexes {
     database_name: String,

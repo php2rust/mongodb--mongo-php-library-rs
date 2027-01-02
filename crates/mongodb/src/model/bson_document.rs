@@ -13,7 +13,8 @@ use php2rs_ext_mongodb::bson;
 use super::array_object::{ARRAY_AS_PROPS, ArrayStorage};
 use crate::functions::recursive_copy;
 
-/// `MongoDB\Model\BSONDocument`.
+/// `MongoDB\Model\BSONDocument`: a BSON document decoded as an `ArrayObject`
+/// whose entries are also its properties.
 #[derive(Debug, Default)]
 pub struct BsonDocument {
     storage: ArrayStorage,

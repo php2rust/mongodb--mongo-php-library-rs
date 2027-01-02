@@ -13,7 +13,7 @@ use crate::exception;
 use crate::functions::option;
 use crate::model::IndexInput;
 
-/// `MongoDB\Operation\CreateIndexes`.
+/// `MongoDB\Operation\CreateIndexes`: the `createIndexes` command.
 #[derive(Debug, Clone)]
 pub struct CreateIndexes {
     database_name: String,

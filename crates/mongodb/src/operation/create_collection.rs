@@ -11,7 +11,7 @@ use super::{
 use crate::exception;
 use crate::functions::{is_pipeline, option};
 
-/// `MongoDB\Operation\CreateCollection`.
+/// `MongoDB\Operation\CreateCollection`: the `create` command.
 #[derive(Debug, Clone)]
 pub struct CreateCollection {
     database_name: String,

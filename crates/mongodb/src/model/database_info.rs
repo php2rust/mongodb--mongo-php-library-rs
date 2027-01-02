@@ -6,7 +6,7 @@ use php2rs_compatibility_tools::value::{PhpArray, Value};
 
 use super::{Info, info_object, to_int, to_string};
 
-/// `MongoDB\Model\DatabaseInfo`.
+/// `MongoDB\Model\DatabaseInfo`: a database's entry of `listDatabases`.
 #[derive(Debug, Clone, PartialEq)]
 pub struct DatabaseInfo(Info);
 

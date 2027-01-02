@@ -18,7 +18,7 @@ use crate::functions::{
     create_field_path_type_map, is_document, is_first_key_operator, is_pipeline, option,
 };
 
-/// `MongoDB\Operation\FindAndModify`.
+/// `MongoDB\Operation\FindAndModify`: the `findAndModify` command.
 #[derive(Debug, Clone)]
 pub struct FindAndModify {
     database_name: String,

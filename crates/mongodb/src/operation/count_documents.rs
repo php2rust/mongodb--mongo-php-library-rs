@@ -10,7 +10,8 @@ use super::{Aggregate, Check, count_n, intersect, to_object};
 use crate::exception;
 use crate::functions::{is_document, option};
 
-/// `MongoDB\Operation\CountDocuments`.
+/// `MongoDB\Operation\CountDocuments`: a count by aggregation (`$match`,
+/// `$skip`, `$limit`, `$group`).
 #[derive(Debug, Clone)]
 pub struct CountDocuments {
     aggregate: Aggregate,

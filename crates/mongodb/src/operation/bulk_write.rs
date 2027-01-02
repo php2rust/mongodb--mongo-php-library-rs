@@ -24,7 +24,7 @@ enum Write {
     Update(Value, Value, PhpArray),
 }
 
-/// `MongoDB\Operation\BulkWrite`.
+/// `MongoDB\Operation\BulkWrite`: several kinds of writes on a collection.
 #[derive(Debug, Clone)]
 pub struct BulkWrite {
     namespace: String,

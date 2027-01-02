@@ -44,7 +44,7 @@ const RESUMABLE_ERROR_CODES: [i64; 17] = [
 const CURSOR_NOT_FOUND: i64 = 43;
 const WIRE_VERSION_FOR_RESUMABLE_CHANGE_STREAM_ERROR: i64 = 9;
 
-/// `MongoDB\ChangeStream`.
+/// `MongoDB\ChangeStream`: the iterator that `watch()` returns.
 pub struct ChangeStream {
     iterator: ChangeStreamIterator,
     resume_callable: Option<ResumeCallable>,

@@ -59,7 +59,8 @@ impl State {
     }
 }
 
-/// `MongoDB\Model\CachingIterator`.
+/// `MongoDB\Model\CachingIterator`: an iterator that keeps what it read, so it
+/// can be counted and rewound (as a cursor cannot).
 pub struct CachingIterator(Mutex<State>);
 
 impl fmt::Debug for CachingIterator {

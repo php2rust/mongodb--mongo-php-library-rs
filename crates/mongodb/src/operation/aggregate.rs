@@ -17,7 +17,7 @@ use crate::functions::{
 };
 use crate::model::ResultCursor;
 
-/// `MongoDB\Operation\Aggregate`.
+/// `MongoDB\Operation\Aggregate`: the `aggregate` command, as a cursor.
 #[derive(Debug, Clone)]
 pub struct Aggregate {
     database_name: String,

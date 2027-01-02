@@ -21,7 +21,7 @@ const PARAMETERS: [(&str, &str); 4] = [
     ("unit", "Optional|TimeUnit|string"),
 ];
 
-/// `MongoDB\Builder\Type\OutputWindow`.
+/// `MongoDB\Builder\Type\OutputWindow`: a window operator with its window.
 #[derive(Debug, Clone, PartialEq)]
 pub struct OutputWindow {
     operator: Value,

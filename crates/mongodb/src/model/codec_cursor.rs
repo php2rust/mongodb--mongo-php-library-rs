@@ -19,7 +19,8 @@ use php2rs_ext_mongodb::driver::{Cursor, Server};
 use crate::codec::DocumentCodecObject;
 use crate::exception;
 
-/// `MongoDB\Model\CodecCursor`.
+/// `MongoDB\Model\CodecCursor`: a cursor whose documents a codec decodes, and
+/// the cursor that `find()` and `aggregate()` return.
 #[derive(Debug, Clone)]
 pub struct CodecCursor {
     cursor: Cursor,

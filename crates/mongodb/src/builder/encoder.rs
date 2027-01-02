@@ -31,7 +31,8 @@ use crate::codec::Encoder;
 use crate::exception;
 use crate::functions::is_first_key_operator;
 
-/// `MongoDB\Builder\BuilderEncoder`.
+/// `MongoDB\Builder\BuilderEncoder`: turns the builder's objects into arrays,
+/// `stdClass` documents and BSON values.
 #[derive(Default)]
 pub struct BuilderEncoder {
     encoders: Vec<(String, Box<dyn Encoder>)>,

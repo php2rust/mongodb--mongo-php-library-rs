@@ -31,7 +31,9 @@ thread_local! {
     static LOGGERS: RefCell<Loggers> = RefCell::default();
 }
 
-/// `MongoDB\PsrLogAdapter`.
+/// `MongoDB\PsrLogAdapter`: gives the log messages of the driver and of this
+/// library to PSR-3 loggers. The loggers belong to the thread, as a PHP request
+/// has one thread.
 #[derive(Debug, Clone, Copy)]
 pub struct PsrLogAdapter;
 

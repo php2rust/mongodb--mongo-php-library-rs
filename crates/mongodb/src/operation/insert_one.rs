@@ -13,7 +13,8 @@ use super::{
 use crate::functions::{create_namespace, is_document};
 use crate::{InsertOneResult, exception};
 
-/// `MongoDB\Operation\InsertOne`.
+/// `MongoDB\Operation\InsertOne`: one document, inserted with the `insert`
+/// command.
 #[derive(Debug, Clone)]
 pub struct InsertOne {
     namespace: String,

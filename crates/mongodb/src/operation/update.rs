@@ -13,7 +13,7 @@ use super::{
 use crate::functions::{create_namespace, is_document, is_first_key_operator, is_pipeline, option};
 use crate::{UpdateResult, exception};
 
-/// `MongoDB\Operation\Update`.
+/// `MongoDB\Operation\Update`: the `update` command.
 #[derive(Debug, Clone)]
 pub struct Update {
     namespace: String,

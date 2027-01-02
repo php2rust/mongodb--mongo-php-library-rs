@@ -1,5 +1,27 @@
-//! Rust port of [mongodb/mongodb](https://github.com/mongodb/mongo-php-library),
-//! the MongoDB PHP library.
+//! An unofficial Rust port of
+//! [mongodb/mongodb](https://github.com/mongodb/mongo-php-library) 2.6.0: the
+//! MongoDB library of PHP, with collections, the aggregation builder, codecs,
+//! change streams and `GridFS`.
+//!
+//! ```no_run
+//! use php2rs_compatibility_tools::php_array;
+//! use php2rs_compatibility_tools::value::{PhpArray, Value};
+//! use php2rs_mongodb_mongodb::Client;
+//!
+//! let none = PhpArray::new();
+//! let client = Client::new(Some("mongodb://127.0.0.1/"), &none, &none)?;
+//! let users = client.get_collection("test", "users", &none)?;
+//!
+//! let ada = Value::Array(php_array!["name" => "Ada", "born" => 1815]);
+//! users.insert_one(&ada, &none)?;
+//! let found = users.find_one(&Value::Array(php_array!["name" => "Ada"]), &none)?;
+//! assert!(!found.is_null());
+//! # Ok::<(), php2rs_compatibility_tools::value::Thrown>(())
+//! ```
+//!
+//! The [list of differences from PHP][differences] is in the repository.
+//!
+//! [differences]: https://github.com/php2rust/mongodb--mongo-php-library-rs/blob/main/docs/differences.md
 //!
 //! Upstream: none
 

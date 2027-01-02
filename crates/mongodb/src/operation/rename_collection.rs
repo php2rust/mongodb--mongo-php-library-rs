@@ -11,7 +11,7 @@ use super::{
 };
 use crate::functions::create_namespace;
 
-/// `MongoDB\Operation\RenameCollection`.
+/// `MongoDB\Operation\RenameCollection`: the `renameCollection` command.
 #[derive(Debug, Clone)]
 pub struct RenameCollection {
     from_namespace: String,

@@ -9,7 +9,8 @@ use php2rs_ext_mongodb::driver::Manager;
 
 use crate::exception;
 
-/// `MongoDB\Model\AutoEncryptionOptions`.
+/// `MongoDB\Model\AutoEncryptionOptions`: the options of automatic and explicit
+/// encryption.
 #[derive(Debug, Clone)]
 pub struct AutoEncryptionOptions(PhpArray);
 

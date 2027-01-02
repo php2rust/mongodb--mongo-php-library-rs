@@ -7,7 +7,7 @@ use php2rs_ext_mongodb::driver::Manager;
 
 use super::{Check, pick, run_command, unset_default_write_concern, write_execute_options};
 
-/// `MongoDB\Operation\DropDatabase`.
+/// `MongoDB\Operation\DropDatabase`: the `dropDatabase` command.
 #[derive(Debug, Clone)]
 pub struct DropDatabase {
     database_name: String,

@@ -48,7 +48,7 @@ pub fn drop_collection(
     DropCollection::new(database_name, collection_name, &options)?.execute(manager)
 }
 
-/// `MongoDB\Collection`.
+/// `MongoDB\Collection`: a collection's CRUD, index and admin operations.
 #[derive(Debug, Clone)]
 pub struct Collection {
     manager: Manager,

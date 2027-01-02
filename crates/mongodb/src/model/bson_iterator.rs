@@ -13,7 +13,8 @@ use crate::functions::option;
 /// The bytes that hold a document's length.
 const BSON_SIZE: usize = 4;
 
-/// `MongoDB\Model\BSONIterator`.
+/// `MongoDB\Model\BSONIterator`: the documents in a string of concatenated BSON
+/// documents.
 #[derive(Debug)]
 pub struct BsonIterator {
     buffer: Vec<u8>,

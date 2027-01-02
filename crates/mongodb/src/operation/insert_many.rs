@@ -13,7 +13,8 @@ use super::{
 use crate::functions::{create_namespace, is_document};
 use crate::{InsertManyResult, exception};
 
-/// `MongoDB\Operation\InsertMany`.
+/// `MongoDB\Operation\InsertMany`: documents inserted with the `insert`
+/// command.
 #[derive(Debug, Clone)]
 pub struct InsertMany {
     namespace: String,

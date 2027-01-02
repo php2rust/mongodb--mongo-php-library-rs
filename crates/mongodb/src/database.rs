@@ -22,7 +22,7 @@ use crate::overrides::{DatabaseOverrides, Overridden};
 use crate::settings::{Settings, aggregate_manager};
 use crate::{ChangeStream, exception};
 
-/// `MongoDB\Database`.
+/// `MongoDB\Database`: a database's commands and collections.
 #[derive(Debug, Clone)]
 pub struct Database {
     manager: Manager,
