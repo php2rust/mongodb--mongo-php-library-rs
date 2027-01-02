@@ -239,7 +239,8 @@ impl Drop for State {
     }
 }
 
-/// `MongoDB\Driver\Cursor`.
+/// `MongoDB\Driver\Cursor`: the documents of a query or a command, read from
+/// the server in batches. A clone reads the same cursor.
 #[derive(Debug, Clone)]
 pub struct Cursor {
     #[expect(
@@ -302,7 +303,8 @@ impl Cursor {
             .map_err(|_| exception::logic("The cursor is unusable after a panic"))
     }
 
-    /// `setTypeMap($typemap)`.
+    /// `setTypeMap($typemap)`: which PHP types the documents that are read
+    /// after this have.
     pub fn set_type_map(&self, type_map: &PhpArray) -> Result<(), Thrown> {
         let type_map = TypeMap::from_php(type_map)?;
         self.state()?.type_map = type_map;
@@ -349,28 +351,30 @@ impl Cursor {
         self.state().ok()?.server.clone()
     }
 
-    /// `rewind()`.
+    /// `rewind()`: an error when the cursor is not at its first document any
+    /// more.
     pub fn rewind(&self) -> Result<(), Thrown> {
         self.state()?.rewind()
     }
 
-    /// `valid()`.
+    /// `valid()`: whether there is a current document.
     pub fn valid(&self) -> bool {
         self.state().is_ok_and(|state| state.current.is_some())
     }
 
-    /// `current()`.
+    /// `current()`: the current document, `None` after the last one.
     pub fn current(&self) -> Option<Value> {
         self.state().ok()?.current.clone()
     }
 
-    /// `key()`.
+    /// `key()`: the position of the current document, from 0.
     pub fn key(&self) -> Option<i64> {
         let state = self.state().ok()?;
         state.current.as_ref().map(|_| state.index)
     }
 
-    /// `next()`.
+    /// `next()`: moves to the next document, which can ask the server for a
+    /// batch.
     pub fn next(&self) -> Result<(), Thrown> {
         self.state()?.next()
     }

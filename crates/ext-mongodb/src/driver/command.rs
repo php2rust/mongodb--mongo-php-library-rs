@@ -16,7 +16,8 @@ pub struct Command {
 }
 
 impl Command {
-    /// `new Command($document, $commandOptions)`.
+    /// `new Command($document, $commandOptions)`: a database command, such as
+    /// `{ping: 1}`. The option is `maxAwaitTimeMS`.
     pub fn new(document: &Value, options: &PhpArray) -> Result<Self, Thrown> {
         let max_await_time_ms = match options.get(&Key::from("maxAwaitTimeMS")) {
             None | Some(Value::Null) => None,

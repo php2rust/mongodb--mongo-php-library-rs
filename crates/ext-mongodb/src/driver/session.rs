@@ -239,7 +239,7 @@ impl Session {
         result
     }
 
-    /// `isInTransaction()`.
+    /// `isInTransaction()`: `false` after the commit or the abort.
     pub fn is_in_transaction(&self) -> bool {
         self.state().is_ok_and(|state| {
             matches!(
@@ -285,7 +285,9 @@ impl Session {
             .is_none_or(|preference| preference.mode() == ReadPreference::PRIMARY)
     }
 
-    /// `startTransaction($options)`.
+    /// `startTransaction($options)`: the operations with this session are one
+    /// transaction until it is committed or aborted. The options are
+    /// `maxCommitTimeMS`, `readConcern`, `readPreference` and `writeConcern`.
     pub fn start_transaction(&self, options: &PhpArray) -> Result<(), Thrown> {
         let mut state = self.active("startTransaction")?;
         let own = checked_transaction_options(options)?;
@@ -325,7 +327,8 @@ impl Session {
         Ok(())
     }
 
-    /// `commitTransaction()`.
+    /// `commitTransaction()`: an error when no transaction was started, or it
+    /// was aborted.
     pub fn commit_transaction(&self) -> Result<(), Thrown> {
         self.observer.observe(|_| {
             let mut state = self.active("commitTransaction")?;
@@ -395,7 +398,8 @@ impl Session {
         })
     }
 
-    /// `getTransactionState()`.
+    /// `getTransactionState()`: `none`, `starting`, `in_progress`, `committed`
+    /// or `aborted`.
     pub fn transaction_state(&self) -> &'static str {
         match self.state().map(|state| state.transaction) {
             Ok(TransactionState::Starting) => "starting",
@@ -414,7 +418,8 @@ impl Session {
         })
     }
 
-    /// `getClusterTime()`.
+    /// `getClusterTime()`: the newest cluster time that the session knows, or
+    /// `null`.
     pub fn cluster_time(&self) -> Result<Value, Thrown> {
         let state = self.active("getClusterTime")?;
         state
@@ -425,7 +430,8 @@ impl Session {
             .map_or(Ok(Value::Null), |time| to_php(&time, &TypeMap::default()))
     }
 
-    /// `getOperationTime()`.
+    /// `getOperationTime()`: the newest operation time that the session knows,
+    /// or `null`.
     pub fn operation_time(&self) -> Result<Value, Thrown> {
         let state = self.active("getOperationTime")?;
         Ok(state
@@ -433,7 +439,8 @@ impl Session {
             .map_or(Value::Null, |time| Timestamp::from_bson(time).object()))
     }
 
-    /// `advanceClusterTime($clusterTime)`.
+    /// `advanceClusterTime($clusterTime)`: takes the cluster time of another
+    /// session.
     pub fn advance_cluster_time(&self, time: &Value) -> Result<(), Thrown> {
         let document = from_php(time)?;
         let mut state = self.active("advanceClusterTime")?;
@@ -446,7 +453,8 @@ impl Session {
         Ok(())
     }
 
-    /// `advanceOperationTime($operationTime)`.
+    /// `advanceOperationTime($operationTime)`: takes the operation time of
+    /// another session, if it is later than that of this session.
     pub fn advance_operation_time(&self, time: &Value) -> Result<(), Thrown> {
         let time = from_php(&Value::Array(PhpArray::from_iter([("t", time.clone())])))?;
         let mut state = self.active("advanceOperationTime")?;

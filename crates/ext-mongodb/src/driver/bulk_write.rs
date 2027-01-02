@@ -55,7 +55,8 @@ impl Write {
     }
 }
 
-/// `MongoDB\Driver\BulkWrite`.
+/// `MongoDB\Driver\BulkWrite`: inserts, updates and deletes that
+/// `Manager::execute_bulk_write()` sends together.
 #[derive(Debug, Clone, PartialEq, Eq)]
 pub struct BulkWrite {
     pub(crate) writes: Vec<Write>,
@@ -254,7 +255,7 @@ impl BulkWrite {
         Ok(())
     }
 
-    /// `count()`.
+    /// `count()`: how many writes were added.
     pub const fn count(&self) -> usize {
         self.writes.len()
     }

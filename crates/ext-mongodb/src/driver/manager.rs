@@ -654,17 +654,17 @@ impl Manager {
         &self.uri
     }
 
-    /// `getWriteConcern()`.
+    /// `getWriteConcern()`: the one of the connection string and the options.
     pub const fn write_concern(&self) -> &WriteConcern {
         &self.write_concern
     }
 
-    /// `getReadConcern()`.
+    /// `getReadConcern()`: the one of the connection string and the options.
     pub const fn read_concern(&self) -> &ReadConcern {
         &self.read_concern
     }
 
-    /// `getReadPreference()`.
+    /// `getReadPreference()`: the one of the connection string and the options.
     pub const fn read_preference(&self) -> &ReadPreference {
         &self.read_preference
     }
@@ -697,7 +697,8 @@ impl Manager {
         }))
     }
 
-    /// `startSession($options)`.
+    /// `startSession($options)`: a session for causally consistent reads and
+    /// for transactions, with the read and write settings of this manager.
     pub fn start_session(&self, options: &PhpArray) -> Result<Session, Thrown> {
         let mut inherited = php_array!["readPreference" => self.read_preference.clone().object()];
         if !self.read_concern.is_default() {
@@ -1219,7 +1220,8 @@ impl Manager {
         Ok(Cursor::new(vec![reply], 0, None, server))
     }
 
-    /// `executeQuery($namespace, $query, $options)`.
+    /// `executeQuery($namespace, $query, $options)`: runs a query on
+    /// `namespace`, which is `database.collection`.
     pub fn execute_query(
         &self,
         namespace: &str,

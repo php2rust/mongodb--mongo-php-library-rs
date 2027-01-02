@@ -21,7 +21,8 @@ fn non_negative(name: &str, value: &Value) -> Result<i64, Thrown> {
     Ok(number)
 }
 
-/// `MongoDB\Driver\Query`.
+/// `MongoDB\Driver\Query`: a filter and its options, for
+/// `Manager::execute_query()`.
 #[derive(Debug, Clone, PartialEq, Eq)]
 pub struct Query {
     filter: bson::Document,
@@ -31,7 +32,9 @@ pub struct Query {
 }
 
 impl Query {
-    /// `new Query($filter, $queryOptions)`.
+    /// `new Query($filter, $queryOptions)`: `filter` is an array or an object,
+    /// empty for all documents. The options are those of the `find` command,
+    /// for example `limit`, `skip`, `sort` and `projection`.
     pub fn new(filter: &Value, options: &PhpArray) -> Result<Self, Thrown> {
         let filter = from_php(filter)?;
         let mut command_options = bson::Document::new();
