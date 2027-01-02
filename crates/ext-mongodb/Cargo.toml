@@ -3,15 +3,17 @@ name = "php2rs-ext-mongodb"
 # This crate's own version, then the version of ext-mongodb it follows.
 version = "0.1.0+2.6.0"
 edition = "2024"
+rust-version = "1.100"
 license = "Apache-2.0"
 # Not published before the owner's decision.
 publish = false
 autotests = false
-description = "The classes of PHP's MongoDB extension, on the official Rust driver"
+description = "Unofficial Rust version of the classes of PHP's MongoDB extension (MongoDB\\BSON and MongoDB\\Driver), on the official Rust driver. New code. Part of https://php2rust.io. Source: https://github.com/php2rust/mongodb--mongo-php-library-rs. Original: https://github.com/mongodb/mongo-php-driver"
 repository = "https://github.com/php2rust/mongodb--mongo-php-library-rs"
 homepage = "https://www.php2rust.io/"
 readme = "README.md"
 keywords = ["php", "php2rust", "mongodb", "bson"]
+categories = ["database", "api-bindings"]
 include = ["/src", "/README.md", "/LICENSE*", "/NOTICE*"]
 
 [dependencies]

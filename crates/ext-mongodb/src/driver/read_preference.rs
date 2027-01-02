@@ -33,19 +33,23 @@ impl Default for ReadPreference {
 impl ReadPreference {
     /// The class name.
     pub const CLASS: &'static str = "MongoDB\\Driver\\ReadPreference";
-    /// `ReadPreference::PRIMARY`.
+    /// `ReadPreference::PRIMARY`: only the primary server.
     pub const PRIMARY: &'static str = "primary";
-    /// `ReadPreference::PRIMARY_PREFERRED`.
+    /// `ReadPreference::PRIMARY_PREFERRED`: a secondary when there is no
+    /// primary.
     pub const PRIMARY_PREFERRED: &'static str = "primaryPreferred";
-    /// `ReadPreference::SECONDARY`.
+    /// `ReadPreference::SECONDARY`: only secondary servers.
     pub const SECONDARY: &'static str = "secondary";
-    /// `ReadPreference::SECONDARY_PREFERRED`.
+    /// `ReadPreference::SECONDARY_PREFERRED`: the primary when there is no
+    /// secondary.
     pub const SECONDARY_PREFERRED: &'static str = "secondaryPreferred";
-    /// `ReadPreference::NEAREST`.
+    /// `ReadPreference::NEAREST`: a server with a low network delay, primary or
+    /// secondary.
     pub const NEAREST: &'static str = "nearest";
-    /// `ReadPreference::NO_MAX_STALENESS`.
+    /// `ReadPreference::NO_MAX_STALENESS`: no limit.
     pub const NO_MAX_STALENESS: i64 = -1;
-    /// `ReadPreference::SMALLEST_MAX_STALENESS_SECONDS`.
+    /// `ReadPreference::SMALLEST_MAX_STALENESS_SECONDS`: the lowest limit that
+    /// is permitted.
     pub const SMALLEST_MAX_STALENESS_SECONDS: i64 = 90;
 
     const fn of_mode(mode: &'static str) -> Self {

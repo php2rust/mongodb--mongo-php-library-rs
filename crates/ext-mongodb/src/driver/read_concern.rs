@@ -14,30 +14,33 @@ pub struct ReadConcern {
 impl ReadConcern {
     /// The class name.
     pub const CLASS: &'static str = "MongoDB\\Driver\\ReadConcern";
-    /// `ReadConcern::LOCAL`.
+    /// `ReadConcern::LOCAL`: the newest data of the server that answers; it can
+    /// be rolled back.
     pub const LOCAL: &'static str = "local";
-    /// `ReadConcern::MAJORITY`.
+    /// `ReadConcern::MAJORITY`: data that most members of the replica set have.
     pub const MAJORITY: &'static str = "majority";
-    /// `ReadConcern::LINEARIZABLE`.
+    /// `ReadConcern::LINEARIZABLE`: data that includes all majority writes that
+    /// ended before the read started.
     pub const LINEARIZABLE: &'static str = "linearizable";
-    /// `ReadConcern::AVAILABLE`.
+    /// `ReadConcern::AVAILABLE`: as `LOCAL`, and on a sharded cluster it can
+    /// include orphaned documents.
     pub const AVAILABLE: &'static str = "available";
-    /// `ReadConcern::SNAPSHOT`.
+    /// `ReadConcern::SNAPSHOT`: majority data of one point in time.
     pub const SNAPSHOT: &'static str = "snapshot";
 
-    /// `new ReadConcern($level)`.
+    /// `new ReadConcern($level)`: `None` leaves the level to the server.
     pub fn new(level: Option<&str>) -> Self {
         Self {
             level: level.map(str::to_owned),
         }
     }
 
-    /// `getLevel()`.
+    /// `getLevel()`: `None` when the server decides.
     pub fn level(&self) -> Option<&str> {
         self.level.as_deref()
     }
 
-    /// `isDefault()`.
+    /// `isDefault()`: no level was set.
     pub const fn is_default(&self) -> bool {
         self.level.is_none()
     }

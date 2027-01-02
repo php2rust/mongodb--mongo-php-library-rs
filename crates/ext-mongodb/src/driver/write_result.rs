@@ -114,29 +114,33 @@ impl WriteResult {
         }
     }
 
-    /// `getInsertedCount()`.
+    /// `getInsertedCount()`: without the upserted documents. An error when the
+    /// write was not acknowledged.
     pub fn inserted_count(&self) -> Result<i64, Thrown> {
         self.acknowledged("getInsertedCount")
             .map(|()| self.inserted)
     }
 
-    /// `getMatchedCount()`.
+    /// `getMatchedCount()`: how many documents the filters of the updates
+    /// found. An error when the write was not acknowledged.
     pub fn matched_count(&self) -> Result<i64, Thrown> {
         self.acknowledged("getMatchedCount").map(|()| self.matched)
     }
 
-    /// `getModifiedCount()`.
+    /// `getModifiedCount()`: how many documents the updates changed. An error
+    /// when the write was not acknowledged.
     pub fn modified_count(&self) -> Result<i64, Thrown> {
         self.acknowledged("getModifiedCount")
             .map(|()| self.modified)
     }
 
-    /// `getDeletedCount()`.
+    /// `getDeletedCount()`: an error when the write was not acknowledged.
     pub fn deleted_count(&self) -> Result<i64, Thrown> {
         self.acknowledged("getDeletedCount").map(|()| self.deleted)
     }
 
-    /// `getUpsertedCount()`.
+    /// `getUpsertedCount()`: how many documents the updates inserted because
+    /// they found none. An error when the write was not acknowledged.
     pub fn upserted_count(&self) -> Result<i64, Thrown> {
         self.acknowledged("getUpsertedCount")
             .map(|()| i64::try_from(self.upserted.len()).unwrap_or(i64::MAX))
@@ -152,7 +156,7 @@ impl WriteResult {
         })
     }
 
-    /// `getWriteErrors()`.
+    /// `getWriteErrors()`: one for each write that failed.
     pub fn write_errors(&self) -> &[WriteError] {
         &self.write_errors
     }
@@ -172,7 +176,8 @@ impl WriteResult {
         self.server.as_ref()
     }
 
-    /// `isAcknowledged()`.
+    /// `isAcknowledged()`: `false` with the write concern 0: the counts are not
+    /// available.
     pub const fn is_acknowledged(&self) -> bool {
         self.acknowledged
     }

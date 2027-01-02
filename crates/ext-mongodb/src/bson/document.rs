@@ -33,7 +33,8 @@ fn length(data: &[u8]) -> Option<usize> {
     usize::try_from(u32::from_le_bytes(*data.first_chunk()?)).ok()
 }
 
-/// `MongoDB\BSON\Document`.
+/// `MongoDB\BSON\Document`: a BSON document that stays BSON until its fields
+/// are read.
 #[derive(Debug, Clone, PartialEq, Eq)]
 pub struct Document(bson::Document);
 
@@ -41,7 +42,7 @@ impl Document {
     /// The class name.
     pub const CLASS: &'static str = "MongoDB\\BSON\\Document";
 
-    /// `Document::fromPHP($value)`.
+    /// `Document::fromPHP($value)`: encodes an array or an object.
     pub fn from_php(value: &Value) -> Result<Self, Thrown> {
         encode::from_php(value).map(Self)
     }
@@ -103,12 +104,14 @@ impl Document {
         decode::field_to_php(value, &bson_type_map())
     }
 
-    /// `toCanonicalExtendedJSON()`.
+    /// `toCanonicalExtendedJSON()`: keeps the type of each value, for example
+    /// `{"$numberInt": "1"}`.
     pub fn to_canonical_extended_json(&self) -> String {
         json::to_canonical_extended_json(&self.0)
     }
 
-    /// `toRelaxedExtendedJSON()`.
+    /// `toRelaxedExtendedJSON()`: easier to read, but it does not keep the type
+    /// of each number.
     pub fn to_relaxed_extended_json(&self) -> String {
         json::to_relaxed_extended_json(&self.0)
     }

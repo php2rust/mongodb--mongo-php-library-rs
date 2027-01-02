@@ -23,23 +23,24 @@ impl Binary {
     pub const TYPE_GENERIC: u8 = 0;
     /// `Binary::TYPE_FUNCTION`.
     pub const TYPE_FUNCTION: u8 = 1;
-    /// `Binary::TYPE_OLD_BINARY`.
+    /// `Binary::TYPE_OLD_BINARY`: deprecated.
     pub const TYPE_OLD_BINARY: u8 = 2;
-    /// `Binary::TYPE_OLD_UUID`.
+    /// `Binary::TYPE_OLD_UUID`: deprecated.
     pub const TYPE_OLD_UUID: u8 = 3;
     /// `Binary::TYPE_UUID`.
     pub const TYPE_UUID: u8 = 4;
     /// `Binary::TYPE_MD5`.
     pub const TYPE_MD5: u8 = 5;
-    /// `Binary::TYPE_ENCRYPTED`.
+    /// `Binary::TYPE_ENCRYPTED`: a value of client-side encryption.
     pub const TYPE_ENCRYPTED: u8 = 6;
-    /// `Binary::TYPE_COLUMN`.
+    /// `Binary::TYPE_COLUMN`: the compressed data of a time series collection.
     pub const TYPE_COLUMN: u8 = 7;
-    /// `Binary::TYPE_SENSITIVE`.
+    /// `Binary::TYPE_SENSITIVE`: data that logs must not show.
     pub const TYPE_SENSITIVE: u8 = 8;
     /// `Binary::TYPE_VECTOR`.
     pub const TYPE_VECTOR: u8 = 9;
-    /// `Binary::TYPE_USER_DEFINED`.
+    /// `Binary::TYPE_USER_DEFINED`: the first type for the use of an
+    /// application; 255 is the last one.
     pub const TYPE_USER_DEFINED: u8 = 128;
 
     /// `new Binary($data, $type)`: the type is a byte, and a UUID's data

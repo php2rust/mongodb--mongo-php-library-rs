@@ -19,7 +19,7 @@ pub enum WValue {
     Tag(String),
 }
 
-/// `MongoDB\Driver\WriteConcern`.
+/// `MongoDB\Driver\WriteConcern`: which servers must confirm a write.
 #[derive(Debug, Clone, PartialEq, Eq, Default)]
 pub struct WriteConcern {
     w: Option<WValue>,
@@ -30,10 +30,13 @@ pub struct WriteConcern {
 impl WriteConcern {
     /// The class name.
     pub const CLASS: &'static str = "MongoDB\\Driver\\WriteConcern";
-    /// `WriteConcern::MAJORITY`.
+    /// `WriteConcern::MAJORITY`: most members of the replica set.
     pub const MAJORITY: &'static str = "majority";
 
-    /// `new WriteConcern($w, $wtimeout, $journal)`.
+    /// `new WriteConcern($w, $wtimeout, $journal)`: `w` is the number of
+    /// servers, `"majority"` or the name of a tag set; `wtimeout` is in
+    /// milliseconds, 0 for no limit; `journal` asks for a confirmation after
+    /// the write is in the journal.
     pub fn new(w: &Value, wtimeout: Option<i64>, journal: Option<bool>) -> Result<Self, Thrown> {
         let w = match w {
             Value::Int(nodes) if *nodes < -3 => {
@@ -85,17 +88,17 @@ impl WriteConcern {
         }
     }
 
-    /// `getW()`.
+    /// `getW()`: `None` when it was not set.
     pub const fn w(&self) -> Option<&WValue> {
         self.w.as_ref()
     }
 
-    /// `getWtimeout()`.
+    /// `getWtimeout()`: in milliseconds, 0 for no limit.
     pub const fn wtimeout(&self) -> i64 {
         self.wtimeout
     }
 
-    /// `getJournal()`.
+    /// `getJournal()`: `None` when it was not set.
     pub const fn journal(&self) -> Option<bool> {
         self.journal
     }
